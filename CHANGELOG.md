@@ -7,6 +7,42 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-28
+
+Fine-grained authorization, for the console of Clavia 0.6.0: an API's model, its versions, its
+relationships and a decision tried, from the API's page.
+
+**Upgrade Clavia first.** The dashboard asks for every scope of Clavia's Management API, now including
+`read:relationships`. A Clavia that has not registered it refuses every dashboard sign-in with
+`invalid_scope`. On Clavia 0.6.0, run `bin/clavia management-api:register`, give `read:relationships`
+to your administrators' role, then deploy this release.
+
+### Added
+
+- **An API's authorization** (#48, for clavia-auth/clavia#133). A new Authorization tab on an API's
+  page (system APIs have none):
+  - **Model**: the model in OpenFGA's modelling language, its syntax checked before it is sent, the
+    first-party machine clients that speak for the API, and whether a denial says its kind. Saving
+    turns authorization on. Turning it off keeps the store; deleting the store cannot be undone, and
+    both ask first.
+  - **Versions**: every version of the model, newest first, the one in force marked.
+  - **Relationships**: what the API wrote on one of its objects, read only, each subject linked to its
+    page.
+  - **Try a decision**: a question asked as the API's clients ask it, about a person by address or
+    id, with an optional context, and what the answer means.
+
+  Reading relationships and trying a decision need `read:relationships`. A Clavia that runs no
+  OpenFGA shows the tab saying fine-grained authorization is off on the server.
+
+- **Three audit event types** are named in the log and the webhook picker:
+  `resource_server.authorization_enabled`, `_disabled` and `_model_written`.
+
+### Changed
+
+- **The contract is Clavia 0.6.0's.** A request Clavia's contract refuses is now `400`, not `422`
+  (clavia-auth/clavia#239). The dashboard shows a `400` with `errors[]` as field errors, as it shows a
+  `422`, so forms still point at the field at fault (#85).
+
 ## [0.5.1] - 2026-11-27
 
 A fix to signing in, for the console of Clavia 0.5.1. Nothing needs doing on upgrade: no new setting, no
@@ -247,7 +283,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.6.0
 [0.5.1]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.5.1
 [0.5.0]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.5.0
 [0.4.0]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.4.0
