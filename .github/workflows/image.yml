@@ -13,6 +13,7 @@ on:
       - "package-lock.json"
       - ".github/workflows/image.yml"
       - ".github/workflows/release.yml"
+      - ".github/workflows/publish-image.yml"
   pull_request:
     paths:
       - "Dockerfile"
@@ -22,14 +23,24 @@ on:
       - "package-lock.json"
       - ".github/workflows/image.yml"
       - ".github/workflows/release.yml"
+      - ".github/workflows/publish-image.yml"
 
 permissions:
   contents: read
 
 jobs:
+  # On both architectures a release publishes, each on a runner of its own (arm64 natively, never
+  # emulated), so a Dockerfile that breaks on one is caught here rather than at a release.
   build:
-    name: Production image builds and starts
-    runs-on: ubuntu-latest
+    name: Production image builds and starts (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
