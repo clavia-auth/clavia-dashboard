@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { Management, SEED } from "./clavia";
 import { watchForErrors } from "./support";
 
-/** Whether the stack runs a decision engine (OpenFGA beside Clavia): CI's does not yet. */
+/** Whether the stack runs a decision engine (OpenFGA beside Clavia), as clavia's test/e2e does and CI says. */
 const ENGINE = process.env.E2E_FGA === "1";
 
 const MODEL = `model
@@ -76,14 +76,14 @@ test.describe("an API's authorization", () => {
     await expect(page.getByText("On", { exact: true })).toBeVisible();
 
     await page.getByRole("navigation", { name: "Authorization" }).getByRole("link", { name: "Versions" }).click();
-    await expect(page.getByText("In force")).toBeVisible();
+    await expect(page.getByText("In force", { exact: true })).toBeVisible();
 
     await page.getByRole("navigation", { name: "Authorization" }).getByRole("link", { name: "Try a decision" }).click();
     await page.getByRole("textbox", { name: "Who" }).fill("00000000-0000-4000-8000-000000000000");
     await page.getByRole("textbox", { name: "Resource" }).fill("q3-report");
     await page.getByRole("button", { name: "Ask" }).click();
     // A person Clavia does not know is refused before the engine is asked.
-    await expect(page.getByText("Denied")).toBeVisible();
+    await expect(page.getByText("Denied", { exact: true })).toBeVisible();
     await expect(page.getByText(/Clavia does not know this person/)).toBeVisible();
 
     await page.goto(`apis/${apiId}/authorization`);
