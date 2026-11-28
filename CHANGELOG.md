@@ -7,6 +7,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-28
+
+The image for arm64, beside Clavia 0.6.1's. Nothing needs doing on upgrade, nothing changes on amd64,
+and it runs against Clavia 0.6.0 as well.
+
 ### Added
 
 - **The image for arm64 too** (#92). `ghcr.io/clavia-auth/clavia-dashboard` (each release, its `X.Y`
@@ -291,7 +296,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.6.1
 [0.6.0]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.6.0
 [0.5.1]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.5.1
 [0.5.0]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.5.0
