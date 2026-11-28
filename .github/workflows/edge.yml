@@ -25,17 +25,15 @@ concurrency:
 # The third-party actions, in a job that holds `packages: write`, are pinned to a commit (the version is in
 # the comment), as in the Release workflow; Dependabot's weekly `github-actions` update moves them.
 jobs:
-  image:
-    name: Container image
+  tip:
+    name: The commit is main's tip
     if: >-
       github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.event == 'push'
       && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
+    outputs:
+      current: ${{ steps.tip.outputs.current }}
     env:
       COMMIT: ${{ github.event.workflow_run.head_sha }}
     steps:
@@ -56,32 +54,17 @@ jobs:
             echo "current=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - if: steps.tip.outputs.current == 'true'
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - if: steps.tip.outputs.current == 'true'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Tags and labels
-        if: steps.tip.outputs.current == 'true'
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: type=raw,value=edge
-          # The commit it was built from, not the default branch's tip the event carries.
-          labels: org.opencontainers.image.revision=${{ env.COMMIT }}
-
-      - if: steps.tip.outputs.current == 'true'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          target: production
-          platforms: linux/amd64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+  # For linux/amd64 and linux/arm64, as a release is (publish-image.yml).
+  image:
+    name: Container image
+    needs: tip
+    if: needs.tip.outputs.current == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      tags: type=raw,value=edge
+      # The commit it was built from, not the default branch's tip the event carries.
+      ref: ${{ github.event.workflow_run.head_sha }}
+      revision: ${{ github.event.workflow_run.head_sha }}

@@ -11,7 +11,7 @@ What a release publishes:
 | What                                                        | Where                                                                  | Made by                  |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------ |
 | A git tag `vX.Y.Z`                                          | the repository                                                         | the maintainer           |
-| The container image                                         | `ghcr.io/clavia-auth/clavia-dashboard:X.Y.Z` (also `X.Y` and `latest`) | the **Release** workflow |
+| The container image, for `linux/amd64` and `linux/arm64`    | `ghcr.io/clavia-auth/clavia-dashboard:X.Y.Z` (also `X.Y` and `latest`) | the **Release** workflow |
 | The GitHub release, with the changelog section as its notes | GitHub                                                                 | the **Release** workflow |
 
 `ghcr.io/clavia-auth/clavia-dashboard:edge` is not a release: the **Edge** workflow moves it to `main` after
@@ -68,7 +68,10 @@ and `latest` and `X.Y` do not move.
 1. **Verify.** The tagged commit is on `main`; the CI checks succeeded on it; `package.json`
    declares the tag's version; `CHANGELOG.md` has a section for it.
 2. **Image.** Builds the `production` target of the `Dockerfile` and pushes it to
-   `ghcr.io/clavia-auth/clavia-dashboard`. The image is Next.js's standalone server on Node,
+   `ghcr.io/clavia-auth/clavia-dashboard`, for `linux/amd64` and `linux/arm64`
+   (`publish-image.yml`): each architecture is built natively on a runner of its own
+   (`ubuntu-24.04-arm` for arm64, never emulated) and pushed by digest, then one manifest list takes
+   every tag, so a tag never names one architecture alone. `:edge` is published the same way. The image is Next.js's standalone server on Node,
    running as an unprivileged user and listening on port 3000, serving under `/dashboard`. It does
    not hold configuration: everything comes from `DASHBOARD_*` variables (`.env.example`), read
    when the first request arrives.

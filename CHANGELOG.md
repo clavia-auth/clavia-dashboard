@@ -7,6 +7,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **The image for arm64 too** (#92). `ghcr.io/clavia-auth/clavia-dashboard` (each release, its `X.Y`
+  and `latest`, and `:edge`) is one manifest list for `linux/amd64` and `linux/arm64`, so `docker pull`
+  on an arm64 host (AWS Graviton, Ampere, Apple silicon) takes the native image. Both are built from the
+  same commit, each natively on a runner of its own. Nothing changes on amd64. Clavia's image does the
+  same from 0.6.1 (clavia-auth/clavia#257).
+
 ## [0.6.0] - 2026-11-28
 
 Fine-grained authorization, for the console of Clavia 0.6.0: an API's model, its versions, its
