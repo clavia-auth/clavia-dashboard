@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { Management, SEED } from "./clavia";
 import { watchForErrors } from "./support";
 
-/** Whether the stack runs a decision engine (OpenFGA beside Clavia): CI's does not yet. */
+/** Whether the stack runs a decision engine (OpenFGA beside Clavia), as clavia's test/e2e does and CI says. */
 const ENGINE = process.env.E2E_FGA === "1";
 
 const MODEL = `model

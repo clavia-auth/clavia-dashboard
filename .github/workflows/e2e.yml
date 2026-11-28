@@ -1,7 +1,7 @@
 name: End to end
 
 # The Playwright suite (e2e/) against Clavia as it is deployed: the stack of clavia's test/e2e (Caddy with
-# the production Caddyfile and a test certificate, PHP-FPM, PostgreSQL, Redis, Mailpit), Clavia's `:edge`
+# the production Caddyfile and a test certificate, PHP-FPM, PostgreSQL, Redis, OpenFGA, Mailpit), Clavia's `:edge`
 # image, and this pull request's dashboard behind /dashboard. docs/design/end-to-end-scenarios.md, in
 # clavia, says why and how.
 on:
@@ -28,6 +28,9 @@ jobs:
       # The webhook receiver the stack starts, and where the tests read what it was sent.
       CLAVIA_E2E_RECEIVER: "1"
       E2E_RECEIVER_URL: http://127.0.0.1:8026
+      # The stack runs OpenFGA beside Clavia (clavia#246), so the authorization case runs in full: turned on,
+      # its versions, a decision tried.
+      E2E_FGA: "1"
       # What clavia's up.sh starts: the dashboard of this pull request (built below), and Clavia as `main`
       # has it, run as it is.
       CLAVIA_E2E_DASHBOARD: "1"
