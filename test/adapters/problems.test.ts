@@ -7,11 +7,15 @@ function response(status: number, headers: Record<string, string> = {}): Respons
 }
 
 describe("managementError", () => {
-  it("reads a refused request's problem document, field by field", () => {
-    const error = managementError(response(422), {
+  // 400: a request the contract refuses; 422: a rule of the server refusing a well-formed one.
+  it.each([
+    [400, "Bad Request"],
+    [422, "Unprocessable Content"],
+  ] as const)("reads a %i problem document, field by field", (status, title) => {
+    const error = managementError(response(status), {
       type: "about:blank",
-      title: "Unprocessable Content",
-      status: 422,
+      title,
+      status,
       detail: "The request was refused.",
       errors: [
         { pointer: "/email", detail: "Not an email address." },
@@ -23,6 +27,14 @@ describe("managementError", () => {
     expect(error.message).toBe("The request was refused.");
     expect(error.fieldProblem("/email")).toBe("Not an email address.");
     expect(error.fields[1]).toEqual({ pointer: null, parameter: "page", detail: "Must be at least 1." });
+  });
+
+  it.each([400, 422] as const)("keeps a %i without errors[] a general error", (status) => {
+    const error = managementError(response(status), { detail: "The request was refused." });
+
+    expect(error.kind).toBe("invalid");
+    expect(error.message).toBe("The request was refused.");
+    expect(error.fields).toEqual([]);
   });
 
   it("names the scope an insufficient_scope challenge asks for", () => {
