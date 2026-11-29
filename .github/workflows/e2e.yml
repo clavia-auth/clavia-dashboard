@@ -38,10 +38,15 @@ jobs:
       CLAVIA_E2E_IMAGE: ghcr.io/clavia-auth/clavia:edge
     steps:
       - uses: actions/checkout@v7
+      # Documentation alone (*.md) is read by no test and changes nothing the image runs: the steps below are
+      # skipped, and the job still reports.
+      - id: changes
+        uses: ./.github/actions/documentation-only
 
       # Only what the stack needs of clavia: its scripts, the production Caddyfile and scheduler, the image's
       # build files (compose reads them, though the published image is run as it is).
       - name: Clavia's end-to-end stack
+        if: steps.changes.outputs.code == 'true'
         uses: actions/checkout@v7
         with:
           repository: clavia-auth/clavia
@@ -53,8 +58,10 @@ jobs:
             docker/php
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.changes.outputs.code == 'true'
 
       - name: This pull request's dashboard image
+        if: steps.changes.outputs.code == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -65,31 +72,39 @@ jobs:
 
       # A certificate for *.clavia.test from a CA made on this runner and trusted nowhere else.
       - name: Install mkcert
+        if: steps.changes.outputs.code == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mkcert
 
       - name: Resolve the stack's names
+        if: steps.changes.outputs.code == 'true'
         run: echo '127.0.0.1 clavia.test auth.clavia.test management.clavia.test' | sudo tee -a /etc/hosts
 
       - name: Start the stack
+        if: steps.changes.outputs.code == 'true'
         run: clavia/test/e2e/up.sh
 
       - name: Check it answers
+        if: steps.changes.outputs.code == 'true'
         run: clavia/test/e2e/verify.sh
 
       - uses: actions/setup-node@v7
+        if: steps.changes.outputs.code == 'true'
         with:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      - if: steps.changes.outputs.code == 'true'
+        run: npm ci
 
-      - run: npx playwright install --with-deps chromium
+      - if: steps.changes.outputs.code == 'true'
+        run: npx playwright install --with-deps chromium
 
       - name: Playwright
+        if: steps.changes.outputs.code == 'true'
         run: npm run e2e
 
       - name: Traces
-        if: failure()
+        if: failure() && steps.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: playwright
@@ -97,9 +112,9 @@ jobs:
           retention-days: 7
 
       - name: Server logs
-        if: failure()
+        if: failure() && steps.changes.outputs.code == 'true'
         run: docker compose -f clavia/test/e2e/compose.yaml --profile dashboard logs --no-color
 
       - name: Stop the stack
-        if: always()
+        if: always() && steps.changes.outputs.code == 'true'
         run: clavia/test/e2e/down.sh
