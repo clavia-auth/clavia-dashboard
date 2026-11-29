@@ -1,6 +1,6 @@
 # Clavia Dashboard
 
-The administration console of [Clavia](https://github.com/clavia-auth/clavia), the open-source
+The administration console for [Clavia](https://github.com/clavia-auth/clavia), the open-source
 OAuth 2.1 / OpenID Connect authorization server. Operators sign in through Clavia itself and
 manage users, applications, APIs, roles and connections, and read the audit log, all through
 Clavia's Management API.
