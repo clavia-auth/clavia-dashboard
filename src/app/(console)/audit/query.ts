@@ -1,5 +1,5 @@
 import { isEventType, PERIODS } from "@/components/audit/describe";
-import type { AuditTargetType } from "@/contract";
+import type { AuditTargetType } from "@/core/management/schemas";
 import type { AuditQuery } from "@/core/management/management-api";
 import { pageFrom } from "@/components/app/pager";
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { RelativeTime } from "@/components/app/relative-time";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { AuditEvent } from "@/contract";
+import type { AuditEvent } from "@/core/management/schemas";
 import type { AuditNames } from "@/server/audit-names";
 import { cn } from "@/lib/utils";
 

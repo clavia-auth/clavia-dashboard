@@ -7,6 +7,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Changed
+
+- **Signing in is the Clavia SDKs'** (#84). The dashboard signs operators in with `@clavia-auth/next` on
+  `@clavia-auth/core`, and calls the Management API through `@clavia-auth/core/management`'s client, with each
+  operator's own access token as before; its own sign-in code and its copy of the Management API's contract are
+  gone. Nothing changes in what an operator sees or may do, and no setting changes: the `DASHBOARD_*` and
+  `CLAVIA_*` variables are read as before.
+- **Every operator signs in once more after the upgrade.** Sessions sealed by the previous version do not open
+  with the SDK, and the cookies have new names: `__Host-` cookies on the whole `management.{domain}` origin
+  instead of `clavia_dashboard_session` on `/dashboard`. The Management API beside the dashboard reads bearer
+  tokens only, so it does nothing with them; the `__Host-` prefix keeps a sibling subdomain from planting one.
+
 ## [0.6.1] - 2026-11-28
 
 The image for arm64, beside Clavia 0.6.1's. Nothing needs doing on upgrade, nothing changes on amd64,

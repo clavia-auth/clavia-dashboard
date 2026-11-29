@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 
-import type { DenialReason } from "@/contract";
+import type { DenialReason } from "@/core/management/schemas";
 import { SUBJECT_TYPES } from "@/core/authorization/model";
 import { type ActionState, parse, perform } from "@/server/actions";
 import { modelLanguage } from "@/server/container";

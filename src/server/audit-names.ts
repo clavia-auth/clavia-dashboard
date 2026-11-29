@@ -1,7 +1,7 @@
 import "server-only";
 
-import type { AuditEvent } from "@/contract";
-import type { Operator } from "@/core/auth/operator";
+import type { AuditEvent } from "@/core/management/schemas";
+import type { Operator } from "@/core/operator";
 import type { ManagementApi } from "@/core/management/management-api";
 
 /** What the audit trail's ids stand for, as far as the operator may read them. */

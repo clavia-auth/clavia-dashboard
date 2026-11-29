@@ -12,7 +12,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import type { DenialReason } from "@/contract";
+import type { DenialReason } from "@/core/management/schemas";
 import { type ActionState, fieldError, IDLE } from "@/server/action-state";
 
 import { type Trial, tryDecision } from "../actions";

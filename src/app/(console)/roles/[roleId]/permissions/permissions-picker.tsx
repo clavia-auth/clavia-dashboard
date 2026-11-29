@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CardContent, CardFooter } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
-import type { ResourceServer } from "@/contract";
+import type { ResourceServer } from "@/core/management/schemas";
 import { type ActionState, IDLE } from "@/server/action-state";
 
 import { saveRolePermissions } from "../../actions";

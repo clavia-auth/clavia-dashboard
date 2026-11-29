@@ -1,6 +1,6 @@
 import { LockIcon } from "lucide-react";
 
-import type { ManagementScope } from "@/contract";
+import type { ManagementScope } from "@/core/management/schemas";
 
 import { EmptyState } from "./empty-state";
 

@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import type { Connection } from "@/contract";
+import type { Connection } from "@/core/management/schemas";
 import { type ActionState, parse, perform } from "@/server/actions";
 
 import { PROVISIONING_EXPIRIES } from "./[name]/provisioning-expiries";

@@ -1,6 +1,6 @@
 import type { Route } from "next";
 
-import type { AuditEvent, AuditEventType, AuditTargetType } from "@/contract";
+import type { AuditEvent, AuditEventType, AuditTargetType } from "@/core/management/schemas";
 
 /** The words an operator reads for each kind of event, and how much it should catch the eye. */
 export const EVENT_TYPES: Readonly<Record<AuditEventType, { label: string; group: string; tone: Tone }>> = {

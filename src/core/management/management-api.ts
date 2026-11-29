@@ -47,7 +47,7 @@ import type {
   WebhookDelivery,
   WebhookUpdate,
   WebhookWithSecret,
-} from "@/contract";
+} from "@/core/management/schemas";
 
 /**
  * The Management API, as the dashboard uses it — one method per operation of the

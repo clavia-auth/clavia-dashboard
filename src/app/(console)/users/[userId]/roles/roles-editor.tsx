@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
-import type { Role } from "@/contract";
+import type { Role } from "@/core/management/schemas";
 import { type ActionState, IDLE } from "@/server/action-state";
 
 import { replaceRoles } from "../../actions";

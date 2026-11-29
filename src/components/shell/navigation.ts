@@ -1,6 +1,6 @@
 import type { Route } from "next";
 
-import type { ManagementScope } from "@/contract";
+import type { ManagementScope } from "@/core/management/schemas";
 
 /** The sections of the dashboard, each shown only to an operator whose token can read it. */
 export type Section = Readonly<{

@@ -60,27 +60,23 @@ token lacks is hidden or explained, never offered just to fail.
 
 ## Scripts
 
-| Script             | What it does                                                          |
-| ------------------ | --------------------------------------------------------------------- |
-| `npm run dev`      | The development server                                                |
-| `npm run build`    | A production build; `npm start` serves it                             |
-| `npm run check`    | Lint, type check and unit tests, as CI runs them                      |
-| `npm test`         | The unit tests; the Redis store tests need `DASHBOARD_TEST_REDIS_URL` |
-| `npm run e2e`      | The smoke suite in a browser, against a running dashboard (see below) |
-| `npm run contract` | Regenerates `src/contract/` from `contract/management-api.yaml`       |
+| Script          | What it does                                                          |
+| --------------- | --------------------------------------------------------------------- |
+| `npm run dev`   | The development server                                                |
+| `npm run build` | A production build; `npm start` serves it                             |
+| `npm run check` | Lint, type check and unit tests, as CI runs them                      |
+| `npm test`      | The unit tests                                                        |
+| `npm run e2e`   | The smoke suite in a browser, against a running dashboard (see below) |
 
 ### Tests
 
-The unit tests cover the core and every adapter. The core's sign-in, refresh and sign-out rules
-run against in-memory fakes. The OpenID Connect adapter runs against a fake Clavia that signs
-real tokens. The Management API adapter runs against recorded responses. Both session stores
-pass one shared contract.
+The unit tests cover the core and every adapter: the Management API adapter runs against recorded
+responses, through `@clavia-auth/core/management`'s client. Signing in, sessions and refresh are
+`@clavia-auth/next`'s and `@clavia-auth/core`'s, and tested there.
 
 ```sh
-DASHBOARD_TEST_REDIS_URL=redis://localhost:6379/15 npm test
+npm test
 ```
-
-The store tests flush that database, so give them one of their own.
 
 The smoke suite signs in through Clavia's real login page, opens every section and signs out:
 
@@ -93,12 +89,12 @@ E2E_DASHBOARD_URL=https://management.clavia.test/dashboard npm run e2e
 
 ## Updating the contract
 
-The Management API's OpenAPI document is copied from Clavia (`docs/openapi/management-api.yaml` there)
-into `contract/`. After Clavia's API changes:
+The Management API's types and client come from `@clavia-auth/core/management`, generated there from
+the document of the Clavia release it states. After Clavia's API changes, move to the core built from
+that release:
 
 ```sh
-cp ../Clavia/docs/openapi/management-api.yaml contract/
-npm run contract && npm run typecheck
+npm install @clavia-auth/core@latest && npm run typecheck
 ```
 
 The type checker then names every page the change touches.

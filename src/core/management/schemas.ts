@@ -1,12 +1,10 @@
 /**
- * The Management API's published language: the resources the dashboard manages, named
- * as the contract names them. Generated from `contract/management-api.yaml` (see
- * `scripts/generate-contract.mjs`), never written by hand — a field the contract adds or
- * removes reaches the type checker at the next `npm run contract`.
+ * The Management API's published language: the resources the dashboard manages, named as the
+ * contract names them. The types come from `@clavia-auth/core/management`, generated there from the
+ * Management API document of the Clavia release it states (`CONTRACT_RELEASE`); a field the contract
+ * adds or removes reaches the type checker when the dashboard moves to a core built from that release.
  */
-import type { components } from "./management-api";
-
-type Schemas = components["schemas"];
+import type { ManagementSchemas as Schemas } from "@clavia-auth/core/management";
 
 export type Page<T> = { items: T[]; total: number; page: number; per_page: number };
 
@@ -90,4 +88,4 @@ export type AuditTargetType = Schemas["AuditTargetType"];
 
 export type Problem = Schemas["Problem"];
 
-export { MANAGEMENT_SCOPES, type ManagementScope } from "./scopes";
+export { MANAGEMENT_SCOPES, type ManagementScope } from "@clavia-auth/core/management";

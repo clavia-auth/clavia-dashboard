@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EVENT_TYPES, isEventType } from "@/components/audit/describe";
-import type { WebhookDelivery } from "@/contract";
+import type { WebhookDelivery } from "@/core/management/schemas";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 

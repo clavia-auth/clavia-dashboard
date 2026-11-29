@@ -1,40 +1,32 @@
+import type { ManagementError as CoreManagementError } from "@clavia-auth/core/management";
+
 import { type FieldProblem, ManagementError } from "@/core/management/errors";
 
 /**
- * Clavia's refusal, as a {@link ManagementError}: RFC 9457 problems for a request it
- * refused, RFC 6750 bearer errors (body and `WWW-Authenticate`) for the token.
+ * Clavia's refusal, as `@clavia-auth/core/management` reports it (the RFC 9457 problem document, or the RFC 6750
+ * bearer error and its `WWW-Authenticate` challenge), turned into the dashboard's {@link ManagementError}: in terms
+ * a page can act on, and never repeating a server error's body to the operator.
  */
-export function managementError(response: Response, body: unknown): ManagementError {
-  const problem = isRecord(body) ? body : {};
-  const detail =
-    typeof problem.detail === "string"
-      ? problem.detail
-      : typeof problem.error_description === "string"
-        ? problem.error_description
-        : response.statusText || `The Management API answered ${response.status}.`;
+export function managementError(error: CoreManagementError): ManagementError {
+  const status = error.status;
+  const detail = error.detail ?? (error.title || `The Management API answered ${String(status)}.`);
 
-  switch (response.status) {
+  switch (status) {
     case 401: {
-      const challenge = response.headers.get("WWW-Authenticate");
-      if (challengeError(challenge) === "insufficient_user_authentication") {
+      if (challengeError(error.challenge) === "insufficient_user_authentication") {
         return new ManagementError(
           "step_up_required",
           "The Management API asks for a second factor. Sign in again to give one.",
           [],
           null,
-          challengeParameter(challenge, "acr_values"),
+          challengeParameter(error.challenge, "acr_values"),
         );
       }
 
       return new ManagementError("unauthenticated", "Your session at Clavia has ended. Sign in again.");
     }
     case 403:
-      return new ManagementError(
-        "forbidden",
-        "Your roles do not allow this.",
-        [],
-        scopeOf(response.headers.get("WWW-Authenticate")),
-      );
+      return new ManagementError("forbidden", "Your roles do not allow this.", [], scopeOf(error.challenge));
     case 404:
       return new ManagementError("not_found", detail);
     case 409:
@@ -42,13 +34,17 @@ export function managementError(response: Response, body: unknown): ManagementEr
     case 400:
     case 415:
     case 422:
-      return new ManagementError("invalid", detail, fieldsOf(problem.errors));
+      return new ManagementError("invalid", detail, fieldsOf(error.errors));
     case 429:
       return new ManagementError("rate_limited", "A sending limit is reached. Nothing was done; try again later.");
     case 503:
       return new ManagementError("service_unavailable", "Clavia cannot do this right now. Nothing was done.");
+    case null:
+      return new ManagementError("unavailable", "The Management API could not be reached.", [], null, null, {
+        cause: error,
+      });
     default:
-      return new ManagementError("unavailable", `The Management API answered ${response.status}.`);
+      return new ManagementError("unavailable", `The Management API answered ${String(status)}.`);
   }
 }
 

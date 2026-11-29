@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { SESSION_COOKIE } from "@/server/cookies";
+import { clavia } from "@/server/container";
 
 /** Pages a browser without a session may open: signing in and out, and the signed-out page. */
 const PUBLIC = [/^\/auth\//, /^\/signed-out$/];
@@ -11,20 +11,21 @@ const PUBLIC = [/^\/auth\//, /^\/signed-out$/];
  * only: signing out ends in a redirect to its logout endpoint, and Chromium checks
  * `form-action` along a form's whole redirect chain.
  *
- * A browser with no session cookie at all is sent to sign in straight away. That is only
- * a shortcut: whether a session is good is decided by the Data Access Layer
- * (`src/server/operator.ts`) on every request, not here.
+ * A browser with no session cookie at all is sent to sign in straight away
+ * (`hasSessionCookie`, which reads no store). That is only a shortcut: whether a session is
+ * good is decided by the Data Access Layer (`src/server/operator.ts`) on every request, not here.
  */
 export function proxy(request: NextRequest): NextResponse {
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC.some((pattern) => pattern.test(path));
 
-  if (!isPublic && !request.cookies.has(SESSION_COOKIE) && request.method === "GET") {
+  if (!isPublic && request.method === "GET" && !clavia().core.hasSessionCookie(request)) {
     const signIn = request.nextUrl.clone();
     signIn.pathname = "/auth/sign-in";
     signIn.search = "";
     if (path !== "/") {
-      signIn.searchParams.set("return_to", path + request.nextUrl.search);
+      // As the browser sees the page, under the basePath: the SDK's routes send it back there.
+      signIn.searchParams.set("return_to", request.nextUrl.basePath + path + request.nextUrl.search);
     }
 
     return NextResponse.redirect(signIn);

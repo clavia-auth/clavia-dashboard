@@ -3,7 +3,7 @@ import { CheckCircle2Icon, CircleSlashIcon } from "lucide-react";
 import { CopyButton } from "@/components/app/copy-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { ResourceServerAuthorization } from "@/contract";
+import type { ResourceServerAuthorization } from "@/core/management/schemas";
 import { modelLanguage } from "@/server/container";
 import { signedIn } from "@/server/operator";
 

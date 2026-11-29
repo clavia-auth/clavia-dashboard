@@ -12,8 +12,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Generated from the contract by `npm run contract`.
-    "src/contract/management-api.ts",
   ]),
 ]);
 

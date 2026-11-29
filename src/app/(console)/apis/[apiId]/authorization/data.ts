@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import type { Client, ResourceServerAuthorization } from "@/contract";
+import type { Client, ResourceServerAuthorization } from "@/core/management/schemas";
 import { isManagementError } from "@/core/management/errors";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";

@@ -1,7 +1,7 @@
 import { CheckCircle2Icon, CircleSlashIcon, TriangleAlertIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import type { Webhook } from "@/contract";
+import type { Webhook } from "@/core/management/schemas";
 
 /** On, off by an operator, or off because every delivery failed for five days. */
 export function WebhookStateBadge({

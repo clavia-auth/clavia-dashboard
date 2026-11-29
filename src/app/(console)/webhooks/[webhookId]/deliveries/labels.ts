@@ -1,4 +1,4 @@
-import type { WebhookDelivery } from "@/contract";
+import type { WebhookDelivery } from "@/core/management/schemas";
 
 export const STATUSES: Readonly<Record<WebhookDelivery["status"], { label: string; className: string }>> = {
   pending: { label: "Pending", className: "border-gold/50 text-gold-foreground" },

@@ -1,4 +1,4 @@
-import type { AuthorizationModel, RelationshipSubject } from "@/contract";
+import type { AuthorizationModel, RelationshipSubject } from "@/core/management/schemas";
 
 /**
  * Clavia's types in an API's model: the people (`user`) and applications (`client`) it knows, and

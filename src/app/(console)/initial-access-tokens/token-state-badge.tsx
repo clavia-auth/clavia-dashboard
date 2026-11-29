@@ -1,7 +1,7 @@
 import { CheckCircle2Icon, CircleSlashIcon, ClockIcon, TicketCheckIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import type { InitialAccessTokenState } from "@/contract";
+import type { InitialAccessTokenState } from "@/core/management/schemas";
 
 const STATES = {
   active: { label: "Active", icon: CheckCircle2Icon, className: "border-success/40 text-success" },

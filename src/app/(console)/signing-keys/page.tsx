@@ -11,7 +11,7 @@ import { ActiveBadge } from "@/components/app/status-badges";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { SamlKey, SigningKey } from "@/contract";
+import type { SamlKey, SigningKey } from "@/core/management/schemas";
 import { isManagementError } from "@/core/management/errors";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";

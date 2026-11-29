@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { AuditEvent } from "@/contract";
+import type { AuditEvent } from "@/core/management/schemas";
 
 import { detailLabel, detailValue, EVENT_TYPES } from "./describe";
 

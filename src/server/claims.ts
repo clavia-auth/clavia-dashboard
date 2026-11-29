@@ -3,7 +3,7 @@ import "server-only";
 import { refresh } from "next/cache";
 import { z } from "zod";
 
-import type { ApplicationClaimMapping, ClaimMapping } from "@/contract";
+import type { ApplicationClaimMapping, ClaimMapping } from "@/core/management/schemas";
 import { CLAIM_DESTINATIONS, type ClaimDraft, MAX_MAPPINGS, mappingsOf, SOURCE_KINDS } from "@/core/claims/claims";
 import type { ManagementApi } from "@/core/management/management-api";
 

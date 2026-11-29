@@ -1,4 +1,4 @@
-import type { ApplicationClaimMapping, ClaimMapping } from "@/contract";
+import type { ApplicationClaimMapping, ClaimMapping } from "@/core/management/schemas";
 
 /** The profile fields a claim can read, as Clavia names them. */
 export const PROFILE_FIELDS = ["name", "given_name", "family_name", "nickname", "picture", "locale"] as const;
