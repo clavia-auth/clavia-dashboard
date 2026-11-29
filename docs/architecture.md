@@ -1,54 +1,51 @@
 # Architecture
 
 The dashboard is a hexagon, like Clavia. A core with no framework in it holds the rules about
-sessions and operators. Adapters connect it to Clavia, to Redis and to the browser, and the
-Next.js routes drive it.
+operators and the ports it reaches Clavia through. Adapters connect it to Clavia and to the browser,
+and the Next.js routes drive it. Signing in, sessions and the refresh of tokens are not the
+dashboard's code: they are `@clavia-auth/next` on `@clavia-auth/core`, the SDKs that were taken from it
+(clavia's `docs/design/sdks.md`), and the Management API's client and types are `@clavia-auth/core/management`.
 
 ```
 src/
-├── contract/      the Management API's published language, generated from its OpenAPI document
 ├── core/          rules and ports: no Next.js, no fetch, no Redis
-│   ├── auth/          sign-in, sessions, refresh, sign-out, back-channel logout; the operator
+│   ├── operator.ts    the operator and what their token's scopes let them do
+│   ├── endpoints.ts   the Endpoints page's addresses
 │   ├── authorization/ an API's authorization model: its types and relations, the ModelLanguage port
-│   └── management/    the ManagementApi port and the errors it may raise
+│   └── management/    the ManagementApi port, the errors it may raise, the contract's types by name
 ├── adapters/      the ports' implementations
-│   ├── oidc/          ClaviaIdentityProvider (oauth4webapi, jose)
-│   ├── session/       sealed Redis session and sign-in stores
-│   ├── management-api/ ClaviaManagementApi (openapi-fetch) and problem mapping
+│   ├── management-api/ ClaviaManagementApi (on @clavia-auth/core/management) and problem mapping
 │   └── openfga/       OpenFgaModelLanguage (OpenFGA's syntax transformer)
 ├── server/        the composition root, the data access layer and the server action helpers
-├── app/           routes: the primary adapters
+├── app/           routes: the primary adapters; auth/[action] mounts @clavia-auth/next's routes
 └── components/    UI: ui/ is shadcn's, shell/ the frame, app/ shared pieces, audit/ the log's
 ```
 
-Dependencies point inwards. `core` imports only `contract`. `adapters` implement `core`'s
+Dependencies point inwards. `core` imports only the SDKs' types. `adapters` implement `core`'s
 ports. `server` wires them together, and only `server` and `app` know Next.js exists.
 Everything under `server` imports `server-only`, so it cannot reach a client bundle by mistake.
 
 ## A backend for frontend
 
-The dashboard is a confidential OAuth client. Clavia never hands its tokens to the browser:
+The dashboard is a confidential OAuth client, and Clavia never hands its tokens to the browser.
+`@clavia-auth/next` runs the flow (`server/container.ts` configures it from the `DASHBOARD_*` and
+`CLAVIA_*` settings, with `basePath` `/dashboard`):
 
-1. `GET /auth/sign-in` begins an authorization code flow with PKCE (S256), a nonce and a state.
-   It asks for the Management API as `audience`. The attempt is stored server-side for ten
-   minutes, and the browser gets only its state, in a cookie scoped to `/dashboard/auth`.
-   When Clavia cannot be reached, here or at the callback, the adapter refuses the sign-in as
-   `unreachable`, naming Clavia's host and the connection's own reason (`ECONNREFUSED`, a
-   certificate it does not trust, a timeout) in the log, and the browser lands on
-   `/signed-out?reason=unreachable` rather than on an empty error.
-2. `GET /auth/callback` checks the state in constant time and takes the attempt, which works
-   once only. It then redeems the code with HTTP Basic and checks the ID token (signature,
-   issuer, audience, nonce). It stores a session and sets an opaque, `HttpOnly`, `SameSite=Lax`
-   handle scoped to `/dashboard`.
-3. Each request reads the session through `currentSession()`, which is cached per request. The
-   access token is refreshed a minute before it expires, under a Redis lock: concurrent
-   requests then spend a rotated refresh token once, and the others read the result. A session
-   ends after eight hours, or after an hour unused.
-4. `POST /auth/sign-out` (same-origin only) destroys the session, revokes the refresh token and
-   sends the browser to Clavia's end-session endpoint with the ID token as a hint.
-5. `POST /auth/backchannel-logout` takes Clavia's logout token when the operator signs out
-   elsewhere. It checks the signature, `typ: logout+jwt`, the events claim and the absence of a
-   nonce, then ends every session the token's `sid` or `sub` names.
+1. `GET /auth/sign-in` begins an authorization code flow with PKCE (S256), a nonce and a state, through
+   a pushed request, with the Management API as `audience`. The attempt is kept server-side for ten
+   minutes, bound to the browser by a cookie. A refused sign-in lands on `/signed-out?reason=…`
+   (`signInFailed`) rather than on an empty error, and the log names the reason only.
+2. `GET /auth/callback` takes the attempt once, for the browser that started it, redeems the code with
+   HTTP Basic and checks the ID token. It stores a session and sets an opaque, `HttpOnly`,
+   `SameSite=Lax` handle. `onSignedIn` keeps the time of the sign-in in the session's `data`.
+3. Each request reads the session through `signedIn()`, cached per request. The access token is
+   refreshed a minute before it expires, under the session's Redis lock: concurrent requests then spend
+   a rotated refresh token once, and the others read the result. A session ends after eight hours, or
+   after an hour unused.
+4. `POST /auth/sign-out` (same-origin only) ends the session, gives the refresh token back and sends the
+   browser through Clavia's end-session endpoint to the signed-out page.
+5. `POST /auth/backchannel-logout` takes Clavia's logout token when the operator's session ends
+   elsewhere, checks it, accepts it once, and ends every session its `sid` or `sub` names.
 6. **Step-up.** When the Management API requires more than one factor and the operator's token
    came from a sign-in with one, it answers `401` with `insufficient_user_authentication` and
    the `acr_values` to ask for (RFC 9470). The adapter turns that into a `step_up_required`
@@ -57,9 +54,10 @@ The dashboard is a confidential OAuth client. Clavia never hands its tokens to t
    asked for their password. A session under a minute old is not sent round again: a new
    sign-in would not change the answer, so the refusal is shown.
 
-Session records are sealed with AES-256-GCM, with their key as additional data, so a record
-cannot be read, or moved to another key, without `DASHBOARD_SESSION_SECRET`. Redis stores only
-the SHA-256 of the handle, never the handle itself.
+The SDK seals session records under `DASHBOARD_SESSION_SECRET`, and Redis stores only the handle's
+digest, never the handle. Its cookies are `__Host-` cookies on the whole management origin: the
+Management API beside the dashboard reads bearer tokens only, and the prefix stops a sibling subdomain
+from planting a cookie.
 
 ## Reading and changing data
 
@@ -125,12 +123,13 @@ The policy's `form-action` names Clavia's origin as well as the dashboard's. Chr
 Clavia's Caddy serves the dashboard at `/dashboard` on the management host, next to the API, so
 the dashboard's calls to the API and the browser's requests share an origin. Caddy keeps the
 `Host` header: Next.js checks server actions against CSRF by comparing `Origin` with `Host`.
-`DASHBOARD_URL` is the public address. The callback rebuilds its URL from it rather than trust
-the forwarded request line.
+`DASHBOARD_URL` is the public address: the SDK's redirects and the callback's address come from it
+rather than from the forwarded request line.
 
 ## The contract
 
-`contract/management-api.yaml` is a copy of Clavia's OpenAPI document. `npm run contract`
-generates the request and response types and the list of management scopes from it. The
-generated files are committed, so a build needs neither Clavia nor the generator, and a diff
-shows what changed in the API.
+The Management API's request and response types and its list of scopes come from
+`@clavia-auth/core/management`, generated there from the document of the Clavia release it states. A build
+needs neither Clavia nor a generator, and moving to a newer core shows, at `npm run typecheck`, what changed
+in the API. `ClaviaManagementApi` calls that client with the operator's own access token, so they see only
+what their roles allow.

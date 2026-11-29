@@ -41,8 +41,9 @@ Node 22.12 or later, `npm ci`, a running Clavia (see its README), then `npm run 
 
 - `npm run check` (Prettier, ESLint, TypeScript, Vitest); `npm run build` must pass too is green.
 - The behaviour is covered by tests.
-- The dashboard knows Clavia only through its OpenAPI document and discovery. A contract
-  change is copied from Clavia and the types regenerated with `npm run contract`.
+- The dashboard knows Clavia only through the SDKs: `@clavia-auth/next` signs operators in, and
+  `@clavia-auth/core/management` is the Management API's client and types. A contract change arrives
+  with a newer `@clavia-auth/core`.
 - Tokens stay on the server: the browser never holds an access or refresh token.
 - Read `CLAUDE.md` and `AGENTS.md` before a change: they hold the rules.
 

@@ -46,21 +46,22 @@ from `AGENTS.md` applies: read the guide in `node_modules/next/dist/docs/` befor
 - **`.env` and `.env.local` are the maintainer's**, and hold secrets: never read them back into
   a file or a message. `.env.example` documents every setting.
 - **`AGENTS.md` is written by `next dev`.** Leave its block as it is.
-- **`src/contract/` is generated** (`npm run contract`), and `src/components/ui/` is shadcn's:
-  regenerate or edit in place, but never hand-write types the contract already defines.
+- **Signing in and the Management API's types come from the SDKs**: `@clavia-auth/next` and
+  `@clavia-auth/core` (clavia's `docs/design/sdks.md`). The dashboard holds no protocol code of its
+  own; a need the SDKs don't meet is an issue there, not a workaround here. `src/components/ui/` is
+  shadcn's: edit in place, and never hand-write types the contract already defines.
 - **`npm run check` is green before anything is proposed.**
 
 ## Commands
 
-| Command                           | What it does                                                                                           |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `npm run dev`                     | Development server on port 3000; Clavia's Caddy serves it at `https://management.{domain}/dashboard`   |
-| `npm run build` · `npm start`     | Production build · serve it                                                                            |
-| `npm run check`                   | Format check, ESLint, `tsc`, unit tests: what CI runs                                                  |
-| `npm test` · `npm run test:watch` | Vitest; the Redis store tests need `DASHBOARD_TEST_REDIS_URL` (a database of their own: they flush it) |
-| `npm run e2e`                     | Playwright suite against a running dashboard (`E2E_DASHBOARD_URL`, `E2E_EMAIL`, `E2E_PASSWORD`)        |
-| `npm run contract`                | Regenerate `src/contract/` from `contract/management-api.yaml`                                         |
-| `npm run format`                  | Prettier, 120 columns                                                                                  |
+| Command                           | What it does                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Development server on port 3000; Clavia's Caddy serves it at `https://management.{domain}/dashboard` |
+| `npm run build` · `npm start`     | Production build · serve it                                                                          |
+| `npm run check`                   | Format check, ESLint, `tsc`, unit tests: what CI runs                                                |
+| `npm test` · `npm run test:watch` | Vitest                                                                                               |
+| `npm run e2e`                     | Playwright suite against a running dashboard (`E2E_DASHBOARD_URL`, `E2E_EMAIL`, `E2E_PASSWORD`)      |
+| `npm run format`                  | Prettier, 120 columns                                                                                |
 
 Node needs to trust the local certificate authority to reach Clavia in development:
 `export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"`.
@@ -68,25 +69,21 @@ Node needs to trust the local certificate authority to reach Clavia in developme
 ## Repository map
 
 ```
-contract/management-api.yaml   a copy of Clavia's OpenAPI document: the published language
-scripts/generate-contract.mjs  generates src/contract/ from it
 src/
-  contract/      generated types and the list of management scopes; index.ts names them
   core/          rules and ports: no Next.js, no fetch, no Redis
-    auth/          Authentication (sign-in, session, refresh, sign-out, back-channel logout),
-                   Operator, ports, safeReturnTo, endpointsOverview (the Endpoints page's addresses)
+    operator.ts    Operator: who is signed in, and what their token's scopes let them do
+    endpoints.ts   endpointsOverview: the Endpoints page's addresses
     authorization/ an API's authorization model (its types, relations, OpenFGA's notation) and the
                    ModelLanguage port
-    management/    the ManagementApi port and ManagementError
+    management/    the ManagementApi port, ManagementError, and schemas.ts: the contract's types by name
+                   (from @clavia-auth/core/management)
   adapters/      the ports' implementations
-    oidc/          ClaviaIdentityProvider (oauth4webapi, jose)
-    session/       sealed Redis session and sign-in stores
-    management-api/ ClaviaManagementApi (openapi-fetch) and problem mapping
+    management-api/ ClaviaManagementApi (on @clavia-auth/core/management's client) and problem mapping
     openfga/       OpenFgaModelLanguage: OpenFGA's syntax transformer, map<any> bridged
   server/        composition root, data access layer, action helpers (server-only)
   proxy.ts       per-request CSP and nonce, early redirect to sign-in
   app/           routes
-    auth/          sign-in, callback, sign-out, back-channel logout (route handlers)
+    auth/[action]/ sign-in, callback, sign-out, back-channel logout: @clavia-auth/next's routes
     signed-out/    the page after sign-out or a refused sign-in
     (console)/     the signed-in console: one folder per section
   components/
@@ -95,7 +92,7 @@ src/
     app/           shared pieces: page header, fields, pager, dialogs, badges
     audit/         the audit log's table, details and labels
     webhooks/      the event picker and the types an endpoint can hear
-test/            Vitest: core/, adapters/, support/ (fakes, shared contracts)
+test/            Vitest: core/, adapters/, components/
 e2e/             Playwright suite, run in CI against Clavia's end-to-end stack
 docs/architecture.md
 docs/RELEASING.md   how a release is made and what its workflow checks
@@ -109,12 +106,13 @@ CHANGELOG.md       the release notes, one section per version
 
 A hexagon. Dependencies point inward:
 
-- **`core`** imports only `contract`. It holds the sign-in and session rules (`Authentication`),
-  the operator (`Operator.can(scope)`), the ports (`IdentityProvider`, `SessionStore`,
-  `PendingSignInStore`, `Clock`, `ManagementApi`, `ModelLanguage`) and their errors (`SignInRefused`,
-  `ManagementError`). No Next.js, no `fetch`, no Redis, no `process.env`.
-- **`adapters`** implement the ports: `ClaviaIdentityProvider`, `RedisSessionStore` and
-  `RedisPendingSignInStore`, `ClaviaManagementApi`, `OpenFgaModelLanguage`.
+- **`core`** imports only the SDKs' types. It holds the operator (`Operator.can(scope)`), the ports
+  (`ManagementApi`, `ModelLanguage`) and their errors (`ManagementError`). No Next.js, no `fetch`, no
+  Redis, no `process.env`.
+- **`adapters`** implement the ports: `ClaviaManagementApi` (on `@clavia-auth/core/management`),
+  `OpenFgaModelLanguage`.
+- **Signing in, sessions and refresh** are `@clavia-auth/next`'s, on `@clavia-auth/core`, with the
+  Redis stores of `@clavia-auth/core/redis`.
 - **`server`** wires them (`container.ts`, the composition root, cached on `globalThis`), reads
   the settings (`config.ts`, zod-validated on first use, never at build time), and gives pages
   and actions their entry points: `signedIn()`, `load()`/`find()`, `perform()`/`parse()`. Every
@@ -127,37 +125,35 @@ The Management API is reached only through the `ManagementApi` port. A page neve
 
 ## Authentication and sessions
 
-The dashboard is a confidential OAuth client of Clavia (`client_secret_basic`). The flow:
+The dashboard is a confidential OAuth client of Clavia (`client_secret_basic`), and signs operators in with
+`@clavia-auth/next` on `@clavia-auth/core` (`server/container.ts`): `appUrl` is `DASHBOARD_URL`'s origin and
+`basePath` its path (`/dashboard`), so the SDK's routes are `/dashboard/auth/…`. The flow, as the SDK runs it:
 
-1. **`GET /auth/sign-in`**: `Authentication.beginSignIn()` makes a PKCE (S256) pair, a nonce
-   and a state, asks for `openid profile email` plus every management scope with the Management
-   API as `audience`, and stores the attempt for ten minutes. The browser gets only the state,
-   in `clavia_dashboard_sign_in` (`Path=/dashboard/auth`). If Clavia cannot be reached (here or
-   at the callback), the sign-in is refused as `unreachable`: the log names the host and the
-   connection's reason, and the browser goes to `/signed-out?reason=unreachable`.
-2. **`GET /auth/callback`**: the state is compared in constant time, the attempt taken once,
-   the code redeemed, the ID token checked (signature, issuer, audience, nonce). A session is
-   created, and the browser gets `clavia_dashboard_session`: an opaque handle, `HttpOnly`,
-   `Secure`, `SameSite=Lax`, `Path=/dashboard`. A refusal goes to `/signed-out?reason=`.
-3. **Each request** reads the session once (`currentSession`, React `cache`). The access token
-   is refreshed a minute before expiry, under a Redis lock, so concurrent requests spend a
-   rotated refresh token once and the others re-read the result. Sessions last eight hours at
-   most (`DASHBOARD_SESSION_LIFETIME`) and one hour unused (`DASHBOARD_SESSION_IDLE_TIMEOUT`).
-4. **`POST /auth/sign-out`** (same origin only): the session is destroyed, the refresh token
-   revoked, and the browser sent to Clavia's end-session endpoint with the ID token as hint.
-5. **Step-up (RFC 9470).** When the Management API's `mfa_policy` is `required` and the operator's token
-   came from a one-factor sign-in, it answers `401` with `error="insufficient_user_authentication"` and
+1. **`GET /auth/sign-in`** sends the browser to Clavia: PKCE (S256), a state and a nonce, a pushed request,
+   `openid profile email` plus every management scope, the Management API as `audience`. The attempt is kept
+   for ten minutes, bound to the browser by a cookie. A refused sign-in (`signInFailed`) goes to
+   `/signed-out?reason=…`, and the log names the reason only.
+2. **`GET /auth/callback`**: the attempt is taken once, for the browser that started it; the code is
+   redeemed and the ID token checked. The browser gets the session cookie: an opaque handle, `HttpOnly`,
+   `Secure`, `SameSite=Lax`. `onSignedIn` keeps the time of the sign-in in the session's `data`.
+3. **Each request** reads the session once (`signedIn()`, React `cache`), with its access token, refreshed a
+   minute before expiry under the session's Redis lock, so concurrent requests spend a rotated refresh token
+   once. Sessions last eight hours at most (`DASHBOARD_SESSION_LIFETIME`) and one hour unused
+   (`DASHBOARD_SESSION_IDLE_TIMEOUT`).
+4. **`POST /auth/sign-out`** (same origin only): the session ends, the refresh token is given back, and the
+   browser goes through Clavia's end-session endpoint to `/signed-out`.
+5. **Step-up (RFC 9470).** When the Management API's `mfa_policy` is `required` and the operator's token came
+   from a one-factor sign-in, it answers `401` with `error="insufficient_user_authentication"` and
    `acr_values`. `perform()` and `load()` send the browser to `/auth/sign-in?return_to=…&acr_values=…`
    (`stepUp()` in `server/operator.ts`), and Clavia raises the session with one more factor instead of asking
-   for the password. A session under a minute old is not sent round again: the refusal is shown.
-6. **`POST /auth/backchannel-logout`**: Clavia's logout token is verified (signature, issuer,
-   audience, `typ: logout+jwt`, the events claim, no nonce, a `sid` or `sub`), and every session
-   it names ends.
+   for the password. A session under a minute old (by the sign-in time in its `data`) is not sent round
+   again: the refusal is shown.
+6. **`POST /auth/backchannel-logout`**: Clavia's logout token is verified, accepted once, and every session it
+   names ends.
 
-Session records are sealed with AES-256-GCM under `DASHBOARD_SESSION_SECRET`, with the record's
-key as additional data. Redis holds the SHA-256 of the handle, never the handle, plus indexes by
-`sid` and by subject for back-channel logout. `safeReturnTo()` keeps a post-sign-in target
-inside the dashboard.
+Session records are sealed by the SDK under `DASHBOARD_SESSION_SECRET`; Redis (`DASHBOARD_REDIS_URL`) holds
+the handle's digest, never the handle. The cookies are the SDK's: `__Host-` cookies on the whole
+`management.{domain}` origin.
 
 ## Reading and changing data
 
@@ -216,13 +212,13 @@ export async function updateRole(roleId: string, _: ActionState, form: FormData)
 
 ### The contract
 
-`contract/management-api.yaml` is Clavia's `docs/openapi/management-api.yaml`, copied unchanged.
-`npm run contract` generates `src/contract/management-api.ts` (types) and `scopes.ts`
-(`MANAGEMENT_SCOPES`). `src/contract/index.ts` gives the types their names (`User`, `Client`,
-`Role`, `AuditEvent`, `Page<T>`…). After Clavia's API changes: copy the document, regenerate,
-`npm run typecheck`, and fix what it names. `ClaviaManagementApi` maps Clavia's problem documents
-to `ManagementError` kinds: `unauthenticated` (401), `step_up_required` (401 with `insufficient_user_authentication`, carrying the
-`acr_values`), `forbidden` (403, with the scope from
+The Management API's types come from `@clavia-auth/core/management`, generated there from the document of the
+Clavia release it states (`CONTRACT_RELEASE`). `src/core/management/schemas.ts` gives them their names (`User`,
+`Client`, `Role`, `AuditEvent`, `Page<T>`…) and re-exports `MANAGEMENT_SCOPES`. After Clavia's API changes: move
+to the core built from that release, `npm run typecheck`, and fix what it names. `ClaviaManagementApi` calls the
+SDK's client with the operator's own access token (`createManagementClient({ baseUrl, accessToken })`), and maps
+its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_required` (401 with
+`insufficient_user_authentication`, carrying the `acr_values`), `forbidden` (403, with the scope from
 `WWW-Authenticate`), `not_found`, `conflict` (409), `invalid` (400, 415, 422, with fields), `rate_limited` (429),
 `service_unavailable` (503), and `unavailable` for anything else, without echoing the body.
 
@@ -262,18 +258,19 @@ to `ManagementError` kinds: `unauthenticated` (401), `step_up_required` (401 wit
 - **Server actions are untrusted entry points**: authenticate (`perform`), validate (zod), take
   identifiers. Next checks `Origin` against `Host`, which is why Clavia's Caddy forwards `Host`
   unchanged.
-- **The callback rebuilds its URL from `DASHBOARD_URL`**, never from the forwarded request line.
-- **Cookies** are `HttpOnly`, `Secure`, `SameSite=Lax`, scoped to `/dashboard` (the sign-in state
-  to `/dashboard/auth`).
+- **Redirects and the callback's address come from `DASHBOARD_URL`** (the SDK's `appUrl` and `basePath`),
+  never from the forwarded request line.
+- **Cookies** are the SDK's `__Host-` cookies (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, no `Domain`),
+  on the whole `management.{domain}` origin rather than `/dashboard` alone. The Management API on the same
+  origin reads bearer tokens only, never a cookie, so it can do nothing with them; and the `__Host-` prefix
+  stops a sibling subdomain from planting a cookie of its own (session fixation).
 - **Never log a token, a handle or a session record.**
 
 ## Testing
 
-- **Unit tests** (`test/`, Vitest): the core's rules against in-memory fakes
-  (`test/support/fakes.ts`: `FrozenClock`, `InMemorySessionStore`, `FakeIdentityProvider`…);
-  `ClaviaIdentityProvider` against a fake Clavia that signs real tokens
-  (`test/support/fake-clavia.ts`); `ClaviaManagementApi` against recorded responses; both session
-  stores against one shared contract (`test/support/session-store-contract.ts`).
+- **Unit tests** (`test/`, Vitest): the core's rules (`Operator`, the endpoints overview, the
+  authorization model…); `ClaviaManagementApi` against recorded responses, through the SDK's client; the
+  refusal mapping (`problems.ts`). Sign-in, sessions and refresh are tested in the SDKs.
 - **End-to-end tests** (`e2e/`, Playwright): sign in through Clavia's real login page, open every
   section, use the command menu, hit a 404, sign out and back in. Clavia asks the operator for a second
   factor (the Management API's `mfa_policy`), so the first sign-in enrols an authenticator app (`e2e/totp.ts`
@@ -304,8 +301,8 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
   `SectionTabs`, one page per tab.
 - **A mutation**: a zod schema, an action through `perform()`, `refresh()`, a form using
   `useActionState` and `useActionFeedback()`.
-- **A new Management API operation**: copy Clavia's document, `npm run contract`, add the method
-  to the `ManagementApi` port and to `ClaviaManagementApi`, with a test.
+- **A new Management API operation**: move to the `@clavia-auth/core` that has it, add the method to the
+  `ManagementApi` port and to `ClaviaManagementApi` (calling the SDK's method), with a test.
 - **A setting**: a field in `server/config.ts`'s zod schema and a documented line in
   `.env.example`.
 - **A shadcn component**: `npx shadcn add <name>`, then use it from `components/app`.
