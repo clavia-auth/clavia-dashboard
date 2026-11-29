@@ -24,7 +24,8 @@ export function proxy(request: NextRequest): NextResponse {
     signIn.pathname = "/auth/sign-in";
     signIn.search = "";
     if (path !== "/") {
-      signIn.searchParams.set("return_to", path + request.nextUrl.search);
+      // As the browser sees the page, under the basePath: the SDK's routes send it back there.
+      signIn.searchParams.set("return_to", request.nextUrl.basePath + path + request.nextUrl.search);
     }
 
     return NextResponse.redirect(signIn);

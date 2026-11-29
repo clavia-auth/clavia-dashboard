@@ -8,7 +8,7 @@ import { Operator } from "@/core/operator";
 import type { ManagementError } from "@/core/management/errors";
 import type { ManagementApi } from "@/core/management/management-api";
 
-import { clavia, managementApiFor, type SessionData } from "./container";
+import { basePath, clavia, managementApiFor, type SessionData } from "./container";
 
 export type SignedIn = Readonly<{
   operator: Operator;
@@ -72,7 +72,9 @@ export async function stepUp(error: ManagementError): Promise<void> {
 export function signInPath(returnTo: string | null, acrValues: string | null = null): "/auth/sign-in" {
   const query = new URLSearchParams();
   if (returnTo !== null && returnTo !== "/") {
-    query.set("return_to", returnTo);
+    // The SDK's routes take the page to come back to as the browser sees it, under the basePath; Next's
+    // `redirect()` adds the basePath to the sign-in path itself.
+    query.set("return_to", `${basePath()}${returnTo}`);
   }
   if (acrValues !== null) {
     query.set("acr_values", acrValues);

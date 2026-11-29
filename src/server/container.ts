@@ -36,15 +36,14 @@ function services(): Services {
   }
   const settings = config();
   const redis = new Redis(settings.redisUrl, { lazyConnect: true, maxRetriesPerRequest: 2 });
-  const dashboard = new URL(settings.dashboardUrl);
   const clavia = createClavia({
     issuer: settings.issuer,
     clientId: settings.clientId,
     clientSecret: settings.clientSecret,
     // The dashboard is served under `/dashboard` on `management.{domain}`: the SDK takes the origin and the
     // `basePath`, and adds the prefix to its routes (`/dashboard/auth/…`), the return paths and the signed-out page.
-    appUrl: dashboard.origin,
-    basePath: dashboard.pathname.replace(/\/+$/, ""),
+    appUrl: new URL(settings.dashboardUrl).origin,
+    basePath: basePath(),
     sessionKey: settings.sessionKey,
     scopes: REQUESTED_SCOPES,
     audience: settings.managementApi.href,
@@ -71,6 +70,14 @@ function services(): Services {
   registry.__claviaDashboard = { clavia, redis };
 
   return registry.__claviaDashboard;
+}
+
+/**
+ * Where the dashboard is served on its host: `DASHBOARD_URL`'s path (`/dashboard`), which is `next.config`'s
+ * `basePath`. A `return_to` the SDK's routes take is written under it, as the browser sees the page.
+ */
+export function basePath(): string {
+  return new URL(config().dashboardUrl).pathname.replace(/\/+$/, "");
 }
 
 /** Signing in and out, the operator's session and their access token (`@clavia-auth/next`). */
