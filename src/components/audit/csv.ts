@@ -1,4 +1,4 @@
-import type { AuditEvent } from "@/contract";
+import type { AuditEvent } from "@/core/management/schemas";
 
 /** The columns of the audit log's CSV export, in order. */
 export const AUDIT_CSV_COLUMNS = [

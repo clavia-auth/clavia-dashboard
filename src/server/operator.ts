@@ -1,27 +1,14 @@
 import "server-only";
 
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { Operator } from "@/core/auth/operator";
-import type { DashboardSession } from "@/core/auth/session";
+import { Operator } from "@/core/operator";
 import type { ManagementError } from "@/core/management/errors";
 import type { ManagementApi } from "@/core/management/management-api";
 
-import { authentication, managementApiFor } from "./container";
-import { SESSION_COOKIE } from "./cookies";
-
-/**
- * The Data Access Layer: the one way a page or an action learns who is signed in and
- * reaches the Management API on their behalf. Read once per request (React `cache`),
- * re-checked by every server action, never trusted from the client.
- */
-const currentSession = cache(async (): Promise<DashboardSession | null> => {
-  const handle = (await cookies()).get(SESSION_COOKIE)?.value;
-
-  return authentication().session(handle);
-});
+import { clavia, managementApiFor, type SessionData } from "./container";
 
 export type SignedIn = Readonly<{
   operator: Operator;
@@ -30,17 +17,24 @@ export type SignedIn = Readonly<{
   signedInAt: number;
 }>;
 
-/** The signed-in operator and their API — or, for a browser with no session, the sign-in. */
+/**
+ * The Data Access Layer: the one way a page or an action learns who is signed in and reaches the Management API
+ * on their behalf. Read once per request (React `cache`), re-checked by every server action, never trusted from
+ * the client. The session and its access token, refreshed when due under the session's lock, are
+ * `@clavia-auth/next`'s; a browser with no session, or one Clavia no longer refreshes, is sent to sign in.
+ */
 export const signedIn = cache(async (): Promise<SignedIn> => {
-  const session = await currentSession();
-  if (session === null) {
+  const session = await clavia().session();
+  const accessToken = session === null ? null : await clavia().accessToken();
+  if (session === null || accessToken === null) {
     redirect(signInPath((await headers()).get("x-dashboard-path")));
   }
+  const data = session.data as Partial<SessionData> | null;
 
   return {
     operator: Operator.of(session),
-    api: managementApiFor(session.tokens.accessToken),
-    signedInAt: session.createdAt,
+    api: managementApiFor(() => Promise.resolve(accessToken)),
+    signedInAt: typeof data?.signedInAt === "number" ? data.signedInAt : 0,
   };
 });
 

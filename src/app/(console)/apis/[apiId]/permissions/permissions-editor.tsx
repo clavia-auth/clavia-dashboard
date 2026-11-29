@@ -9,7 +9,7 @@ import { CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { Permission } from "@/contract";
+import type { Permission } from "@/core/management/schemas";
 import { type ActionState, IDLE } from "@/server/action-state";
 
 import { savePermissions } from "../../actions";

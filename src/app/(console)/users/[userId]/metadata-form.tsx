@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import type { User } from "@/contract";
+import type { User } from "@/core/management/schemas";
 import { metadataText, parseMetadata } from "@/core/claims/claims";
 import { fieldError, IDLE } from "@/server/action-state";
 

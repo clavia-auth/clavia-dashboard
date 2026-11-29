@@ -1,4 +1,4 @@
-import type { AuthMethod, ClientType, GrantType } from "@/contract";
+import type { AuthMethod, ClientType, GrantType } from "@/core/management/schemas";
 
 /**
  * The kinds of application an operator registers, each a coherent starting point Clavia

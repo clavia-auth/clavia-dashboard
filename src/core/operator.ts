@@ -1,5 +1,15 @@
-import type { ManagementScope } from "@/contract";
-import type { DashboardSession, OperatorIdentity } from "./session";
+import type { CurrentSession } from "@clavia-auth/core";
+
+import type { ManagementScope } from "@/core/management/schemas";
+
+/** Who signed in, as Clavia's userinfo describes them. */
+export type OperatorIdentity = Readonly<{
+  /** The `sub` Clavia gave this person. */
+  subject: string;
+  name: string | null;
+  email: string | null;
+  picture: string | null;
+}>;
 
 /**
  * The person using the dashboard, and what their token lets them do. A page offers an
@@ -15,8 +25,14 @@ export class Operator {
     this.scopes = new Set(scopes);
   }
 
-  static of(session: DashboardSession): Operator {
-    return new Operator(session.operator, session.tokens.scopes);
+  /** The operator of a session, as `@clavia-auth/next` reads it: the person, and the scopes their token carries. */
+  static of(session: CurrentSession): Operator {
+    const { person } = session;
+
+    return new Operator(
+      { subject: person.sub, name: person.name, email: person.email, picture: person.picture },
+      session.scopes,
+    );
   }
 
   can(scope: ManagementScope): boolean {

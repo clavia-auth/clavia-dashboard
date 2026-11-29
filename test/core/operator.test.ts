@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { Operator } from "@/core/auth/operator";
-import type { DashboardSession } from "@/core/auth/session";
+import type { CurrentSession } from "@clavia-auth/core";
 
-function session(identity: Partial<DashboardSession["operator"]>, scopes: string[] = []): DashboardSession {
+import { Operator } from "@/core/operator";
+
+function session(identity: Partial<CurrentSession["person"]>, scopes: string[] = []): CurrentSession {
   return {
-    operator: { subject: "user-1", name: null, email: null, picture: null, ...identity },
-    sid: null,
-    tokens: { accessToken: "a", accessTokenExpiresAt: 0, refreshToken: null, idToken: "i", scopes },
-    createdAt: 0,
-    expiresAt: 0,
-    lastSeenAt: 0,
+    person: { sub: "user-1", name: null, email: null, email_verified: null, picture: null, ...identity },
+    scopes,
+    data: null,
   };
 }
 

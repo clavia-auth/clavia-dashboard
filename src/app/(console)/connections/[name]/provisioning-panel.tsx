@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { ProvisioningToken, ProvisioningTokenState } from "@/contract";
+import type { ProvisioningToken, ProvisioningTokenState } from "@/core/management/schemas";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 

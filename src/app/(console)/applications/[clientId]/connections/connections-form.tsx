@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CardFooter } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Spinner } from "@/components/ui/spinner";
-import type { Connection } from "@/contract";
+import type { Connection } from "@/core/management/schemas";
 import { type ActionState, IDLE } from "@/server/action-state";
 
 import { replaceConnections } from "../../actions";

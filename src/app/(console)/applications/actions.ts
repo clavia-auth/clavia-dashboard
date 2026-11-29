@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import type { ApplicationClaimMapping, GrantType } from "@/contract";
+import type { ApplicationClaimMapping, GrantType } from "@/core/management/schemas";
 import { ACCENT_COLOR, LOGO_MAX_BYTES, LOGO_TYPES } from "@/core/branding";
 import { type ActionState, parse, perform } from "@/server/actions";
 import { saveClaims } from "@/server/claims";

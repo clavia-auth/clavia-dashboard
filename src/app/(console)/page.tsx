@@ -11,7 +11,7 @@ import { SignInChart } from "@/components/audit/sign-in-chart";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ManagementScope } from "@/contract";
+import type { ManagementScope } from "@/core/management/schemas";
 import type { ManagementApi } from "@/core/management/management-api";
 import { auditNames } from "@/server/audit-names";
 import { load } from "@/server/load";

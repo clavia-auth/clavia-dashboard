@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import type { Client } from "@/contract";
+import type { Client } from "@/core/management/schemas";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { updateApplication } from "../actions";

@@ -2,7 +2,7 @@ import "server-only";
 
 import { transformer } from "@openfga/syntax-transformer";
 
-import type { AuthorizationModel } from "@/contract";
+import type { AuthorizationModel } from "@/core/management/schemas";
 import type { ModelLanguage, ModelProblem, ModelReading } from "@/core/authorization/model-language";
 
 /** A condition's head, `condition name(parameters)`, as the language writes it. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { AUDIT_CSV_COLUMNS, auditCsvHeader, auditCsvRow, csvField } from "@/components/audit/csv";
-import type { AuditEvent } from "@/contract";
+import type { AuditEvent } from "@/core/management/schemas";
 
 const event: AuditEvent = {
   id: "0198f7a1-0000-7000-8000-000000000009",

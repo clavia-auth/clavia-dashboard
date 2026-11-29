@@ -1,5 +1,5 @@
 import { EVENT_TYPES } from "@/components/audit/describe";
-import type { AuditEventType } from "@/contract";
+import type { AuditEventType } from "@/core/management/schemas";
 
 /** The value that stands for every event type. */
 export const ALL_EVENTS = "*";

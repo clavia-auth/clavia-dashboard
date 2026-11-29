@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import type { User } from "@/contract";
+import type { User } from "@/core/management/schemas";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { setPassword, updateProfile } from "../actions";

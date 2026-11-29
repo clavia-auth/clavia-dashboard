@@ -8,8 +8,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { endpointsOverview, type ProviderMetadata } from "@/core/auth/endpoints";
-import { authentication } from "@/server/container";
+import { endpointsOverview, type ProviderMetadata } from "@/core/endpoints";
+import { providerMetadata } from "@/server/container";
 import { config } from "@/server/config";
 import { signedIn } from "@/server/operator";
 
@@ -20,7 +20,7 @@ export default async function EndpointsPage() {
 
   let published: ProviderMetadata | null = null;
   try {
-    published = await authentication().providerMetadata();
+    published = await providerMetadata();
   } catch (error) {
     unstable_rethrow(error);
     // Shown below: the addresses the settings give are still worth listing.

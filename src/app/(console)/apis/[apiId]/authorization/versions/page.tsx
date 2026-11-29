@@ -5,7 +5,7 @@ import { RelativeTime } from "@/components/app/relative-time";
 import { TokenPager } from "@/components/app/token-pager";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { AuthorizationModel } from "@/contract";
+import type { AuthorizationModel } from "@/core/management/schemas";
 import { modelLanguage } from "@/server/container";
 import { signedIn } from "@/server/operator";
 

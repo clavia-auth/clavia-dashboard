@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { Client } from "@/contract";
+import type { Client } from "@/core/management/schemas";
 
 /** What kind of client it is, at a glance: who it belongs to and whether it keeps a secret. */
 export function ApplicationBadges({ client }: { client: Client }) {

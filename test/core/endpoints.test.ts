@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { endpointsOverview } from "@/core/auth/endpoints";
+import { endpointsOverview } from "@/core/endpoints";
 
 const settings = {
   issuer: new URL("https://auth.clavia.test"),

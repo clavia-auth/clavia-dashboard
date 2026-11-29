@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import type { Connection } from "@/contract";
+import type { Connection } from "@/core/management/schemas";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { deleteConnection, updateConnection } from "../actions";

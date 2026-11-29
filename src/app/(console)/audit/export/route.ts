@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { auditCsvHeader, auditCsvRow } from "@/components/audit/csv";
-import type { AuditEvent, Page } from "@/contract";
+import type { AuditEvent, Page } from "@/core/management/schemas";
 import type { AuditQuery } from "@/core/management/management-api";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";

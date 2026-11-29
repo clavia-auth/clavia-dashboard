@@ -1,4 +1,4 @@
-import type { AuthorizationModel } from "@/contract";
+import type { AuthorizationModel } from "@/core/management/schemas";
 
 /** Where the text of a model is wrong: 1-based, as an editor counts lines and columns. */
 export type ModelProblem = Readonly<{ line: number | null; column: number | null; message: string }>;

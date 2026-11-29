@@ -1,31 +1,34 @@
 import "server-only";
 
+import { redisAttemptStore, redisReplayCache, redisSessionStore } from "@clavia-auth/core/redis";
+import { createClavia, type NextClavia } from "@clavia-auth/next";
 import { Redis } from "ioredis";
 
-import { MANAGEMENT_SCOPES } from "@/contract";
 import { ClaviaManagementApi } from "@/adapters/management-api/clavia-management-api";
-import { ClaviaIdentityProvider } from "@/adapters/oidc/clavia-identity-provider";
 import { OpenFgaModelLanguage } from "@/adapters/openfga/openfga-model-language";
-import { RedisPendingSignInStore, RedisSessionStore } from "@/adapters/session/redis-session-store";
-import { Sealer } from "@/adapters/session/sealing";
-import { Authentication } from "@/core/auth/authentication";
 import type { ModelLanguage } from "@/core/authorization/model-language";
+import type { ProviderMetadata } from "@/core/endpoints";
+import { MANAGEMENT_SCOPES } from "@/core/management/schemas";
 import type { ManagementApi } from "@/core/management/management-api";
 
 import { config } from "./config";
 
 /**
- * The composition root: the only module that knows which adapter implements which port.
- * Long-lived collaborators (the Redis connection, the provider's cached metadata) are
- * built once per server process — kept on `globalThis` so that development's module
- * reloading does not open a connection per edit.
+ * The composition root: the only module that knows which adapter implements which port. Signing operators in
+ * and out, their sessions and the refresh of their tokens are `@clavia-auth/next`'s, on `@clavia-auth/core`: the
+ * dashboard holds no protocol code of its own. Long-lived collaborators (the Redis connection, the SDK's cached
+ * discovery) are built once per server process, kept on `globalThis` so that development's module reloading does
+ * not open a connection per edit.
  */
-type Services = { authentication: Authentication; redis: Redis };
+type Services = { clavia: NextClavia; redis: Redis };
 
 const registry = globalThis as typeof globalThis & { __claviaDashboard?: Services };
 
 /** What the dashboard asks Clavia for: who the operator is, and every management scope. */
 export const REQUESTED_SCOPES: readonly string[] = ["openid", "profile", "email", ...Object.keys(MANAGEMENT_SCOPES)];
+
+/** What the dashboard keeps in a session beside what the SDK keeps: when the operator signed in. */
+export type SessionData = Readonly<{ signedInAt: number }>;
 
 function services(): Services {
   if (registry.__claviaDashboard !== undefined) {
@@ -33,37 +36,69 @@ function services(): Services {
   }
   const settings = config();
   const redis = new Redis(settings.redisUrl, { lazyConnect: true, maxRetriesPerRequest: 2 });
-  const sealer = new Sealer(settings.sessionKey);
-  const provider = new ClaviaIdentityProvider({
+  const dashboard = new URL(settings.dashboardUrl);
+  const clavia = createClavia({
     issuer: settings.issuer,
     clientId: settings.clientId,
     clientSecret: settings.clientSecret,
-    redirectUri: `${settings.dashboardUrl}/auth/callback`,
+    // The dashboard is served under `/dashboard` on `management.{domain}`: the SDK takes the origin and the
+    // `basePath`, and adds the prefix to its routes (`/dashboard/auth/…`), the return paths and the signed-out page.
+    appUrl: dashboard.origin,
+    basePath: dashboard.pathname.replace(/\/+$/, ""),
+    sessionKey: settings.sessionKey,
+    scopes: REQUESTED_SCOPES,
     audience: settings.managementApi.href,
-  });
-  const authentication = new Authentication(
-    provider,
-    new RedisSessionStore(redis, sealer),
-    new RedisPendingSignInStore(redis, sealer),
-    { now: () => Date.now() },
-    {
-      scopes: REQUESTED_SCOPES,
-      sessionLifetime: settings.sessionLifetime,
-      idleTimeout: settings.sessionIdleTimeout,
+    session: { absoluteLifetime: settings.sessionLifetime, idleLifetime: settings.sessionIdleTimeout },
+    signedOutPath: "/signed-out",
+    sessions: redisSessionStore(redis),
+    attempts: redisAttemptStore(redis),
+    replayCache: redisReplayCache(redis),
+    // When this session began: a session this young was itself the answer to a step-up (`stepUp`).
+    onSignedIn: () => ({ data: { signedInAt: Date.now() } satisfies SessionData }),
+    // A refused sign-in is said on the signed-out page, by its reason only: Clavia's words never reach a page.
+    signInFailed: (error) => {
+      console.warn(`Sign-in refused (${error.reason})`);
+
+      return new Response(null, {
+        status: 303,
+        headers: {
+          Location: `${settings.dashboardUrl}/signed-out?reason=${error.reason}`,
+          "Cache-Control": "no-store",
+        },
+      });
     },
-  );
-  registry.__claviaDashboard = { authentication, redis };
+  });
+  registry.__claviaDashboard = { clavia, redis };
 
   return registry.__claviaDashboard;
 }
 
-export function authentication(): Authentication {
-  return services().authentication;
+/** Signing in and out, the operator's session and their access token (`@clavia-auth/next`). */
+export function clavia(): NextClavia {
+  return services().clavia;
 }
 
-/** The Management API on behalf of the operator whose access token this is. */
-export function managementApiFor(accessToken: string): ManagementApi {
-  return new ClaviaManagementApi(new URL("/", config().managementApi).href.replace(/\/$/, ""), accessToken);
+/** The Management API on behalf of the operator whose access token this reads, before every call. */
+export function managementApiFor(accessToken: () => Promise<string>): ManagementApi {
+  return new ClaviaManagementApi(config().managementApi.origin, accessToken);
+}
+
+/**
+ * Clavia's discovery document, as it is published (OpenID Connect Discovery §4), for the endpoints page to list.
+ * Read as a page reads it, fresh: what it shows is what Clavia publishes now.
+ */
+export async function providerMetadata(): Promise<ProviderMetadata> {
+  const issuer = config().issuer.href.replace(/\/+$/, "");
+  const response = await fetch(`${issuer}/.well-known/openid-configuration`, {
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!response.ok) {
+    throw new Error(`Clavia's discovery document answered ${String(response.status)}.`);
+  }
+
+  return (await response.json()) as ProviderMetadata;
 }
 
 const MODEL_LANGUAGE: ModelLanguage = new OpenFgaModelLanguage();

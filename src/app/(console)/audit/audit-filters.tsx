@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import type { AuditTargetType } from "@/contract";
+import type { AuditTargetType } from "@/core/management/schemas";
 
 const ALL = "all";
 

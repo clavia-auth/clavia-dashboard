@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { RelationshipPage, RelationshipSubject } from "@/contract";
+import type { RelationshipPage, RelationshipSubject } from "@/core/management/schemas";
 import { objectTypes, parseObject, subjectNotation } from "@/core/authorization/model";
 import { signedIn } from "@/server/operator";
 

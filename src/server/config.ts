@@ -54,7 +54,8 @@ export type DashboardConfig = Readonly<{
   managementApi: URL;
   /** The public base URL, without a trailing slash. */
   dashboardUrl: string;
-  sessionKey: Buffer;
+  /** 32 bytes, base64url: what the session records are sealed with. */
+  sessionKey: string;
   redisUrl: string;
   sessionLifetime: number;
   sessionIdleTimeout: number;
@@ -80,7 +81,7 @@ export function config(): DashboardConfig {
     clientSecret: env.CLAVIA_CLIENT_SECRET,
     managementApi: new URL(env.CLAVIA_MANAGEMENT_API),
     dashboardUrl: env.DASHBOARD_URL,
-    sessionKey: Buffer.from(env.DASHBOARD_SESSION_SECRET, "base64url"),
+    sessionKey: env.DASHBOARD_SESSION_SECRET,
     redisUrl: env.DASHBOARD_REDIS_URL,
     sessionLifetime: env.DASHBOARD_SESSION_LIFETIME,
     sessionIdleTimeout: env.DASHBOARD_SESSION_IDLE_TIMEOUT,

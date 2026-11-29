@@ -1,4 +1,4 @@
-import type { ConnectionStrategy } from "@/contract";
+import type { ConnectionStrategy } from "@/core/management/schemas";
 
 export const STRATEGIES: Readonly<Record<ConnectionStrategy, { label: string; description: string }>> = {
   database: { label: "Password pool", description: "Accounts with a password, kept by Clavia." },
