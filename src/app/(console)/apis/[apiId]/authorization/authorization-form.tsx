@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useTransition } from "react";
 
+import { ModelEditor } from "@/components/app/model-editor";
 import { CheckboxesField, LinesField, SwitchField } from "@/components/app/form-fields";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { saveAuthorization } from "./actions";
@@ -89,16 +89,11 @@ export function AuthorizationForm({
             ) : null}
             <Field data-invalid={modelError !== undefined ? true : undefined}>
               <FieldLabel htmlFor={modelId}>Model</FieldLabel>
-              <Textarea
+              <ModelEditor
                 id={modelId}
                 name="model"
                 defaultValue={model}
                 rows={Math.min(30, Math.max(12, model.split("\n").length + 2))}
-                className="font-mono text-xs leading-relaxed whitespace-pre"
-                wrap="off"
-                spellCheck={false}
-                autoCapitalize="off"
-                autoComplete="off"
                 aria-invalid={modelError !== undefined ? true : undefined}
                 aria-describedby={`${modelId}-description`}
                 readOnly={!editable || pending}
