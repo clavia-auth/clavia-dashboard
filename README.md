@@ -13,7 +13,7 @@ opaque session cookie, and every token stays on the server.
 You need Node 22.12 or later and a local Clavia (see its README). With Clavia's stack running:
 
 ```sh
-make up && make seed        # in the Clavia repository; `seed` prints the values below
+make up install key migrate seed   # in the Clavia repository; `seed` prints the values below
 ```
 
 ```sh
