@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/kbd";
 
-import type { Section } from "./navigation";
+import { groupSections, type Section } from "./navigation";
 import { SectionIcon } from "./section-icon";
 
 /** ⌘K / Ctrl+K: jump anywhere the operator may go, without the mouse. */
@@ -53,22 +53,24 @@ export function CommandMenu({ sections }: { sections: readonly Section[] }) {
           <CommandInput placeholder="Where to?" />
           <CommandList>
             <CommandEmpty>Nothing matches.</CommandEmpty>
-            <CommandGroup heading="Sections">
-              {sections.map((section) => (
-                <CommandItem
-                  key={section.href}
-                  value={`${section.title} ${section.description}`}
-                  onSelect={() => {
-                    setOpen(false);
-                    router.push(section.href);
-                  }}
-                >
-                  <SectionIcon icon={section.icon} />
-                  <span>{section.title}</span>
-                  <span className="ml-auto text-xs text-muted-foreground">{section.description}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            {groupSections(sections).map((group) => (
+              <CommandGroup key={group.label ?? "home"} heading={group.label ?? "Home"}>
+                {group.sections.map((section) => (
+                  <CommandItem
+                    key={section.href}
+                    value={`${section.title} ${section.description}`}
+                    onSelect={() => {
+                      setOpen(false);
+                      router.push(section.href);
+                    }}
+                  >
+                    <SectionIcon icon={section.icon} />
+                    <span>{section.title}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">{section.description}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
           </CommandList>
         </Command>
       </CommandDialog>
