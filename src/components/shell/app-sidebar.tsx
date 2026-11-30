@@ -8,6 +8,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/sidebar";
 
 import { ClaviaMark } from "./brand";
-import type { Section } from "./navigation";
+import { groupSections, type Section } from "./navigation";
 import { OperatorMenu, type OperatorSummary } from "./operator-menu";
 import { SectionIcon } from "./section-icon";
 
@@ -50,26 +51,29 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <nav aria-label="Sections">
-            <SidebarMenu>
-              {sections.map((section) => {
-                const active = section.href === "/" ? pathname === "/" : pathname.startsWith(section.href);
+        <nav aria-label="Sections">
+          {groupSections(sections).map((group) => (
+            <SidebarGroup key={group.label ?? "home"}>
+              {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+              <SidebarMenu aria-label={group.label ?? undefined}>
+                {group.sections.map((section) => {
+                  const active = section.href === "/" ? pathname === "/" : pathname.startsWith(section.href);
 
-                return (
-                  <SidebarMenuItem key={section.href}>
-                    <SidebarMenuButton asChild isActive={active} tooltip={section.title}>
-                      <Link href={section.href} aria-current={active ? "page" : undefined}>
-                        <SectionIcon icon={section.icon} />
-                        <span>{section.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </nav>
-        </SidebarGroup>
+                  return (
+                    <SidebarMenuItem key={section.href}>
+                      <SidebarMenuButton asChild isActive={active} tooltip={section.title}>
+                        <Link href={section.href} aria-current={active ? "page" : undefined}>
+                          <SectionIcon icon={section.icon} />
+                          <span>{section.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
+        </nav>
       </SidebarContent>
       <SidebarFooter>
         <OperatorMenu operator={operator} />
