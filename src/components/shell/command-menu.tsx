@@ -48,10 +48,16 @@ export function CommandMenu({ sections }: { sections: readonly Section[] }) {
         <span className="flex-1 text-left">Go to…</span>
         <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
       </Button>
-      <CommandDialog open={open} onOpenChange={setOpen} title="Go to" description="Jump to a section">
+      <CommandDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Go to"
+        description="Jump to a section"
+        className="sm:max-w-2xl"
+      >
         <Command>
           <CommandInput placeholder="Where to?" />
-          <CommandList>
+          <CommandList className="max-h-[min(28rem,60vh)]">
             <CommandEmpty>Nothing matches.</CommandEmpty>
             {groupSections(sections).map((group) => (
               <CommandGroup key={group.label ?? "home"} heading={group.label ?? "Home"}>
@@ -65,8 +71,9 @@ export function CommandMenu({ sections }: { sections: readonly Section[] }) {
                     }}
                   >
                     <SectionIcon icon={section.icon} />
-                    <span>{section.title}</span>
-                    <span className="ml-auto text-xs text-muted-foreground">{section.description}</span>
+                    {/* Two columns: every description starts at the same place, whatever the title's length. */}
+                    <span className="w-40 shrink-0 truncate">{section.title}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{section.description}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
