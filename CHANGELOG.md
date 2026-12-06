@@ -7,6 +7,21 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **An application or an API can ask for a passkey** (#106, with Clavia 0.7's passkey policies). Their settings
+  choose the sign-in strength: whatever the sign-in asks, a second factor, or a passkey (`mfa_policy`
+  `phishing_resistant`). Clavia's refusal while passkeys are turned off on the server is shown at the field.
+- **A password pool, or the `email` connection, can offer a passkey after sign-in** (#106): a switch on its page,
+  and on no other kind of connection.
+- **The audit log names a password removed** for passkeys only (`user.password_removed`).
+- **An operator the Management API asks for a passkey is sent to make one**, or to use theirs, and comes back to
+  the page they were on (`acr_values=phr`), as for a second factor.
+
+### Changed
+
+- Built on `@clavia-auth/core` 0.8 and `@clavia-auth/next` 0.6, whose Management types follow Clavia 0.7.0.
+
 ## [0.7.0] - 2026-12-06
 
 The dashboard signs operators in with the Clavia SDKs, and its sidebar and Go to menu are easier to find your way
