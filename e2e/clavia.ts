@@ -79,9 +79,21 @@ export class Management {
    * `required` in a stack as `seed-dev` leaves it, and it is for everyone: a test that changes it puts it back,
    * and runs when no other test does.
    */
-  async setMfaPolicy(policy: "optional" | "required"): Promise<void> {
+  async setMfaPolicy(policy: "optional" | "required" | "phishing_resistant"): Promise<void> {
     const api = await this.managementApi();
     await this.call("PATCH", `/resource-servers/${api.id}`, { mfa_policy: policy });
+  }
+
+  /** Whether a connection (a pool, or the `email` one) offers a passkey after sign-in: for everyone, so put back. */
+  async setOfferPasskeys(connection: string, offer: boolean): Promise<void> {
+    await this.call("PATCH", `/connections/${connection}`, { offer_passkeys: offer });
+  }
+
+  /** How many passkeys somebody holds. */
+  async passkeyCount(userId: string): Promise<number> {
+    const passkeys = await this.call<unknown[] | { items: unknown[] }>("GET", `/users/${userId}/passkeys`);
+
+    return Array.isArray(passkeys) ? passkeys.length : passkeys.items.length;
   }
 
   /** `count` people, under names no other test uses, each with an address and nothing else: their ids. */

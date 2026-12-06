@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import type { ClaimMapping } from "@/core/management/schemas";
+import { MFA_POLICIES } from "@/core/mfa-policy";
 import { type ActionState, parse, perform } from "@/server/actions";
 import { saveClaims } from "@/server/claims";
 
@@ -43,7 +44,7 @@ const settingsSchema = z.object({
   name: z.string().trim().min(1, "Give it a name.").max(200),
   enforce_policies: z.boolean().optional(),
   allow_skipping_consent: z.boolean().optional(),
-  mfa_policy: z.enum(["optional", "required"]),
+  mfa_policy: z.enum(MFA_POLICIES, "Choose how strong a sign-in must be."),
 });
 
 export async function updateApi(apiId: string, system: boolean, _: ActionState, form: FormData): Promise<ActionState> {
@@ -52,7 +53,7 @@ export async function updateApi(apiId: string, system: boolean, _: ActionState, 
     // A system API's policies are the server's: they are not sent at all.
     enforce_policies: system ? undefined : form.get("enforce_policies") === "on",
     allow_skipping_consent: system ? undefined : form.get("allow_skipping_consent") === "on",
-    mfa_policy: form.get("mfa_policy") === "on" ? "required" : "optional",
+    mfa_policy: form.get("mfa_policy"),
   });
   if (!parsed.ok) {
     return parsed.state;

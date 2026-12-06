@@ -19,6 +19,8 @@ import { SelfServiceFields } from "../self-service-fields";
 export function ConnectionForm({ connection, editable }: { connection: Connection; editable: boolean }) {
   const oidc = connection.strategy === "oidc";
   const pool = connection.strategy === "database";
+  // A pool or the `email` connection (the passwordless one) may offer a passkey after sign-in; no other kind.
+  const offersPasskeys = pool || connection.strategy === "passwordless";
   const enterprise = oidc || connection.strategy === "saml";
   const [state, action, pending] = useActionState(
     updateConnection.bind(null, connection.name, connection.strategy),
@@ -65,6 +67,18 @@ export function ConnectionForm({ connection, editable }: { connection: Connectio
                   <SelfServiceFields
                     allowSignUp={connection.allow_sign_up}
                     requireVerifiedEmail={connection.require_verified_email}
+                  />
+                </>
+              ) : null}
+              {offersPasskeys ? (
+                <>
+                  <FieldSeparator />
+                  <SwitchField
+                    name="offer_passkeys"
+                    label="Offer a passkey after sign-in"
+                    description="Someone who signed in without a passkey is offered to make one, at most every so many days (the server's setting), and may always say not now. It applies from the next sign-in."
+                    defaultChecked={connection.offer_passkeys}
+                    error={fieldError(state, "offer_passkeys")}
                   />
                 </>
               ) : null}

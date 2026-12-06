@@ -14,6 +14,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -51,29 +52,38 @@ export function TextField({
   );
 }
 
-/** A switch that posts `on` when set, with what it means beside it. */
+/** A switch that posts `on` when set, with what it means beside it, and the message the server sent back for it. */
 export function SwitchField({
   name,
   label,
   description,
   defaultChecked,
   disabled,
+  error,
 }: {
   name: string;
   label: string;
   description?: React.ReactNode;
   defaultChecked?: boolean;
   disabled?: boolean;
+  error?: string;
 }) {
   const id = useId();
 
   return (
-    <Field orientation="horizontal">
+    <Field orientation="horizontal" data-invalid={error !== undefined ? true : undefined}>
       <FieldContent>
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {description !== undefined ? <FieldDescription>{description}</FieldDescription> : null}
+        {error !== undefined ? <FieldError>{error}</FieldError> : null}
       </FieldContent>
-      <Switch id={id} name={name} defaultChecked={defaultChecked} disabled={disabled} />
+      <Switch
+        id={id}
+        name={name}
+        defaultChecked={defaultChecked}
+        disabled={disabled}
+        aria-invalid={error !== undefined ? true : undefined}
+      />
     </Field>
   );
 }
@@ -114,6 +124,55 @@ export function LinesField({
       {description !== undefined ? <FieldDescription>{description}</FieldDescription> : null}
       {error !== undefined ? <FieldError>{error}</FieldError> : null}
     </Field>
+  );
+}
+
+/** One value of a few, each with what it means: posts the value chosen under `name`. */
+export function ChoiceField({
+  name,
+  legend,
+  options,
+  defaultValue,
+  error,
+  disabled,
+}: {
+  name: string;
+  legend: string;
+  options: readonly { value: string; label: string; description?: string }[];
+  defaultValue?: string;
+  error?: string;
+  disabled?: boolean;
+}) {
+  const id = useId();
+
+  return (
+    <FieldSet data-invalid={error !== undefined ? true : undefined}>
+      <FieldLegend variant="label">{legend}</FieldLegend>
+      <RadioGroup
+        name={name}
+        defaultValue={defaultValue}
+        disabled={disabled}
+        aria-invalid={error !== undefined ? true : undefined}
+        className="gap-3"
+      >
+        {options.map((option, index) => (
+          <Field key={option.value} orientation="horizontal">
+            <RadioGroupItem
+              id={`${id}-${index}`}
+              value={option.value}
+              aria-invalid={error !== undefined ? true : undefined}
+            />
+            <FieldContent>
+              <FieldLabel htmlFor={`${id}-${index}`} className="font-normal">
+                {option.label}
+              </FieldLabel>
+              {option.description !== undefined ? <FieldDescription>{option.description}</FieldDescription> : null}
+            </FieldContent>
+          </Field>
+        ))}
+      </RadioGroup>
+      {error !== undefined ? <FieldError>{error}</FieldError> : null}
+    </FieldSet>
   );
 }
 

@@ -30,26 +30,79 @@ export async function signIn(page: Page, path = "./", operator: Operator = OPERA
 
 /**
  * Takes what Clavia asks of someone it has the password of or a session for, until the dashboard is open
- * again: its consent, a second factor to set up (the first time) or to answer (every time after). A step-up
- * (RFC 9470) is this alone, with no password: Clavia raises the session with one more factor.
+ * again: its consent, a second factor to set up (the first time) or to answer (every time after), a passkey to
+ * make and then use when the sign-in needs one (with a virtual authenticator, `addVirtualAuthenticator`), or one
+ * offered, declined. A step-up (RFC 9470) is this alone, with no password: Clavia raises the session.
  */
 export async function takeWhatClaviaAsks(page: Page, operator: Operator = OPERATOR): Promise<void> {
-  for (let step = 0; step < 5; step++) {
-    await page.waitForURL((url) => /^\/(dashboard(\/|$)|auth\/(consent|mfa))/.test(url.pathname));
+  for (let step = 0; step < 8; step++) {
+    await page.waitForURL((url) => /^\/(dashboard(\/|$)|auth\/(consent|mfa|passkeys))/.test(url.pathname));
     const { pathname } = new URL(page.url());
     if (pathname.startsWith("/dashboard")) return;
 
-    if (pathname.startsWith("/auth/consent")) {
+    if (pathname.startsWith("/auth/passkeys")) {
+      await passkey(page);
+    } else if (pathname.startsWith("/auth/consent")) {
       await page.getByRole("button", { name: /^(allow|accept)$/i }).click();
     } else if (pathname.startsWith("/auth/mfa/enroll")) {
       await enrol(page, operator);
     } else {
-      await page.getByRole("textbox", { name: "Code" }).fill(answer(operator.email));
-      await page.getByRole("button", { name: "Continue" }).click();
+      // The challenge: a passkey when the sign-in needs one (the browser's authenticator answers), a code otherwise.
+      const usePasskey = page.getByRole("button", { name: "Use a passkey" });
+      const code = page.getByRole("textbox", { name: "Code" });
+      await expect(usePasskey.or(code).first()).toBeVisible();
+      if (await usePasskey.isVisible()) {
+        const from = page.url();
+        await usePasskey.click();
+        await page.waitForURL((url) => url.href !== from);
+      } else {
+        await code.fill(answer(operator.email));
+        await page.getByRole("button", { name: "Continue" }).click();
+      }
     }
   }
 
-  throw new Error(`Still on ${page.url()} after five steps of signing in.`);
+  throw new Error(`Still on ${page.url()} after eight steps of signing in.`);
+}
+
+/**
+ * Clavia's passkey pages on the way to the dashboard, told apart by where their forms go, since their buttons are
+ * shown by a script: where the browser makes a passkey, "Create passkey" (the authenticator answers); a page that
+ * goes on to the application (an offer, declined, or the recovery codes of a first passkey) is passed; and a
+ * passkey the sign-in needs is started.
+ */
+async function passkey(page: Page): Promise<void> {
+  const from = page.url();
+  const goOn = page.locator('form[action="/auth/mfa/enroll/continue"] button');
+  if (new URL(from).pathname === "/auth/passkeys/new") {
+    const create = page.getByRole("button", { name: "Create passkey" });
+    await expect(create).toBeVisible();
+    await create.click();
+  } else if ((await goOn.count()) > 0) {
+    await goOn.click();
+  } else {
+    await page.locator('form[action="/auth/passkeys/new"] button').click();
+  }
+  await page.waitForURL((url) => url.href !== from);
+}
+
+/**
+ * A platform authenticator in the browser, as a phone's or a laptop's, that answers every passkey ceremony
+ * with the person verified (Chrome DevTools Protocol's WebAuthn domain): Chromium only.
+ */
+export async function addVirtualAuthenticator(page: Page): Promise<void> {
+  const session = await page.context().newCDPSession(page);
+  await session.send("WebAuthn.enable");
+  await session.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
 }
 
 /** Sets up an authenticator app, and keeps its key and the recovery codes Clavia shows once. */

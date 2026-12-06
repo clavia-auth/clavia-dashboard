@@ -46,12 +46,12 @@ The dashboard is a confidential OAuth client, and Clavia never hands its tokens 
    browser through Clavia's end-session endpoint to the signed-out page.
 5. `POST /auth/backchannel-logout` takes Clavia's logout token when the operator's session ends
    elsewhere, checks it, accepts it once, and ends every session its `sid` or `sub` names.
-6. **Step-up.** When the Management API requires more than one factor and the operator's token
-   came from a sign-in with one, it answers `401` with `insufficient_user_authentication` and
+6. **Step-up.** When the Management API requires more than one factor, or a passkey
+   (`phishing_resistant`, the `acr` `phr`), and the operator's token came from a weaker sign-in, it answers `401` with `insufficient_user_authentication` and
    the `acr_values` to ask for (RFC 9470). The adapter turns that into a `step_up_required`
    error; `perform()` and `load()` send the browser to sign in again with those values and back
-   to the page it was on. Clavia raises its session with one more factor, so the operator is not
-   asked for their password. A session under a minute old is not sent round again: a new
+   to the page it was on. Clavia raises its session with one more factor, or a passkey made on the way,
+   so the operator is not asked for their password. A session under a minute old is not sent round again: a new
    sign-in would not change the answer, so the refusal is shown.
 
 The SDK seals session records under `DASHBOARD_SESSION_SECRET`, and Redis stores only the handle's

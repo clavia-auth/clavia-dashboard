@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { SwitchField, TextField } from "@/components/app/form-fields";
+import { ChoiceField, SwitchField, TextField } from "@/components/app/form-fields";
+import { mfaPolicyOptions } from "@/components/app/mfa-policy";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,15 +56,12 @@ export function ApiSettingsForm({ resourceServer, editable }: { resourceServer: 
                 defaultChecked={resourceServer.allow_skipping_consent}
                 disabled={system}
               />
-              <SwitchField
+              <ChoiceField
                 name="mfa_policy"
-                label="Require a second factor"
-                description={
-                  system
-                    ? "Every administrator must sign in with more than one factor, and a token from a sign-in with one is refused. Administrators without a second factor set one up on the way, if their address is verified. It applies from the next sign-in."
-                    : "A token for this API is issued only to someone who signed in with more than one factor. Someone signed in with one is asked for another without typing their password again. It applies from the next authorization."
-                }
-                defaultChecked={resourceServer.mfa_policy === "required"}
+                legend="Sign-in strength"
+                options={mfaPolicyOptions(system ? "system" : "api")}
+                defaultValue={resourceServer.mfa_policy}
+                error={fieldError(state, "mfa_policy")}
               />
             </FieldGroup>
           </fieldset>

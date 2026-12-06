@@ -143,11 +143,12 @@ The dashboard is a confidential OAuth client of Clavia (`client_secret_basic`), 
 4. **`POST /auth/sign-out`** (same origin only): the session ends, the refresh token is given back, and the
    browser goes through Clavia's end-session endpoint to `/signed-out`.
 5. **Step-up (RFC 9470).** When the Management API's `mfa_policy` is `required` and the operator's token came
-   from a one-factor sign-in, it answers `401` with `error="insufficient_user_authentication"` and
-   `acr_values`. `perform()` and `load()` send the browser to `/auth/sign-in?return_to=…&acr_values=…`
-   (`stepUp()` in `server/operator.ts`), and Clavia raises the session with one more factor instead of asking
-   for the password. A session under a minute old (by the sign-in time in its `data`) is not sent round
-   again: the refusal is shown.
+   from a one-factor sign-in, or `phishing_resistant` and it came from a sign-in without a passkey, it answers
+   `401` with `error="insufficient_user_authentication"` and `acr_values` (`phr` for a passkey). `perform()` and
+   `load()` send the browser to `/auth/sign-in?return_to=…&acr_values=…` (`stepUp()` in `server/operator.ts`), and
+   Clavia raises the session with one more factor, or a passkey the operator makes on the way if they hold none,
+   instead of asking for the password. A session under a minute old (by the sign-in time in its `data`) is not sent
+   round again: the refusal is shown.
 6. **`POST /auth/backchannel-logout`**: Clavia's logout token is verified, accepted once, and every session it
    names ends.
 
@@ -283,7 +284,9 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   registers an endpoint at the stack's receiver (`CLAVIA_E2E_RECEIVER=1` in clavia's `up.sh`; `E2E_RECEIVER_URL`
   says where the tests read what it was sent) and checks the deliveries' signatures (`e2e/standard-webhooks.ts`). The step-up test
   changes the Management API's MFA policy, which is for everyone, so it is a Playwright project of its own that
-  runs after the others (`playwright.config.ts`), and puts the policy back whatever happens. It waits out the
+  runs after the others (`playwright.config.ts`), one test at a time, and puts the policy back whatever happens; so
+  does the password pool's passkey offer. The step-up to a passkey (`phr`) makes one with a virtual authenticator
+  (`addVirtualAuthenticator`, Chrome DevTools Protocol's WebAuthn domain). It waits out the
   minute a young session is not sent round (`STEP_UP_GRACE`), so it is the slow one.
   The **End to end** workflow runs the suite on every pull request against Clavia's stack (`test/e2e` in
   clavia, `docs/design/end-to-end-scenarios.md` there): Clavia's `:edge` image and this pull request's image,
