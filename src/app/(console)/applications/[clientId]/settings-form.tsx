@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { CheckboxesField, LinesField, SwitchField, TextField } from "@/components/app/form-fields";
+import { CheckboxesField, ChoiceField, LinesField, SwitchField, TextField } from "@/components/app/form-fields";
+import { mfaPolicyOptions } from "@/components/app/mfa-policy";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -123,11 +124,12 @@ export function SettingsForm({
                 }
                 defaultChecked={client.backchannel_logout_session_required}
               />
-              <SwitchField
+              <ChoiceField
                 name="mfa_policy"
-                label="Require a second factor"
-                description="Whoever signs in through this application must give more than one factor. Someone signed in with one is asked for another without typing their password again; someone with none sets one up on the way, if their address is verified. It applies from the next sign-in."
-                defaultChecked={client.mfa_policy === "required"}
+                legend="Sign-in strength"
+                options={mfaPolicyOptions("application")}
+                defaultValue={client.mfa_policy}
+                error={fieldError(state, "mfa_policy")}
               />
               <SwitchField
                 name="dpop_bound_access_tokens"

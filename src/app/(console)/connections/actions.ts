@@ -133,6 +133,7 @@ const updateSchema = z.object({
   allow_sign_up: z.boolean().optional(),
   require_verified_email: z.boolean().optional(),
   require_provisioning: z.boolean().optional(),
+  offer_passkeys: z.boolean().optional(),
   oidc_issuer: optional.pipe(z.url("The provider's issuer, an https URL.").optional()),
   oidc_client_id: optional,
   oidc_client_secret: z
@@ -144,8 +145,9 @@ const updateSchema = z.object({
 
 /**
  * Saves a connection's settings. `strategy` says which fields its form has: the OpenID Connect
- * settings for a provider, the self-service switches for a pool, and for either kind of enterprise
- * connection whether only the people a directory provisioned may sign in.
+ * settings for a provider, the self-service switches for a pool, the passkey offer for a pool and the `email`
+ * connection, and for either kind of enterprise connection whether only the people a directory provisioned may
+ * sign in.
  */
 export async function updateConnection(
   name: string,
@@ -156,6 +158,7 @@ export async function updateConnection(
   const oidc = strategy === "oidc";
   const pool = strategy === "database";
   const enterprise = strategy === "oidc" || strategy === "saml";
+  const offersPasskeys = pool || strategy === "passwordless";
   const parsed = parse(updateSchema, {
     display_name: form.get("display_name"),
     is_enabled: form.get("is_enabled") === "on",
@@ -163,6 +166,7 @@ export async function updateConnection(
     allow_sign_up: pool ? form.get("allow_sign_up") === "on" : undefined,
     require_verified_email: pool ? form.get("require_verified_email") === "on" : undefined,
     require_provisioning: enterprise ? form.get("require_provisioning") === "on" : undefined,
+    offer_passkeys: offersPasskeys ? form.get("offer_passkeys") === "on" : undefined,
     oidc_issuer: oidc ? (form.get("oidc_issuer") ?? "") : "",
     oidc_client_id: oidc ? (form.get("oidc_client_id") ?? "") : "",
     // Left empty, the secret Clavia holds is kept.

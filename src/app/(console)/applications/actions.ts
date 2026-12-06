@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import type { ApplicationClaimMapping, GrantType } from "@/core/management/schemas";
 import { ACCENT_COLOR, LOGO_MAX_BYTES, LOGO_TYPES } from "@/core/branding";
+import { MFA_POLICIES } from "@/core/mfa-policy";
 import { type ActionState, parse, perform } from "@/server/actions";
 import { saveClaims } from "@/server/claims";
 import { config } from "@/server/config";
@@ -89,7 +90,7 @@ const settingsSchema = z.object({
     .pipe(z.url("Enter an https URL.").nullable()),
   backchannel_logout_session_required: z.boolean(),
   require_pkce: z.boolean().optional(),
-  mfa_policy: z.enum(["optional", "required"]),
+  mfa_policy: z.enum(MFA_POLICIES, "Choose how strong a sign-in must be."),
   dpop_bound_access_tokens: z.boolean().optional(),
 });
 
@@ -108,7 +109,7 @@ export async function updateApplication(
     backchannel_logout_uri: form.get("backchannel_logout_uri") ?? "",
     backchannel_logout_session_required: form.get("backchannel_logout_session_required") === "on",
     require_pkce: confidential ? form.get("require_pkce") === "on" : undefined,
-    mfa_policy: form.get("mfa_policy") === "on" ? "required" : "optional",
+    mfa_policy: form.get("mfa_policy"),
     // The dashboard sends no DPoP proofs: requiring them of its own application would lock every
     // operator out, so that switch is never sent, whatever the form says.
     dpop_bound_access_tokens:
