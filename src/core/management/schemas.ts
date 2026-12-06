@@ -23,6 +23,11 @@ export type Client = Schemas["Client"];
 export type ClientWithSecret = Schemas["ClientWithSecret"];
 export type ClientCreate = Schemas["ClientCreate"];
 export type ClientUpdate = Schemas["ClientUpdate"];
+/**
+ * How a client that registered itself came in: `protected`, through an initial access token an operator issued;
+ * `open`, through nothing (`CLAVIA_CLIENT_REGISTRATION=open`), so nobody has checked it.
+ */
+export type ClientRegistrationAccess = NonNullable<Client["registration"]>["access"];
 export type ClaimMapping = Schemas["ClaimMapping"];
 export type ApplicationClaimMapping = Schemas["ApplicationClaimMapping"];
 export type ClientType = Schemas["ClientType"];

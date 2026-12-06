@@ -78,7 +78,13 @@ export class ClaviaManagementApi implements ManagementApi {
     };
 
     this.clients = {
-      list: (query) => call(api.clients.list(listParameters(query))),
+      list: (query) =>
+        call(
+          api.clients.list({
+            ...listParameters(query),
+            ...(query?.registration === undefined ? {} : { registration: query.registration }),
+          }),
+        ),
       get: (clientId) => call(api.clients.get(clientId)),
       create: (client) => call(api.clients.create(client)),
       update: (clientId, changes) => call(api.clients.update(clientId, changes)),

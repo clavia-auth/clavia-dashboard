@@ -6,6 +6,7 @@ import type {
   AuditOutcome,
   AuditTargetType,
   Client,
+  ClientRegistrationAccess,
   ClientCreate,
   ClientUpdate,
   ClientWithSecret,
@@ -107,8 +108,11 @@ export interface ClientLogo {
   readonly bytes: ArrayBuffer;
 }
 
+/** A page of clients: `registration` keeps only those that registered themselves that way. */
+export type ClientListQuery = ListQuery & Readonly<{ registration?: ClientRegistrationAccess }>;
+
 export interface ClientsApi {
-  list(query?: ListQuery): Promise<Page<Client>>;
+  list(query?: ClientListQuery): Promise<Page<Client>>;
   get(clientId: string): Promise<Client>;
   create(client: ClientCreate): Promise<ClientWithSecret>;
   update(clientId: string, changes: ClientUpdate): Promise<Client>;

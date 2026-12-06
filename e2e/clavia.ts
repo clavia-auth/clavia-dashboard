@@ -89,6 +89,36 @@ export class Management {
     await this.call("PATCH", `/connections/${connection}`, { offer_passkeys: offer });
   }
 
+  /**
+   * An application that registers itself with no initial access token (RFC 7591), as software Clavia has never
+   * seen does once registration is open (clavia's test/e2e stack opens it): its id and name.
+   */
+  async registerOpenly(): Promise<{ clientId: string; name: string }> {
+    const name = `e2e unvetted ${Math.random().toString(36).slice(2, 10)}`;
+    const response = await this.http.post(`${AUTH}/oauth2/register`, {
+      data: {
+        client_name: name,
+        redirect_uris: ["https://unvetted.example/callback"],
+        grant_types: ["authorization_code"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none",
+      },
+    });
+    if (!response.ok()) throw new Error(`Registering with no token: ${response.status()} ${await response.text()}`);
+    const { client_id: clientId } = (await response.json()) as { client_id: string };
+
+    return { clientId, name };
+  }
+
+  /** The id of the Management API, the server's own API. */
+  async managementApiId(): Promise<string> {
+    return (await this.managementApi()).id;
+  }
+
+  async deleteClient(clientId: string): Promise<void> {
+    await this.call("DELETE", `/clients/${clientId}`);
+  }
+
   /** How many passkeys somebody holds. */
   async passkeyCount(userId: string): Promise<number> {
     const passkeys = await this.call<unknown[] | { items: unknown[] }>("GET", `/users/${userId}/passkeys`);
