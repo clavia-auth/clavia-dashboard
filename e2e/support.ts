@@ -31,8 +31,8 @@ export async function signIn(page: Page, path = "./", operator: Operator = OPERA
 /**
  * Takes what Clavia asks of someone it has the password of or a session for, until the dashboard is open
  * again: its consent, a second factor to set up (the first time) or to answer (every time after), a passkey to
- * make when the sign-in needs one (with a virtual authenticator, `addVirtualAuthenticator`), or one offered,
- * declined. A step-up (RFC 9470) is this alone, with no password: Clavia raises the session.
+ * make and then use when the sign-in needs one (with a virtual authenticator, `addVirtualAuthenticator`), or one
+ * offered, declined. A step-up (RFC 9470) is this alone, with no password: Clavia raises the session.
  */
 export async function takeWhatClaviaAsks(page: Page, operator: Operator = OPERATOR): Promise<void> {
   for (let step = 0; step < 8; step++) {
@@ -47,8 +47,18 @@ export async function takeWhatClaviaAsks(page: Page, operator: Operator = OPERAT
     } else if (pathname.startsWith("/auth/mfa/enroll")) {
       await enrol(page, operator);
     } else {
-      await page.getByRole("textbox", { name: "Code" }).fill(answer(operator.email));
-      await page.getByRole("button", { name: "Continue" }).click();
+      // The challenge: a passkey when the sign-in needs one (the browser's authenticator answers), a code otherwise.
+      const usePasskey = page.getByRole("button", { name: "Use a passkey" });
+      const code = page.getByRole("textbox", { name: "Code" });
+      await expect(usePasskey.or(code).first()).toBeVisible();
+      if (await usePasskey.isVisible()) {
+        const from = page.url();
+        await usePasskey.click();
+        await page.waitForURL((url) => url.href !== from);
+      } else {
+        await code.fill(answer(operator.email));
+        await page.getByRole("button", { name: "Continue" }).click();
+      }
     }
   }
 
