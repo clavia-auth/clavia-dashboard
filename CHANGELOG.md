@@ -7,7 +7,21 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-06
+
+The dashboard signs operators in with the Clavia SDKs, and its sidebar and Go to menu are easier to find your way
+in. **Every operator signs in once more after the upgrade** (see Changed); no setting changes. Tested against
+Clavia 0.7. Setting Clavia 0.7's passkey policies and opening an API to self-registered clients comes with
+0.8 (#106, #107); until then the Management API sets them.
+
+### Added
+
+- **The authorization model's keywords are highlighted as it is typed** (#103), on an API's Authorization page.
+
 ### Changed
+
+- **The sidebar's sections are grouped** (#102), and the Go to menu follows the same groups. It is wider, and its
+  descriptions line up (#104).
 
 - **Signing in is the Clavia SDKs'** (#84). The dashboard signs operators in with `@clavia-auth/next` on
   `@clavia-auth/core`, and calls the Management API through `@clavia-auth/core/management`'s client, with each
@@ -308,7 +322,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.6.1
 [0.6.0]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.6.0
 [0.5.1]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.5.1
