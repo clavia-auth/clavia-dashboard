@@ -56,6 +56,15 @@ export function ApiSettingsForm({ resourceServer, editable }: { resourceServer: 
                 defaultChecked={resourceServer.allow_skipping_consent}
                 disabled={system}
               />
+              {system ? null : (
+                <SwitchField
+                  name="allow_openly_registered_clients"
+                  label="Applications nobody vetted may get tokens"
+                  description="Applications that registered themselves with no initial access token, where the server allows it, are refused tokens for this API until this is on. Nobody has checked them. Turning it off stops their tokens at their next refresh. Applications you registered, or let in with an access token, are not concerned."
+                  defaultChecked={resourceServer.allow_openly_registered_clients}
+                  error={fieldError(state, "allow_openly_registered_clients")}
+                />
+              )}
               <ChoiceField
                 name="mfa_policy"
                 legend="Sign-in strength"

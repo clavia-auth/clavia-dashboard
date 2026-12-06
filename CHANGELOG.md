@@ -15,6 +15,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 - **A password pool, or the `email` connection, can offer a passkey after sign-in** (#106): a switch on its page,
   and on no other kind of connection.
 - **The audit log names a password removed** for passkeys only (`user.password_removed`).
+- **Applications nobody vetted are marked, and can be listed** (#107, with Clavia 0.7's open registration): an
+  application that registered itself with no initial access token carries an "Unvetted" badge, and the
+  applications list filters on how they came in (`?registration=open` or `protected`).
+- **An API can be opened to them** (#107): "Applications nobody vetted may get tokens" on an API's settings
+  (`allow_openly_registered_clients`), never on the server's own API.
 - **An operator the Management API asks for a passkey is sent to make one**, or to use theirs, and comes back to
   the page they were on (`acr_values=phr`), as for a second factor.
 

@@ -42,6 +42,16 @@ describe("ClaviaManagementApi", () => {
     expect(new URL(requests[1]!.url).search).toBe("");
   });
 
+  it("lists only the clients that registered themselves openly, when asked", async () => {
+    const { requests, api } = server(() => json(PAGE));
+
+    await api.clients.list({ registration: "open", search: "mcp" });
+    await api.clients.list({ page: 2 });
+
+    expect(Object.fromEntries(new URL(requests[0]!.url).searchParams)).toEqual({ q: "mcp", registration: "open" });
+    expect(new URL(requests[1]!.url).search).toBe("?page=2");
+  });
+
   it("filters the audit trail with every parameter the contract defines", async () => {
     const { requests, api } = server(() => json(PAGE));
 

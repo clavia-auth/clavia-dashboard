@@ -286,7 +286,9 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   changes the Management API's MFA policy, which is for everyone, so it is a Playwright project of its own that
   runs after the others (`playwright.config.ts`), one test at a time, and puts the policy back whatever happens; so
   does the password pool's passkey offer. The step-up to a passkey (`phr`) makes one with a virtual authenticator
-  (`addVirtualAuthenticator`, Chrome DevTools Protocol's WebAuthn domain). It waits out the
+  (`addVirtualAuthenticator`, Chrome DevTools Protocol's WebAuthn domain). The open registration test registers a
+  client with no initial access token, which clavia's end-to-end stack allows (`CLAVIA_CLIENT_REGISTRATION=open`
+  in its `test/e2e/e2e.env`). It waits out the
   minute a young session is not sent round (`STEP_UP_GRACE`), so it is the slow one.
   The **End to end** workflow runs the suite on every pull request against Clavia's stack (`test/e2e` in
   clavia, `docs/design/end-to-end-scenarios.md` there): Clavia's `:edge` image and this pull request's image,

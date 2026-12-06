@@ -12,12 +12,15 @@ import { SearchField } from "@/components/app/search-field";
 import { TableSkeleton } from "@/components/app/table-skeleton";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { ClientRegistrationAccess } from "@/core/management/schemas";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { ApplicationBadges } from "./application-badges";
 import { CreateApplicationDialog } from "./create-application-dialog";
 import { GRANT_LABELS } from "./kinds";
+import { registrationFrom } from "./registration";
+import { RegistrationFilter } from "./registration-filter";
 
 export const metadata: Metadata = { title: "Applications" };
 
@@ -26,13 +29,14 @@ const PER_PAGE = 25;
 export default async function ApplicationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; registration?: string }>;
 }) {
   const { operator } = await signedIn();
   if (!operator.can("read:clients")) {
     return <Restricted scope="read:clients" what="applications" />;
   }
-  const { q, page } = await searchParams;
+  const { q, page, registration: asked } = await searchParams;
+  const registration = registrationFrom(asked);
 
   return (
     <>
@@ -42,21 +46,48 @@ export default async function ApplicationsPage({
         actions={operator.can("create:clients") ? <CreateApplicationDialog /> : undefined}
       />
       <Card className="gap-0 py-0">
-        <div className="border-b p-4">
-          <SearchField label="Search applications" placeholder="Search by name or client ID…" />
+        <div className="flex flex-wrap items-center gap-2 border-b p-4">
+          <div className="min-w-60 flex-1">
+            <SearchField label="Search applications" placeholder="Search by name or client ID…" />
+          </div>
+          <RegistrationFilter />
         </div>
-        <Suspense key={`${q ?? ""}:${page ?? ""}`} fallback={<TableSkeleton columns={4} rows={6} />}>
-          <ApplicationsTable search={q} page={pageFrom(page)} />
+        <Suspense
+          key={`${q ?? ""}:${page ?? ""}:${registration ?? ""}`}
+          fallback={<TableSkeleton columns={4} rows={6} />}
+        >
+          <ApplicationsTable search={q} page={pageFrom(page)} registration={registration} />
         </Suspense>
       </Card>
     </>
   );
 }
 
-async function ApplicationsTable({ search, page }: { search: string | undefined; page: number }) {
+async function ApplicationsTable({
+  search,
+  page,
+  registration,
+}: {
+  search: string | undefined;
+  page: number;
+  registration: ClientRegistrationAccess | undefined;
+}) {
   const { api } = await signedIn();
-  const clients = await load(api.clients.list({ search, page, perPage: PER_PAGE }));
+  const clients = await load(api.clients.list({ search, page, perPage: PER_PAGE, registration }));
 
+  if (clients.total === 0 && registration !== undefined && search === undefined) {
+    return (
+      <EmptyState
+        icon={AppWindowIcon}
+        title="None"
+        description={
+          registration === "open"
+            ? "No application registered itself without an access token."
+            : "No application registered itself with an access token."
+        }
+      />
+    );
+  }
   if (clients.total === 0) {
     return search === undefined ? (
       <EmptyState
@@ -111,7 +142,7 @@ async function ApplicationsTable({ search, page }: { search: string | undefined;
       </Table>
       <Pager
         path="/applications"
-        query={{ q: search }}
+        query={{ q: search, registration }}
         page={clients.page}
         perPage={clients.per_page}
         total={clients.total}

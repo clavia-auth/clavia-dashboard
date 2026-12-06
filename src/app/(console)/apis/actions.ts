@@ -44,6 +44,7 @@ const settingsSchema = z.object({
   name: z.string().trim().min(1, "Give it a name.").max(200),
   enforce_policies: z.boolean().optional(),
   allow_skipping_consent: z.boolean().optional(),
+  allow_openly_registered_clients: z.boolean().optional(),
   mfa_policy: z.enum(MFA_POLICIES, "Choose how strong a sign-in must be."),
 });
 
@@ -53,6 +54,8 @@ export async function updateApi(apiId: string, system: boolean, _: ActionState, 
     // A system API's policies are the server's: they are not sent at all.
     enforce_policies: system ? undefined : form.get("enforce_policies") === "on",
     allow_skipping_consent: system ? undefined : form.get("allow_skipping_consent") === "on",
+    // Never on a system API: Clavia refuses it (409).
+    allow_openly_registered_clients: system ? undefined : form.get("allow_openly_registered_clients") === "on",
     mfa_policy: form.get("mfa_policy"),
   });
   if (!parsed.ok) {
