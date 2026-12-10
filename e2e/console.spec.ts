@@ -15,6 +15,7 @@ const SECTIONS = [
   { path: "endpoints", heading: "Endpoints" },
   { path: "tools/session", heading: "Session" },
   { path: "tools/jwt", heading: "JWT" },
+  { path: "tools/authorization-request", heading: "Authorization request" },
 ];
 
 for (const { path, heading } of SECTIONS) {

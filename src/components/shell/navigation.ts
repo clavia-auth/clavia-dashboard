@@ -24,6 +24,7 @@ export type Section = Readonly<{
     | "webhooks"
     | "endpoints"
     | "session"
+    | "authorize"
     | "jwt";
   /** What the operator's token must carry to see it; null for every operator. */
   needs: ManagementScope | null;
@@ -134,6 +135,14 @@ export const SECTIONS: readonly Section[] = [
     icon: "jwt",
     needs: null,
     description: "Decode a JSON Web Token",
+    group: "Tools",
+  },
+  {
+    title: "Authorization request",
+    href: "/tools/authorization-request",
+    icon: "authorize",
+    needs: "read:clients",
+    description: "Sign in as an application would",
     group: "Tools",
   },
 ];
