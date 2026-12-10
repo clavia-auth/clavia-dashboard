@@ -15,6 +15,7 @@ import { decodeToken } from "@/core/jwt";
 
 import { DecodedToken } from "./decoded-token";
 import { colourParts } from "./encoded-token";
+import { TokenBuilder } from "./token-builder";
 
 /** The box both layers share, so the coloured text sits exactly under the typed one. */
 const LAYER =
@@ -22,72 +23,82 @@ const LAYER =
 
 /**
  * Paste a JWT, read it: decoded as it is typed, in the browser alone. The token is sent nowhere, so a live one
- * pasted here stays on this machine.
+ * pasted here stays on this machine. Or build one below, with `issuer` as its default `iss`.
  */
-export function JwtDebugger() {
+export function JwtDebugger({ issuer }: { issuer: string }) {
   const [value, setValue] = useState("");
   const deferred = useDeferredValue(value);
   const now = useNow();
   const decoded = useMemo(() => (now === null ? null : decodeToken(deferred, now)), [deferred, now]);
   const highlight = useRef<HTMLPreElement>(null);
   const id = useId();
+  const encoded = useRef<HTMLDivElement>(null);
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      <Card className="min-w-0 lg:sticky lg:top-4">
-        <CardHeader>
-          <CardTitle>
-            <Label htmlFor={id}>Encoded token</Label>
-          </CardTitle>
-          <CardDescription>Decoded in your browser: the token is sent nowhere.</CardDescription>
-          <CardAction className="flex items-center gap-1">
-            {value === "" ? null : (
-              <>
-                <CopyButton value={value.trim()} label="Copy the token" />
-                <Button type="button" variant="ghost" size="sm" onClick={() => setValue("")}>
-                  Clear
-                </Button>
-              </>
-            )}
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-[minmax(0,1fr)]">
-            <pre
-              ref={highlight}
-              aria-hidden
-              className={cn(LAYER, "pointer-events-none overflow-hidden rounded-lg border border-transparent")}
-            >
-              {colourParts(value).map((run, index) => (
-                <span key={index} className={run.className}>
-                  {run.text}
-                </span>
-              ))}
-              {/* A final newline needs a line under it, as the textarea gives it one. */}
-              {value.endsWith("\n") || value === "" ? " " : null}
-            </pre>
-            <Textarea
-              id={id}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              onScroll={(event) => {
-                if (highlight.current !== null) highlight.current.scrollTop = event.currentTarget.scrollTop;
-              }}
-              placeholder="eyJhbGciOi…"
-              spellCheck={false}
-              autoCapitalize="off"
-              autoComplete="off"
-              autoCorrect="off"
-              aria-describedby={`${id}-status`}
-              aria-invalid={decoded?.kind === "invalid" && value.trim() !== "" ? true : undefined}
-              className={cn(
-                LAYER,
-                "relative min-h-72 resize-y bg-transparent text-transparent caret-foreground placeholder:text-muted-foreground selection:bg-primary/20 selection:text-transparent dark:bg-transparent",
+      <div ref={encoded} className="flex min-w-0 scroll-mt-4 flex-col gap-6">
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle>
+              <Label htmlFor={id}>Encoded token</Label>
+            </CardTitle>
+            <CardDescription>Decoded in your browser: the token is sent nowhere.</CardDescription>
+            <CardAction className="flex items-center gap-1">
+              {value === "" ? null : (
+                <>
+                  <CopyButton value={value.trim()} label="Copy the token" />
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setValue("")}>
+                    Clear
+                  </Button>
+                </>
               )}
-            />
-          </div>
-        </CardContent>
-      </Card>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-[minmax(0,1fr)]">
+              <pre
+                ref={highlight}
+                aria-hidden
+                className={cn(LAYER, "pointer-events-none overflow-hidden rounded-lg border border-transparent")}
+              >
+                {colourParts(value).map((run, index) => (
+                  <span key={index} className={run.className}>
+                    {run.text}
+                  </span>
+                ))}
+                {/* A final newline needs a line under it, as the textarea gives it one. */}
+                {value.endsWith("\n") || value === "" ? " " : null}
+              </pre>
+              <Textarea
+                id={id}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                onScroll={(event) => {
+                  if (highlight.current !== null) highlight.current.scrollTop = event.currentTarget.scrollTop;
+                }}
+                placeholder="eyJhbGciOi…"
+                spellCheck={false}
+                autoCapitalize="off"
+                autoComplete="off"
+                autoCorrect="off"
+                aria-describedby={`${id}-status`}
+                aria-invalid={decoded?.kind === "invalid" && value.trim() !== "" ? true : undefined}
+                className={cn(
+                  LAYER,
+                  "relative min-h-72 resize-y bg-transparent text-transparent caret-foreground placeholder:text-muted-foreground selection:bg-primary/20 selection:text-transparent dark:bg-transparent",
+                )}
+              />
+            </div>
+          </CardContent>
+        </Card>
+        <TokenBuilder
+          issuer={issuer}
+          onBuilt={(token) => {
+            setValue(token);
+            encoded.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
+      </div>
 
       <div id={`${id}-status`} aria-live="polite" className="min-w-0">
         {decoded === null || deferred.trim() === "" ? (

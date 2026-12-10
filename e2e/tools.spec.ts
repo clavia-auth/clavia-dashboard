@@ -45,3 +45,25 @@ test("the JWT tool decodes a pasted token, and says when it cannot", async ({ pa
   await expect(page.getByText("This is not a JWT")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("the JWT tool builds a signed token and decodes it", async ({ page }) => {
+  const errors = watchForErrors(page);
+  await page.goto("tools/jwt");
+
+  await page.getByLabel("Secret").fill("a secret long enough for HS256, 32+");
+  await page.getByLabel("Subject (sub)").fill("e2e-builder");
+  await page.getByLabel("Email", { exact: true }).fill("builder@example.com");
+  await page.getByRole("button", { name: "Build token" }).click();
+
+  await expect(page.getByLabel("Encoded token")).toHaveValue(/^eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+$/);
+  await expect(page.getByText('"sub": "e2e-builder"')).toBeVisible();
+  await expect(page.getByText("Valid now", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Algorithm (alg)").click();
+  await page.getByRole("option", { name: /ES256/ }).click();
+  await page.getByRole("button", { name: "Build token" }).click();
+
+  await expect(page.getByText('"alg": "ES256"')).toBeVisible();
+  await expect(page.getByText("Public key (JWK)")).toBeVisible();
+  expect(errors).toEqual([]);
+});
