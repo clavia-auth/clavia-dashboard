@@ -4,19 +4,24 @@ import { watchForErrors } from "./support";
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
-test("the session tool decodes the operator's token, and shows it only when asked", async ({ page }) => {
+test("the session tool describes the operator's token, and shows it only when asked", async ({ page }) => {
   const errors = watchForErrors(page);
   await page.goto("tools/session");
 
-  const payload = page.locator("pre").nth(1);
-  await expect(payload).toContainText('"aud"');
-  await expect(payload).toContainText("read:users");
-  // The compact token is not in the page until the operator asks for it.
-  expect(await page.content()).not.toMatch(/eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/);
-
+  await expect(page.getByText("This session", { exact: true })).toBeVisible();
+  await expect(page.getByText("read:users", { exact: true }).first()).toBeVisible();
+  // The token itself is not in the page until the operator asks for it, whatever its form.
+  const before = await page.content();
   await page.getByRole("button", { name: "Reveal token" }).click();
+  const token =
+    (await page
+      .locator("code")
+      .filter({ hasText: /\S{20,}/ })
+      .first()
+      .textContent()) ?? "";
 
-  await expect(page.getByText(/^eyJ/)).toBeVisible();
+  expect(token.length).toBeGreaterThan(20);
+  expect(before).not.toContain(token);
   await page.getByRole("button", { name: "Hide" }).click();
   await expect(page.getByRole("button", { name: "Reveal token" })).toBeVisible();
   expect(errors).toEqual([]);

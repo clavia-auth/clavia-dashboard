@@ -22,6 +22,14 @@ describe("Operator", () => {
     expect(operator.can("read:audit_events")).toBe(false);
   });
 
+  it("lists its scopes in order, each once", () => {
+    expect(Operator.of(session({}, ["update:users", "openid", "read:users", "openid"])).scopes).toEqual([
+      "openid",
+      "read:users",
+      "update:users",
+    ]);
+  });
+
   it("is shown by name, else by address, else by subject", () => {
     expect(Operator.of(session({ name: "Ada Lovelace", email: "ada@example.com" })).displayName).toBe("Ada Lovelace");
     expect(Operator.of(session({ email: "ada@example.com" })).displayName).toBe("ada@example.com");
