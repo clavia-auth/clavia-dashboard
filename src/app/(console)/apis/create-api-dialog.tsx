@@ -3,7 +3,8 @@
 import { PlusIcon } from "lucide-react";
 import { useActionState, useState } from "react";
 
-import { SwitchField, TextField } from "@/components/app/form-fields";
+import { ACCESS_TOKEN_FORMAT_OPTIONS } from "@/components/app/access-token-format";
+import { ChoiceField, SwitchField, TextField } from "@/components/app/form-fields";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,6 +64,13 @@ export function CreateApiDialog() {
               label="First-party applications skip consent"
               description="Your own applications are not asked to show the consent screen for it."
               defaultChecked
+            />
+            <ChoiceField
+              name="access_token_format"
+              legend="Token format"
+              options={ACCESS_TOKEN_FORMAT_OPTIONS}
+              defaultValue="opaque"
+              error={fieldError(state, "access_token_format")}
             />
           </FieldGroup>
           <DialogFooter>
