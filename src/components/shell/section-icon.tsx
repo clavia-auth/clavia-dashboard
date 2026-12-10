@@ -6,6 +6,7 @@ import {
   GlobeIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
+  LogInIcon,
   type LucideProps,
   PlugIcon,
   ScrollTextIcon,
@@ -31,6 +32,7 @@ const ICONS = {
   endpoints: GlobeIcon,
   session: FingerprintPatternIcon,
   jwt: BracesIcon,
+  authorize: LogInIcon,
 } as const;
 
 export function SectionIcon({ icon, ...props }: { icon: Section["icon"] } & LucideProps) {

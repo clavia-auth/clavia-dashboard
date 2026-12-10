@@ -63,7 +63,33 @@ test("the JWT tool builds a signed token and decodes it", async ({ page }) => {
   await page.getByRole("option", { name: /ES256/ }).click();
   await page.getByRole("button", { name: "Build token" }).click();
 
-  await expect(page.getByText('"alg": "ES256"')).toBeVisible();
+  // In the decoded header; the public key shown beside it names its algorithm too.
+  await expect(page.locator("pre").filter({ hasText: '"typ": "JWT"' })).toContainText('"alg": "ES256"');
   await expect(page.getByText("Public key (JWK)")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the authorization request tool builds a request Clavia takes", async ({ page, context }) => {
+  const errors = watchForErrors(page);
+  await page.goto("tools/authorization-request");
+
+  await page.getByLabel("Prompt").click();
+  await page.getByRole("option", { name: "login", exact: true }).click();
+  const address = page.locator("code").filter({ hasText: "/oauth2/authorize?" }).first();
+  await expect(address).toContainText("code_challenge_method=S256");
+  await expect(address).toContainText("prompt=login");
+
+  const clavia = await context.newPage();
+  await clavia.goto((await address.textContent()) ?? "");
+
+  // Clavia took the request: it asks who is signing in, rather than showing an error.
+  await expect(clavia.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await clavia.close();
+
+  await page
+    .getByLabel("Redeem the code")
+    .fill("https://evil.test/callback?code=abc&state=other&iss=https%3A%2F%2Fauth.example");
+  await expect(page.getByText("This response does not match the request")).toBeVisible();
+  await expect(page.locator("code").filter({ hasText: "grant_type=authorization_code" })).toContainText("code=abc");
   expect(errors).toEqual([]);
 });

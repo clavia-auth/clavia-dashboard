@@ -41,7 +41,7 @@ test.describe("an API's authorization", () => {
     await page.goto(`apis/${apiId}/authorization`);
 
     await expect(
-      page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Authorization" }),
+      page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Authorization", exact: true }),
     ).toHaveAttribute("aria-current", "page");
     await expect(
       page.getByRole("navigation", { name: "Authorization" }).getByRole("link", { name: "Model" }),
