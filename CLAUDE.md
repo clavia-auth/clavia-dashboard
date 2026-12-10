@@ -72,6 +72,7 @@ Node needs to trust the local certificate authority to reach Clavia in developme
 src/
   core/          rules and ports: no Next.js, no fetch, no Redis
     operator.ts    Operator: who is signed in, and what their token's scopes let them do
+    jwt.ts         decodeToken: a JWS or JWE's parts and claims, unverified, for the Tools
     endpoints.ts   endpointsOverview: the Endpoints page's addresses
     authorization/ an API's authorization model (its types, relations, OpenFGA's notation) and the
                    ModelLanguage port
@@ -92,6 +93,7 @@ src/
     app/           shared pieces: page header, fields, pager, dialogs, badges
     audit/         the audit log's table, details and labels
     webhooks/      the event picker and the types an endpoint can hear
+    tools/         a token encoded and decoded, the JWT debugger, the Session tool's Reveal
 test/            Vitest: core/, adapters/, components/
 e2e/             Playwright suite, run in CI against Clavia's end-to-end stack
 docs/architecture.md
@@ -250,7 +252,9 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
 ## Security
 
 - **No token reaches the browser.** Server Components and actions call Clavia from the server;
-  the browser talks to the dashboard only.
+  the browser talks to the dashboard only. The one exception is the Session tool's _Reveal_
+  (`revealAccessToken()`), the operator asking for their own access token: only the Session tool calls
+  `sessionAccessToken()`, and the page itself renders the token decoded, never compact.
 - **Content-Security-Policy per request**, from `proxy.ts`: a fresh nonce,
   `script-src 'nonce-…' 'strict-dynamic'` (plus `'unsafe-eval'` in development), no inline
   script, `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`. `form-action` names

@@ -39,6 +39,21 @@ export const signedIn = cache(async (): Promise<SignedIn> => {
 });
 
 /**
+ * The operator's access token itself, for the Session tool alone: its decoded view, and its Reveal action, the one
+ * deliberate exception to "no token reaches the browser". Every other page and action reaches the Management API
+ * through `signedIn().api`, which never hands the token out.
+ */
+export const sessionAccessToken = cache(async (): Promise<string> => {
+  await signedIn();
+  const accessToken = await clavia().accessToken();
+  if (accessToken === null) {
+    redirect(signInPath((await headers()).get("x-dashboard-path")));
+  }
+
+  return accessToken;
+});
+
+/**
  * A session this young was itself the answer to the Management API's challenge, so asking
  * again would only go round in circles.
  */

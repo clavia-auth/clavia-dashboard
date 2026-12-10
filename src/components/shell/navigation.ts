@@ -3,7 +3,7 @@ import type { Route } from "next";
 import type { ManagementScope } from "@/core/management/schemas";
 
 /** The groups the navigation sorts sections into, in the order the sidebar shows them; null heads no group. */
-export const GROUPS = [null, "Identity", "Applications", "Activity", "Configuration"] as const;
+export const GROUPS = [null, "Identity", "Applications", "Activity", "Configuration", "Tools"] as const;
 
 export type Group = (typeof GROUPS)[number];
 
@@ -22,7 +22,9 @@ export type Section = Readonly<{
     | "tokens"
     | "audit"
     | "webhooks"
-    | "endpoints";
+    | "endpoints"
+    | "session"
+    | "jwt";
   /** What the operator's token must carry to see it; null for every operator. */
   needs: ManagementScope | null;
   description: string;
@@ -117,6 +119,22 @@ export const SECTIONS: readonly Section[] = [
     needs: null,
     description: "Addresses and standards to integrate with",
     group: "Configuration",
+  },
+  {
+    title: "Session",
+    href: "/tools/session",
+    icon: "session",
+    needs: null,
+    description: "The token your session acts with",
+    group: "Tools",
+  },
+  {
+    title: "JWT",
+    href: "/tools/jwt",
+    icon: "jwt",
+    needs: null,
+    description: "Decode a JSON Web Token",
+    group: "Tools",
   },
 ];
 

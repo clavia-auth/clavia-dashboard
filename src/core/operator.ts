@@ -16,13 +16,13 @@ export type OperatorIdentity = Readonly<{
  * action only when {@link Operator.can} says so; the API checks again on every call.
  */
 export class Operator {
-  private readonly scopes: ReadonlySet<string>;
+  private readonly granted: ReadonlySet<string>;
 
   private constructor(
     readonly identity: OperatorIdentity,
     scopes: readonly string[],
   ) {
-    this.scopes = new Set(scopes);
+    this.granted = new Set(scopes);
   }
 
   /** The operator of a session, as `@clavia-auth/next` reads it: the person, and the scopes their token carries. */
@@ -36,7 +36,12 @@ export class Operator {
   }
 
   can(scope: ManagementScope): boolean {
-    return this.scopes.has(scope);
+    return this.granted.has(scope);
+  }
+
+  /** Every scope the token carries, in alphabetical order. */
+  get scopes(): readonly string[] {
+    return [...this.granted].sort();
   }
 
   /** A name to show: their name, else their address, else their subject. */
