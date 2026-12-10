@@ -63,7 +63,8 @@ test("the JWT tool builds a signed token and decodes it", async ({ page }) => {
   await page.getByRole("option", { name: /ES256/ }).click();
   await page.getByRole("button", { name: "Build token" }).click();
 
-  await expect(page.getByText('"alg": "ES256"')).toBeVisible();
+  // In the decoded header; the public key shown beside it names its algorithm too.
+  await expect(page.locator("pre").filter({ hasText: '"typ": "JWT"' })).toContainText('"alg": "ES256"');
   await expect(page.getByText("Public key (JWK)")).toBeVisible();
   expect(errors).toEqual([]);
 });
