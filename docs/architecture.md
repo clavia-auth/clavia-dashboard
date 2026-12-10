@@ -27,7 +27,8 @@ Everything under `server` imports `server-only`, so it cannot reach a client bun
 
 ## A backend for frontend
 
-The dashboard is a confidential OAuth client, and Clavia never hands its tokens to the browser.
+The dashboard is a confidential OAuth client, and Clavia never hands its tokens to the browser,
+save one the operator asks for (below).
 `@clavia-auth/next` runs the flow (`server/container.ts` configures it from the `DASHBOARD_*` and
 `CLAVIA_*` settings, with `basePath` `/dashboard`):
 
@@ -58,6 +59,15 @@ The SDK seals session records under `DASHBOARD_SESSION_SECRET`, and Redis stores
 digest, never the handle. Its cookies are `__Host-` cookies on the whole management origin: the
 Management API beside the dashboard reads bearer tokens only, and the prefix stops a sibling subdomain
 from planting a cookie.
+
+**The one exception: the Session tool.** _Tools → Session_ shows the operator the access token their own
+session acts with. The page renders its header and payload decoded on the server (`decodedSessionToken()`),
+which are claims, not a credential; the compact token reaches the browser only when the operator clicks
+_Reveal_, through a server action (`revealAccessToken()`) that reads the session again like any other, and is
+forgotten on _Hide_. `sessionAccessToken()` in `server/operator.ts` is the only function that hands the token
+out, and only this tool calls it. The ID token is not shown: the SDK keeps it for sign-out alone
+(clavia-auth/clavia#333). _Tools → JWT_ decodes a pasted token in the browser (`core/jwt.ts`) and sends
+it nowhere.
 
 ## Reading and changing data
 

@@ -1,6 +1,8 @@
 import {
   AppWindowIcon,
   BoxesIcon,
+  BracesIcon,
+  FingerprintPatternIcon,
   GlobeIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
@@ -27,6 +29,8 @@ const ICONS = {
   audit: ScrollTextIcon,
   webhooks: WebhookIcon,
   endpoints: GlobeIcon,
+  session: FingerprintPatternIcon,
+  jwt: BracesIcon,
 } as const;
 
 export function SectionIcon({ icon, ...props }: { icon: Section["icon"] } & LucideProps) {

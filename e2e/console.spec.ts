@@ -13,6 +13,8 @@ const SECTIONS = [
   { path: "audit", heading: "Audit log" },
   { path: "webhooks", heading: "Webhooks" },
   { path: "endpoints", heading: "Endpoints" },
+  { path: "tools/session", heading: "Session" },
+  { path: "tools/jwt", heading: "JWT" },
 ];
 
 for (const { path, heading } of SECTIONS) {
