@@ -34,6 +34,7 @@ export type ClientType = Schemas["ClientType"];
 export type AuthMethod = Schemas["AuthMethod"];
 export type GrantType = Schemas["GrantType"];
 export type MfaPolicy = Schemas["MfaPolicy"];
+export type AccessTokenFormat = Schemas["AccessTokenFormat"];
 
 export type ResourceServer = Schemas["ResourceServer"];
 export type ResourceServerCreate = Schemas["ResourceServerCreate"];

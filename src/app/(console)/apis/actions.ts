@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import type { ClaimMapping } from "@/core/management/schemas";
+import { ACCESS_TOKEN_FORMATS } from "@/core/access-token-format";
 import { MFA_POLICIES } from "@/core/mfa-policy";
 import { type ActionState, parse, perform } from "@/server/actions";
 import { saveClaims } from "@/server/claims";
@@ -15,6 +16,7 @@ const createSchema = z.object({
   identifier: z.url("An absolute URI, such as https://api.example/.").trim().max(2048),
   enforce_policies: z.boolean(),
   allow_skipping_consent: z.boolean(),
+  access_token_format: z.enum(ACCESS_TOKEN_FORMATS, "Choose how its tokens are issued."),
 });
 
 export async function createApi(_: ActionState, form: FormData): Promise<ActionState> {
@@ -23,13 +25,14 @@ export async function createApi(_: ActionState, form: FormData): Promise<ActionS
     identifier: form.get("identifier"),
     enforce_policies: form.get("enforce_policies") === "on",
     allow_skipping_consent: form.get("allow_skipping_consent") === "on",
+    access_token_format: form.get("access_token_format"),
   });
   if (!parsed.ok) {
     return parsed.state;
   }
   let created: string | undefined;
   const state = await perform(async ({ api }) => {
-    created = (await api.resourceServers.create({ ...parsed.data, permissions: [], access_token_format: "opaque" })).id;
+    created = (await api.resourceServers.create({ ...parsed.data, permissions: [] })).id;
 
     return `Created ${parsed.data.name}.`;
   });
@@ -45,6 +48,7 @@ const settingsSchema = z.object({
   enforce_policies: z.boolean().optional(),
   allow_skipping_consent: z.boolean().optional(),
   allow_openly_registered_clients: z.boolean().optional(),
+  access_token_format: z.enum(ACCESS_TOKEN_FORMATS, "Choose how its tokens are issued."),
   mfa_policy: z.enum(MFA_POLICIES, "Choose how strong a sign-in must be."),
 });
 
@@ -56,6 +60,8 @@ export async function updateApi(apiId: string, system: boolean, _: ActionState, 
     allow_skipping_consent: system ? undefined : form.get("allow_skipping_consent") === "on",
     // Never on a system API: Clavia refuses it (409).
     allow_openly_registered_clients: system ? undefined : form.get("allow_openly_registered_clients") === "on",
+    // A system API's too: it is how the operator's own token becomes one they can read.
+    access_token_format: form.get("access_token_format"),
     mfa_policy: form.get("mfa_policy"),
   });
   if (!parsed.ok) {

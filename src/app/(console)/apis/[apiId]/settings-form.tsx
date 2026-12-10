@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 
+import { ACCESS_TOKEN_FORMAT_OPTIONS } from "@/components/app/access-token-format";
 import { ChoiceField, SwitchField, TextField } from "@/components/app/form-fields";
 import { mfaPolicyOptions } from "@/components/app/mfa-policy";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
@@ -26,7 +27,7 @@ export function ApiSettingsForm({ resourceServer, editable }: { resourceServer: 
           <CardTitle>Settings</CardTitle>
           <CardDescription>
             {system
-              ? "The server's own API: it can be renamed, and it always enforces roles and never lets consent be skipped."
+              ? "The server's own API: it always enforces roles and never lets consent be skipped. A new format or sign-in strength applies to tokens issued afterwards."
               : "How tokens for this API are decided."}
           </CardDescription>
         </CardHeader>
@@ -65,6 +66,13 @@ export function ApiSettingsForm({ resourceServer, editable }: { resourceServer: 
                   error={fieldError(state, "allow_openly_registered_clients")}
                 />
               )}
+              <ChoiceField
+                name="access_token_format"
+                legend="Token format"
+                options={ACCESS_TOKEN_FORMAT_OPTIONS}
+                defaultValue={resourceServer.access_token_format}
+                error={fieldError(state, "access_token_format")}
+              />
               <ChoiceField
                 name="mfa_policy"
                 legend="Sign-in strength"
