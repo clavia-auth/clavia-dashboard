@@ -55,8 +55,10 @@ export default async function ApplicationSettingsPage({ params }: { params: Prom
           <AlertDescription>
             <p>
               What this application may ask for as itself is its grant on each API, written with{" "}
-              <code className="font-mono text-xs">clavia clients:grant {client.client_id} &lt;audience&gt;</code>. An
-              endpoint that wrote grants would let a client widen its own access.
+              <code className="font-mono text-xs">
+                clavia clients:grant {client.client_id} --audience &lt;audience&gt;
+              </code>
+              . An endpoint that wrote grants would let a client widen its own access.
             </p>
           </AlertDescription>
         </Alert>
