@@ -13,10 +13,10 @@ test("an operator authorizes a machine application on an API, and takes it away"
   try {
     // From the application: its APIs, the server's own granted at the shell.
     await page.goto(`applications/${encodeURIComponent(job.clientId)}/apis`);
-    await expect(page.getByRole("heading", { name: "APIs" })).toBeVisible();
+    const row = page.getByRole("listitem").filter({ hasText: reports.name });
+    await expect(row).toBeVisible();
     await expect(page.getByText(/clavia clients:grant .* --audience /).first()).toBeVisible();
 
-    const row = page.getByRole("listitem").filter({ hasText: reports.name });
     await row.getByRole("switch", { name: `Authorize ${reports.name}` }).click();
     await row.getByRole("checkbox", { name: "reports:read" }).check();
     await row.getByRole("button", { name: "Authorize" }).click();
