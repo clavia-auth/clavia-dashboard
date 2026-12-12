@@ -696,4 +696,73 @@ describe("ClaviaManagementApi", () => {
       });
     });
   });
+
+  describe("client grants", () => {
+    const grant = {
+      client_id: "reporting-job",
+      resource_server_id: "rs_A7d2Kq9Lm4Xp1Zt8",
+      audience: "https://reports.example/api/",
+      is_system: false,
+      scopes: ["reports:read"],
+      grantable: ["reports:read"],
+      created_at: "2026-12-11T10:00:00Z",
+      updated_at: "2026-12-11T10:00:00Z",
+    };
+
+    it("lists an application's grants and an API's, by the paths the contract names", async () => {
+      const { requests, api } = server(() => json({ items: [grant], total: 1, page: 1, per_page: 100 }));
+
+      const ofClient = await api.clientGrants.ofClient("reporting-job", { perPage: 100 });
+      await api.clientGrants.onApi(grant.resource_server_id);
+
+      expect(new URL(requests[0]!.url).pathname).toBe("/api/v1/clients/reporting-job/grants");
+      expect(new URL(requests[0]!.url).search).toBe("?per_page=100");
+      expect(new URL(requests[1]!.url).pathname).toBe(`/api/v1/resource-servers/${grant.resource_server_id}/grants`);
+      expect(ofClient.items[0]?.audience).toBe("https://reports.example/api/");
+    });
+
+    it("sets a grant with a PUT of its scopes, and removes one with a DELETE", async () => {
+      const { requests, api } = server((request) =>
+        request.method === "PUT" ? json(grant) : new Response(null, { status: 204 }),
+      );
+
+      const set = await api.clientGrants.set("reporting-job", grant.resource_server_id, ["reports:read"]);
+      await api.clientGrants.remove("reporting-job", grant.resource_server_id);
+
+      const path = `/api/v1/clients/reporting-job/grants/${grant.resource_server_id}`;
+      expect(requests[0]?.method).toBe("PUT");
+      expect(new URL(requests[0]!.url).pathname).toBe(path);
+      expect(await requests[0]?.json()).toEqual({ scopes: ["reports:read"] });
+      expect(set.scopes).toEqual(["reports:read"]);
+      expect(requests[1]?.method).toBe("DELETE");
+      expect(new URL(requests[1]!.url).pathname).toBe(path);
+    });
+
+    it("says why a system API is refused, and names the scope a missing grant needs", async () => {
+      const shell = "The system API 'https://management.clavia.test/api/v1/' is granted from the shell only.";
+      const { api } = server(() => json({ type: "about:blank", title: "Conflict", status: 409, detail: shell }, 409));
+
+      await expect(api.clientGrants.set("reporting-job", "rs_0000000000000000", [])).rejects.toMatchObject({
+        kind: "conflict",
+        message: shell,
+      });
+    });
+
+    it("passes on a refusal no scope would lift, with what Clavia says", async () => {
+      const detail = "Client grants are written by a person, through an application they signed in to.";
+      const { api } = server(
+        () =>
+          new Response(JSON.stringify({ type: "about:blank", title: "Forbidden", status: 403, detail }), {
+            status: 403,
+            headers: { "Content-Type": "application/problem+json" },
+          }),
+      );
+
+      await expect(api.clientGrants.remove("reporting-job", "rs_0000000000000000")).rejects.toMatchObject({
+        kind: "forbidden",
+        message: detail,
+        scope: null,
+      });
+    });
+  });
 });

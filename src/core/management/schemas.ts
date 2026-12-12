@@ -40,6 +40,12 @@ export type ResourceServer = Schemas["ResourceServer"];
 export type ResourceServerCreate = Schemas["ResourceServerCreate"];
 export type ResourceServerUpdate = Schemas["ResourceServerUpdate"];
 export type Permission = Schemas["Permission"];
+/**
+ * What a machine application may ask an API for, as itself (the client credentials grant): one per application and
+ * API. Read by anyone holding `read:client_grants`; written by a person with `update:client_grants`, never on a
+ * system API (`is_system`), whose grants are written at the shell.
+ */
+export type ClientGrant = Schemas["ClientGrant"];
 
 export type ResourceServerAuthorization = Schemas["ResourceServerAuthorization"];
 export type ResourceServerAuthorizationUpdate = Schemas["ResourceServerAuthorizationUpdate"];

@@ -6,6 +6,7 @@ import type {
   AuditEventsApi,
   AuditQuery,
   AuthorizationApi,
+  ClientGrantsApi,
   ClientsApi,
   ConnectionsApi,
   InitialAccessTokensApi,
@@ -37,6 +38,7 @@ export class ClaviaManagementApi implements ManagementApi {
   readonly users: UsersApi;
   readonly clients: ClientsApi;
   readonly resourceServers: ResourceServersApi;
+  readonly clientGrants: ClientGrantsApi;
   readonly authorization: AuthorizationApi;
   readonly roles: RolesApi;
   readonly connections: ConnectionsApi;
@@ -108,6 +110,13 @@ export class ClaviaManagementApi implements ManagementApi {
       create: (resourceServer) => call(api.resourceServers.create(resourceServer)),
       update: (id, changes) => call(api.resourceServers.update(id, changes)),
       delete: (id) => call(api.resourceServers.delete(id)),
+    };
+
+    this.clientGrants = {
+      ofClient: (clientId, query) => call(api.clients.listGrants(clientId, listParameters(query))),
+      onApi: (id, query) => call(api.resourceServers.listGrants(id, listParameters(query))),
+      set: (clientId, id, scopes) => call(api.clients.setGrant(clientId, id, { scopes: [...scopes] })),
+      remove: (clientId, id) => call(api.clients.removeGrant(clientId, id)),
     };
 
     this.authorization = {
