@@ -103,6 +103,20 @@ only, which the operator's token always is, and never on a system API: those row
 tokens on that API, as the row says before it is saved. Both tabs read every page of the lists they
 pair (`everyPage()`, up to five hundred items), since a switch per pair needs both sides whole.
 
+**User grants** are the same rows for applications acting for people, with the code or the device
+grant (clavia's `docs/design/user-grants.md`): what each may carry on an API for a person, on top of
+their roles and consent. An API's **User access** tab holds its policy, `user_access`: every
+application (`all`, the default) or only granted ones (`granted`), and the applications to grant.
+Switching to `granted` is confirmed first, naming the applications acting for people there without a
+grant (`losingAccess()`), whose tokens Clavia revokes; on an `all` API the grants are kept but not
+read, and the rows say so, so that they can be prepared before the switch. An application's **APIs**
+tab has two sections, _As itself_ and _For people_, each shown when it uses that kind of grant. The
+port's `userGrants` mirrors `clientGrants` under `/user-grants`; one `ClientGrantEditor` serves both,
+told the `subject`. A system API's policy and user grants show the shell commands
+(`apis:user-access`, `clients:grant --for-people`), and an application that registered itself is
+offered only an API that accepts such applications (`mayReach()`). Creating an API offers the policy,
+`all` preselected.
+
 ## An API's fine-grained authorization
 
 An API's Authorization tab sets up what Clavia's design calls the administration point: the

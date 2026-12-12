@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import { type APIRequestContext, request } from "@playwright/test";
@@ -7,6 +8,9 @@ import type { Operator } from "./support";
 /** The origin of the dashboard, which is also Clavia's `management.` host. */
 const MANAGEMENT = new URL(process.env.E2E_DASHBOARD_URL ?? "https://management.clavia.test/dashboard").origin;
 const AUTH = process.env.E2E_CLAVIA_AUTH ?? MANAGEMENT.replace("//management.", "//auth.");
+
+/** Where the code-flow applications the tests make say they receive their answers; nothing listens there. */
+const WEB_REDIRECT = "https://app.e2e.test/callback";
 
 /** The file `seed-dev` wrote what it printed to: clavia's `test/e2e/up.sh` leaves it in `.work/seed.txt`. */
 export const SEED = process.env.E2E_CLAVIA_SEED;
@@ -217,6 +221,45 @@ export class Management {
     });
 
     return (await response.json()) as { scope?: string; error?: string };
+  }
+
+  /** A public application of the code flow, acting for people: what a user grant is about. */
+  async createWebClient(): Promise<{ clientId: string; name: string }> {
+    const name = `e2e web ${Math.random().toString(36).slice(2, 10)}`;
+    const created = await this.call<{ client_id: string }>("POST", "/clients", {
+      name,
+      client_type: "public",
+      token_endpoint_auth_method: "none",
+      redirect_uris: [WEB_REDIRECT],
+      grant_types: ["authorization_code"],
+      response_types: ["code"],
+    });
+
+    return { clientId: created.client_id, name };
+  }
+
+  /**
+   * The error Clavia sends back to an application asking for a person's token for an API, before anyone signs in;
+   * null when it goes on to the sign-in instead.
+   */
+  async authorizationRefusal(clientId: string, audience: string, scope: string): Promise<string | null> {
+    const challenge = createHash("sha256").update(randomBytes(32).toString("base64url")).digest("base64url");
+    const response = await this.http.get(`${AUTH}/oauth2/authorize`, {
+      params: {
+        response_type: "code",
+        client_id: clientId,
+        redirect_uri: WEB_REDIRECT,
+        scope,
+        audience,
+        state: "e2e",
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+      },
+      maxRedirects: 0,
+    });
+    const location = response.headers()["location"] ?? "";
+
+    return location.startsWith(WEB_REDIRECT) ? new URL(location).searchParams.get("error") : null;
   }
 
   /** Deleting an API deletes its store in the decision engine too. */

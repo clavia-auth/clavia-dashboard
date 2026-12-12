@@ -74,7 +74,8 @@ src/
     operator.ts    Operator: who is signed in, and what their token's scopes let them do
     jwt.ts         decodeToken: a JWS or JWE's parts and claims, unverified, for the Tools
     endpoints.ts   endpointsOverview: the Endpoints page's addresses
-    client-grants.ts which machine applications may call which APIs: the rows of both grant tabs
+    client-grants.ts which applications may call which APIs, as themselves (client grants) or for people (user
+                   grants): the rows of the grant tabs
     authorization/ an API's authorization model (its types, relations, OpenFGA's notation) and the
                    ModelLanguage port
     management/    the ManagementApi port, ManagementError, and schemas.ts: the contract's types by name

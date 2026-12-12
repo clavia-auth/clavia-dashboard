@@ -702,6 +702,7 @@ describe("ClaviaManagementApi", () => {
       client_id: "reporting-job",
       resource_server_id: "rs_A7d2Kq9Lm4Xp1Zt8",
       audience: "https://reports.example/api/",
+      subject_type: "client",
       is_system: false,
       scopes: ["reports:read"],
       grantable: ["reports:read"],
@@ -736,6 +737,33 @@ describe("ClaviaManagementApi", () => {
       expect(set.scopes).toEqual(["reports:read"]);
       expect(requests[1]?.method).toBe("DELETE");
       expect(new URL(requests[1]!.url).pathname).toBe(path);
+    });
+
+    it("reads and writes user grants under the paths the contract names for them", async () => {
+      const userGrant = { ...grant, client_id: "reports-web", subject_type: "user" };
+      const { requests, api } = server((request) =>
+        request.method === "GET"
+          ? json({ items: [userGrant], total: 1, page: 1, per_page: 50 })
+          : request.method === "PUT"
+            ? json(userGrant)
+            : new Response(null, { status: 204 }),
+      );
+
+      const ofClient = await api.userGrants.ofClient("reports-web");
+      await api.userGrants.onApi(grant.resource_server_id);
+      const set = await api.userGrants.set("reports-web", grant.resource_server_id, ["reports:read"]);
+      await api.userGrants.remove("reports-web", grant.resource_server_id);
+
+      const path = `/api/v1/clients/reports-web/user-grants/${grant.resource_server_id}`;
+      expect(requests.map((request) => [request.method, new URL(request.url).pathname])).toEqual([
+        ["GET", "/api/v1/clients/reports-web/user-grants"],
+        ["GET", `/api/v1/resource-servers/${grant.resource_server_id}/user-grants`],
+        ["PUT", path],
+        ["DELETE", path],
+      ]);
+      expect(await requests[2]?.json()).toEqual({ scopes: ["reports:read"] });
+      expect(ofClient.items[0]?.subject_type).toBe("user");
+      expect(set.subject_type).toBe("user");
     });
 
     it("says why a system API is refused, and names the scope a missing grant needs", async () => {

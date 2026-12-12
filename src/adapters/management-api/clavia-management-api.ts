@@ -39,6 +39,7 @@ export class ClaviaManagementApi implements ManagementApi {
   readonly clients: ClientsApi;
   readonly resourceServers: ResourceServersApi;
   readonly clientGrants: ClientGrantsApi;
+  readonly userGrants: ClientGrantsApi;
   readonly authorization: AuthorizationApi;
   readonly roles: RolesApi;
   readonly connections: ConnectionsApi;
@@ -117,6 +118,13 @@ export class ClaviaManagementApi implements ManagementApi {
       onApi: (id, query) => call(api.resourceServers.listGrants(id, listParameters(query))),
       set: (clientId, id, scopes) => call(api.clients.setGrant(clientId, id, { scopes: [...scopes] })),
       remove: (clientId, id) => call(api.clients.removeGrant(clientId, id)),
+    };
+
+    this.userGrants = {
+      ofClient: (clientId, query) => call(api.clients.listUserGrants(clientId, listParameters(query))),
+      onApi: (id, query) => call(api.resourceServers.listUserGrants(id, listParameters(query))),
+      set: (clientId, id, scopes) => call(api.clients.setUserGrant(clientId, id, { scopes: [...scopes] })),
+      remove: (clientId, id) => call(api.clients.removeUserGrant(clientId, id)),
     };
 
     this.authorization = {

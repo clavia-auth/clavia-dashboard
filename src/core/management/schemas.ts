@@ -46,6 +46,8 @@ export type Permission = Schemas["Permission"];
  * system API (`is_system`), whose grants are written at the shell.
  */
 export type ClientGrant = Schemas["ClientGrant"];
+export type GrantSubject = ClientGrant["subject_type"];
+export type UserAccess = Schemas["UserAccess"];
 
 export type ResourceServerAuthorization = Schemas["ResourceServerAuthorization"];
 export type ResourceServerAuthorizationUpdate = Schemas["ResourceServerAuthorizationUpdate"];
