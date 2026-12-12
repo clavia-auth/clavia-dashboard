@@ -16,6 +16,7 @@ import { isManagementError } from "@/core/management/errors";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
+import { CertificateDialog } from "./certificate-dialog";
 import { RotateKey } from "./rotate-key";
 import { RotateSamlKeys } from "./rotate-saml-keys";
 
@@ -65,7 +66,10 @@ export default async function SigningKeysPage() {
                 <TableHead>State</TableHead>
                 <TableHead>Created</TableHead>
                 <TableHead>Stopped signing</TableHead>
-                <TableHead className="pr-4">Leaves the key set</TableHead>
+                <TableHead>Leaves the key set</TableHead>
+                <TableHead className="pr-4">
+                  <span className="sr-only">Certificate</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -91,8 +95,24 @@ export default async function SigningKeysPage() {
                   <TableCell className="text-muted-foreground">
                     {key.retired_at === null ? "—" : <RelativeTime value={key.retired_at} />}
                   </TableCell>
-                  <TableCell className="pr-4 text-muted-foreground">
+                  <TableCell className="text-muted-foreground">
                     {key.published_until === null ? "—" : <RelativeTime value={key.published_until} />}
+                  </TableCell>
+                  <TableCell className="pr-4 text-right">
+                    {key.certificate === null ||
+                    key.certificate_sha1 === null ||
+                    key.certificate_sha256 === null ||
+                    key.certificate_valid_until === null ? (
+                      <span className="text-xs text-muted-foreground">No certificate</span>
+                    ) : (
+                      <CertificateDialog
+                        kid={key.kid}
+                        certificate={key.certificate}
+                        sha1={key.certificate_sha1}
+                        sha256={key.certificate_sha256}
+                        validUntil={key.certificate_valid_until}
+                      />
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

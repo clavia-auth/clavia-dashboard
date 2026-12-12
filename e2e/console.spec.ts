@@ -53,6 +53,28 @@ test("a password pool offers provisioning tokens", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("the active signing key's certificate is shown, with its fingerprints, and downloads as PEM", async ({ page }) => {
+  const errors = watchForErrors(page);
+  await page.goto("signing-keys");
+
+  // The active key is listed first, and certified the first time the list asks.
+  await page
+    .getByRole("button", { name: /^View the certificate of key / })
+    .first()
+    .click();
+
+  const dialog = page.getByRole("dialog", { name: "Signing certificate" });
+  await expect(dialog.getByRole("region", { name: "Certificate (PEM)" })).toContainText("-----BEGIN CERTIFICATE-----");
+  await expect(dialog.getByText("SHA-1 fingerprint")).toBeVisible();
+  await expect(dialog.getByText("SHA-256 fingerprint")).toBeVisible();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    dialog.getByRole("button", { name: "Download the certificate" }).click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/^[A-Za-z0-9_-]{43}\.pem$/);
+  expect(errors).toEqual([]);
+});
+
 test("the audit log exports as CSV", async ({ page }) => {
   const response = await page.request.get("audit/export?outcome=success");
 
