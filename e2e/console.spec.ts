@@ -53,15 +53,16 @@ test("a password pool offers provisioning tokens", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("the active signing key's certificate is shown, with its fingerprints, and downloads as PEM", async ({ page }) => {
+test("a signing key's certificate is shown, with its fingerprints, and downloads as PEM", async ({ page }) => {
   const errors = watchForErrors(page);
   await page.goto("signing-keys");
 
-  // The active key is listed first, and certified the first time the list asks.
+  // Every published key is certified; the first row's will do.
   await page
-    .getByRole("button", { name: /^View the certificate of key / })
+    .getByRole("button", { name: /^Actions for key / })
     .first()
     .click();
+  await page.getByRole("menuitem", { name: "View certificate" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Signing certificate" });
   await expect(dialog.getByRole("region", { name: "Certificate (PEM)" })).toContainText("-----BEGIN CERTIFICATE-----");
@@ -72,6 +73,25 @@ test("the active signing key's certificate is shown, with its fingerprints, and 
     dialog.getByRole("button", { name: "Download the certificate" }).click(),
   ]);
   expect(file.suggestedFilename()).toMatch(/^[A-Za-z0-9_-]{43}\.pem$/);
+  expect(errors).toEqual([]);
+});
+
+test("a next signing key is published before it signs", async ({ page }) => {
+  const errors = watchForErrors(page);
+  await page.goto("signing-keys");
+
+  // The shared stack is kept between runs: it may have a next key already, from an earlier run or a rotation.
+  const prepare = page.getByRole("button", { name: "Prepare next key" });
+  if (await prepare.isVisible()) {
+    await prepare.click();
+    await page
+      .getByRole("alertdialog", { name: "Prepare a next key?" })
+      .getByRole("button", { name: "Prepare next key" })
+      .click();
+  }
+
+  await expect(page.getByText("Next, signs nothing yet")).toBeVisible();
+  await expect(page.getByText("No next key")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

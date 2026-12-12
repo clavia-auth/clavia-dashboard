@@ -245,15 +245,54 @@ describe("ClaviaManagementApi", () => {
       expect(keys.map((key) => key.kid)).toEqual(["new", "old"]);
     });
 
-    it("rotates with a POST and returns the new key beside the one it replaced", async () => {
-      const { requests, api } = server(() => json({ active: { ...retired, kid: "new", status: "active" }, retired }));
+    it("rotates with a POST and no body, and returns the new key, the one it replaced and the next one", async () => {
+      const { requests, api } = server(() =>
+        json({
+          active: { ...retired, kid: "new", status: "active" },
+          retired,
+          next: { ...retired, kid: "next", status: "next" },
+          revoked: [],
+        }),
+      );
 
       const rotation = await api.signingKeys.rotate();
 
       expect(requests[0]?.method).toBe("POST");
       expect(requests[0]?.url).toBe("https://management.clavia.test/api/v1/signing-keys/rotate");
+      expect(await requests[0]?.text()).toBe("");
       expect(rotation.active.kid).toBe("new");
       expect(rotation.retired?.kid).toBe("old");
+      expect(rotation.next.kid).toBe("next");
+    });
+
+    it("rotates and revokes with a body saying so", async () => {
+      const { requests, api } = server(() =>
+        json({
+          active: { ...retired, kid: "fresh", status: "active" },
+          retired: null,
+          next: { ...retired, kid: "next", status: "next" },
+          revoked: [{ ...retired, kid: "old", status: "revoked" }],
+        }),
+      );
+
+      const rotation = await api.signingKeys.rotate({ revoke: true });
+
+      expect(await requests[0]?.json()).toEqual({ revoke: true });
+      expect(rotation.revoked.map((key) => key.kid)).toEqual(["old"]);
+    });
+
+    it("prepares a next key, and revokes a retired one by its id", async () => {
+      const { requests, api } = server((request) =>
+        json({ ...retired, kid: "k", status: request.url.endsWith("/next") ? "next" : "revoked" }),
+      );
+
+      expect((await api.signingKeys.prepareNext()).status).toBe("next");
+      expect((await api.signingKeys.revoke("a/b")).status).toBe("revoked");
+
+      expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+        "POST https://management.clavia.test/api/v1/signing-keys/next",
+        "POST https://management.clavia.test/api/v1/signing-keys/a%2Fb/revoke",
+      ]);
     });
 
     it("says so when the keys live at another provider", async () => {

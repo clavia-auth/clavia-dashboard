@@ -189,15 +189,23 @@ export interface AuthorizationApi {
 }
 
 /**
- * The keys tokens are signed with: never key material, only what identifies each key and when
- * it signed. Both operations answer a `conflict` where the keys live at another provider and
- * are rotated there.
+ * The keys tokens are signed with: never key material, only what identifies each key, its place in the
+ * rotation (next, active, retired, revoked) and its certificate. Every operation answers a `conflict` where
+ * the keys live at another provider and are rotated there.
  */
 export interface SigningKeysApi {
-  /** The active key and every retired one, newest first. */
+  /** The next key, the active key, then the retired and revoked ones, newest first. */
   list(): Promise<SigningKey[]>;
-  /** A new key signs from now on; the one it replaces stays published for the grace period. */
-  rotate(): Promise<SigningKeyRotation>;
+  /**
+   * The next key signs from now on, the one it replaces stays published for the grace period, and a new next
+   * key is made. With `revoke`, a fresh key signs instead, and the active and next keys are revoked at once
+   * (`delete:signing_keys` as well).
+   */
+  rotate(options?: { revoke?: boolean }): Promise<SigningKeyRotation>;
+  /** A next key, for a server that has none; a `conflict` when there is one. */
+  prepareNext(): Promise<SigningKey>;
+  /** Revokes a retired key at once (`delete:signing_keys`); a `conflict` for the active or the next key. */
+  revoke(kid: string): Promise<SigningKey>;
 }
 
 /**

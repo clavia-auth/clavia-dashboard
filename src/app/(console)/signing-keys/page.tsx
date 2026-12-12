@@ -1,4 +1,4 @@
-import { KeyRoundIcon, LockKeyholeIcon } from "lucide-react";
+import { InfoIcon, KeyRoundIcon, LockKeyholeIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 
@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { RelativeTime } from "@/components/app/relative-time";
 import { Restricted } from "@/components/app/restricted";
 import { ActiveBadge } from "@/components/app/status-badges";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,7 +17,9 @@ import { isManagementError } from "@/core/management/errors";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
-import { CertificateDialog } from "./certificate-dialog";
+import { KeyActions } from "./key-actions";
+import { PrepareNextKey } from "./prepare-next-key";
+import { RotateAndRevoke } from "./rotate-and-revoke";
 import { RotateKey } from "./rotate-key";
 import { RotateSamlKeys } from "./rotate-saml-keys";
 
@@ -41,13 +44,39 @@ export default async function SigningKeysPage() {
     elsewhere = error.message;
   }
 
+  const canRotate = keys !== null && operator.can("create:signing_keys");
+  // Rotate and revoke makes a key as a rotation does, and revokes as revoking does: it needs both.
+  const canRevoke = keys !== null && operator.can("delete:signing_keys");
+  const next = keys?.find((key) => key.status === "next") ?? null;
+  const active = keys?.some((key) => key.status === "active") ?? false;
+
   return (
     <>
       <PageHeader
         title="Signing keys"
-        description="The keys ID tokens, logout tokens and JWT access tokens are signed with. Applications and APIs verify them with the public keys Clavia publishes; a private key never leaves its backend."
-        actions={keys !== null && operator.can("create:signing_keys") ? <RotateKey /> : undefined}
+        description="The keys ID tokens, logout tokens and JWT access tokens are signed with. Each goes next, active, retired: the next key is published before it signs, so relying parties that pin keys can add it, and a rotation promotes it. Applications and APIs verify tokens with the public keys Clavia publishes; a private key never leaves its backend."
+        actions={
+          canRotate ? (
+            <>
+              <RotateKey next={next === null ? null : { kid: next.kid, createdAt: next.created_at }} />
+              {canRevoke && active ? <RotateAndRevoke /> : null}
+            </>
+          ) : undefined
+        }
       />
+      {canRotate && active && next === null ? (
+        <Alert>
+          <InfoIcon aria-hidden />
+          <AlertTitle>No next key</AlertTitle>
+          <AlertDescription>
+            <p>
+              Rotating now switches to a fresh key at once, which relying parties that pin keys do not have yet. Prepare
+              a next key first: it is published from now on, and the next rotation promotes it.
+            </p>
+            <PrepareNextKey />
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <Card className="gap-0 py-0">
         {keys === null ? (
           <EmptyState icon={LockKeyholeIcon} title="Keys are kept elsewhere" description={elsewhere} />
@@ -68,7 +97,7 @@ export default async function SigningKeysPage() {
                 <TableHead>Stopped signing</TableHead>
                 <TableHead>Leaves the key set</TableHead>
                 <TableHead className="pr-4">
-                  <span className="sr-only">Certificate</span>
+                  <span className="sr-only">Actions</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -83,36 +112,41 @@ export default async function SigningKeysPage() {
                   </TableCell>
                   <TableCell>{key.algorithm}</TableCell>
                   <TableCell>
-                    {key.status === "active" ? (
-                      <ActiveBadge active />
-                    ) : (
-                      <Badge variant="secondary">{key.published ? "Retired, still published" : "Retired"}</Badge>
-                    )}
+                    <KeyState status={key.status} published={key.published} />
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     <RelativeTime value={key.created_at} />
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {key.retired_at === null ? "—" : <RelativeTime value={key.retired_at} />}
+                    {key.status === "revoked" && key.revoked_at !== null ? (
+                      <RelativeTime value={key.revoked_at} />
+                    ) : key.retired_at === null ? (
+                      "—"
+                    ) : (
+                      <RelativeTime value={key.retired_at} />
+                    )}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {key.published_until === null ? "—" : <RelativeTime value={key.published_until} />}
                   </TableCell>
                   <TableCell className="pr-4 text-right">
-                    {key.certificate === null ||
-                    key.certificate_sha1 === null ||
-                    key.certificate_sha256 === null ||
-                    key.certificate_valid_until === null ? (
-                      <span className="text-xs text-muted-foreground">No certificate</span>
-                    ) : (
-                      <CertificateDialog
-                        kid={key.kid}
-                        certificate={key.certificate}
-                        sha1={key.certificate_sha1}
-                        sha256={key.certificate_sha256}
-                        validUntil={key.certificate_valid_until}
-                      />
-                    )}
+                    <KeyActions
+                      kid={key.kid}
+                      certificate={
+                        key.certificate === null ||
+                        key.certificate_sha1 === null ||
+                        key.certificate_sha256 === null ||
+                        key.certificate_valid_until === null
+                          ? null
+                          : {
+                              der: key.certificate,
+                              sha1: key.certificate_sha1,
+                              sha256: key.certificate_sha256,
+                              validUntil: key.certificate_valid_until,
+                            }
+                      }
+                      canRevoke={canRevoke && key.status === "retired"}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
@@ -123,6 +157,20 @@ export default async function SigningKeysPage() {
       <SamlKeys canRotate={operator.can("create:signing_keys")} />
     </>
   );
+}
+
+/** A key's place in the rotation, as an operator reads it. */
+function KeyState({ status, published }: { status: SigningKey["status"]; published: boolean }) {
+  switch (status) {
+    case "next":
+      return <Badge variant="outline">Next, signs nothing yet</Badge>;
+    case "active":
+      return <ActiveBadge active />;
+    case "retired":
+      return <Badge variant="secondary">{published ? "Retired, still published" : "Retired"}</Badge>;
+    case "revoked":
+      return <Badge variant="destructive">Revoked</Badge>;
+  }
 }
 
 const SAML_STATUS = { current: "Current", next: "Next, not used yet", retired: "Retired" } as const;
