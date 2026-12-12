@@ -33,6 +33,10 @@ export default async function ApplicationLayout({ params, children }: Props) {
       ? [{ label: "Connections", href: `${base}/connections` as Route }]
       : []),
     // A third-party application is shown what it is given, and no consent screen names a claim.
+    // What a machine application may ask each API for, as itself.
+    ...(client.grant_types.includes("client_credentials") && operator.can("read:client_grants")
+      ? [{ label: "APIs", href: `${base}/apis` as Route }]
+      : []),
     ...(client.is_first_party
       ? [{ label: "Claims", href: `${base}/claims` as Route, count: client.claims.length }]
       : []),

@@ -173,16 +173,50 @@ export class Management {
   }
 
   /** An API of its own, under a name no other test uses: its id. */
-  async createApi(): Promise<string> {
+  async createApi(permissions: readonly string[] = []): Promise<string> {
+    return (await this.createApiNamed(permissions)).id;
+  }
+
+  /** An API under a name no other test uses, with these permissions: its id, name and identifier. */
+  async createApiNamed(permissions: readonly string[] = []): Promise<{ id: string; name: string; identifier: string }> {
     const run = Math.random().toString(36).slice(2, 10);
+    const name = `e2e API ${run}`;
+    const identifier = `https://e2e-${run}.clavia.test/`;
     const { id } = await this.call<{ id: string }>("POST", "/resource-servers", {
-      name: `e2e API ${run}`,
-      identifier: `https://e2e-${run}.clavia.test/`,
-      permissions: [],
+      name,
+      identifier,
+      permissions: permissions.map((value) => ({ value, description: "" })),
       access_token_format: "opaque",
     });
 
-    return id;
+    return { id, name, identifier };
+  }
+
+  /** A machine-to-machine application under a name no other test uses: its client ID and secret, shown once. */
+  async createMachineClient(): Promise<{ clientId: string; secret: string; name: string }> {
+    const name = `e2e job ${Math.random().toString(36).slice(2, 10)}`;
+    const created = await this.call<{ client_id: string; client_secret: string | null }>("POST", "/clients", {
+      name,
+      client_type: "confidential",
+      grant_types: ["client_credentials"],
+      response_types: [],
+    });
+    if (created.client_secret === null) throw new Error("Clavia gave the machine client no secret.");
+
+    return { clientId: created.client_id, secret: created.client_secret, name };
+  }
+
+  /** What Clavia answers a machine client asking for a token for an API, as itself: a scope, or an error. */
+  async machineToken(
+    client: { clientId: string; secret: string },
+    audience: string,
+  ): Promise<{ scope?: string; error?: string }> {
+    const response = await this.http.post(`${AUTH}/oauth2/token`, {
+      headers: { Authorization: `Basic ${Buffer.from(`${client.clientId}:${client.secret}`).toString("base64")}` },
+      form: { grant_type: "client_credentials", audience },
+    });
+
+    return (await response.json()) as { scope?: string; error?: string };
   }
 
   /** Deleting an API deletes its store in the decision engine too. */

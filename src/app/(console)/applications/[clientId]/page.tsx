@@ -1,4 +1,5 @@
-import { TerminalIcon, TicketIcon } from "lucide-react";
+import { ServerIcon, TicketIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { RelativeTime } from "@/components/app/relative-time";
@@ -50,15 +51,28 @@ export default async function ApplicationSettingsPage({ params }: { params: Prom
       ) : null}
       {client.grant_types.includes("client_credentials") ? (
         <Alert>
-          <TerminalIcon aria-hidden />
-          <AlertTitle>APIs are granted at the shell</AlertTitle>
+          <ServerIcon aria-hidden />
+          <AlertTitle>What it may call</AlertTitle>
           <AlertDescription>
             <p>
-              What this application may ask for as itself is its grant on each API, written with{" "}
+              What this application may ask each API for as itself is its grant there
+              {operator.can("read:client_grants") ? (
+                <>
+                  , on its{" "}
+                  <Link
+                    href={`/applications/${encodeURIComponent(client.client_id)}/apis` as Route}
+                    className="underline underline-offset-4"
+                  >
+                    APIs
+                  </Link>{" "}
+                  tab
+                </>
+              ) : null}
+              . The server&apos;s own APIs are granted at the shell:{" "}
               <code className="font-mono text-xs">
                 clavia clients:grant {client.client_id} --audience &lt;audience&gt;
               </code>
-              . An endpoint that wrote grants would let a client widen its own access.
+              .
             </p>
           </AlertDescription>
         </Alert>

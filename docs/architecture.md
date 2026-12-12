@@ -11,6 +11,7 @@ src/
 ├── core/          rules and ports: no Next.js, no fetch, no Redis
 │   ├── operator.ts    the operator and what their token's scopes let them do
 │   ├── endpoints.ts   the Endpoints page's addresses
+│   ├── client-grants.ts which machine applications may call which APIs, as the two tabs show them
 │   ├── authorization/ an API's authorization model: its types and relations, the ModelLanguage port
 │   └── management/    the ManagementApi port, the errors it may raise, the contract's types by name
 ├── adapters/      the ports' implementations
@@ -89,6 +90,18 @@ What an operator sees follows their token's scopes (`Operator.can()`). A section
 read is not in the navigation. An action they cannot take is hidden, or explained where its
 absence would confuse. Clavia enforces the same rules: the UI only avoids offering what would
 fail.
+
+## Client grants
+
+A machine application reaches an API with the client credentials grant, within its **client grant**
+there: which of the API's permissions it may ask for (clavia's `docs/design/client-grants.md`). The
+same grants are shown from both sides: an application's **APIs** tab (machine applications only) and
+an API's **Machine applications** tab, each row a switch and the API's permissions to tick. Reading
+needs `read:client_grants`, changing them `update:client_grants`. Clavia writes them for a person
+only, which the operator's token always is, and never on a system API: those rows show the
+`clavia clients:grant` command instead. Narrowing or removing a grant revokes the application's
+tokens on that API, as the row says before it is saved. Both tabs read every page of the lists they
+pair (`everyPage()`, up to five hundred items), since a switch per pair needs both sides whole.
 
 ## An API's fine-grained authorization
 

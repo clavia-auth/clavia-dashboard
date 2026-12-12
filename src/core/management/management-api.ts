@@ -9,6 +9,7 @@ import type {
   ClientRegistrationAccess,
   ClientCreate,
   ClientUpdate,
+  ClientGrant,
   ClientWithSecret,
   Connection,
   ConnectionCreate,
@@ -61,6 +62,7 @@ export interface ManagementApi {
   readonly users: UsersApi;
   readonly clients: ClientsApi;
   readonly resourceServers: ResourceServersApi;
+  readonly clientGrants: ClientGrantsApi;
   readonly authorization: AuthorizationApi;
   readonly roles: RolesApi;
   readonly connections: ConnectionsApi;
@@ -133,6 +135,25 @@ export interface ResourceServersApi {
   create(resourceServer: ResourceServerCreate): Promise<ResourceServer>;
   update(resourceServerId: string, changes: ResourceServerUpdate): Promise<ResourceServer>;
   delete(resourceServerId: string): Promise<void>;
+}
+
+/**
+ * What machine applications may ask APIs for, as themselves, from either side, oldest first. Writing needs a person's
+ * token, which the operator's is: Clavia refuses a machine's (`forbidden`, with no scope to name) and any system API
+ * (`conflict`, naming the shell command).
+ */
+export interface ClientGrantsApi {
+  /** An application's grants, one per API, system APIs included. */
+  ofClient(clientId: string, query?: Omit<ListQuery, "search">): Promise<Page<ClientGrant>>;
+  /** The grants on an API, one per application. */
+  onApi(resourceServerId: string, query?: Omit<ListQuery, "search">): Promise<Page<ClientGrant>>;
+  /**
+   * Replace what the application holds on the API: fewer scopes take the others away, and `[]` keeps it bound with
+   * nothing. Narrowing revokes the tokens it holds there.
+   */
+  set(clientId: string, resourceServerId: string, scopes: readonly string[]): Promise<ClientGrant>;
+  /** The application may no longer ask the API for anything; its tokens there are revoked. `not_found` without one. */
+  remove(clientId: string, resourceServerId: string): Promise<void>;
 }
 
 /** A page of what the decision engine pages by token: the previous page's `next_page_token`. */

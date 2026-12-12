@@ -25,8 +25,20 @@ export function managementError(error: CoreManagementError): ManagementError {
 
       return new ManagementError("unauthenticated", "Your session at Clavia has ended. Sign in again.");
     }
-    case 403:
-      return new ManagementError("forbidden", "Your roles do not allow this.", [], scopeOf(error.challenge));
+    case 403: {
+      const scope = scopeOf(error.challenge);
+
+      // A refusal no scope would lift (a machine's token writing client grants) is a problem document saying who
+      // may; one with a scope is the bearer challenge naming it.
+      return new ManagementError(
+        "forbidden",
+        scope === null && error.detail !== null && error.detail !== undefined
+          ? error.detail
+          : "Your roles do not allow this.",
+        [],
+        scope,
+      );
+    }
     case 404:
       return new ManagementError("not_found", detail);
     case 409:

@@ -24,6 +24,7 @@ export const EVENT_TYPES: Readonly<Record<AuditEventType, { label: string; group
   "client.deleted": { label: "Application deleted", group: "Applications", tone: "warning" },
   "client.secret_rotated": { label: "Secret rotated", group: "Applications", tone: "warning" },
   "client.granted": { label: "Application granted an API", group: "Applications", tone: "neutral" },
+  "client.grant_revoked": { label: "Application's API access removed", group: "Applications", tone: "warning" },
   "user.created": { label: "User created", group: "Users", tone: "positive" },
   "user.updated": { label: "User changed", group: "Users", tone: "neutral" },
   "user.deleted": { label: "User deleted", group: "Users", tone: "warning" },

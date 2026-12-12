@@ -52,6 +52,9 @@ export default async function ApiLayout({ params, children }: Props) {
         tabs={[
           { label: "Settings", href: base as Route },
           { label: "Permissions", href: `${base}/permissions` as Route, count: resourceServer.permissions.length },
+          ...(operator.can("read:client_grants")
+            ? [{ label: "Machine applications", href: `${base}/applications` as Route }]
+            : []),
           // The Management API's tokens are read by the server alone: no claims to add.
           ...(resourceServer.is_system
             ? []

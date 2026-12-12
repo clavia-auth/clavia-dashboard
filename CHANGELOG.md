@@ -23,9 +23,21 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 - **An operator the Management API asks for a passkey is sent to make one**, or to use theirs, and comes back to
   the page they were on (`acr_values=phr`), as for a second factor.
 
+- **Machine applications can be bound to APIs** (#118, with Clavia 0.8's client grants): an application that uses
+  the client credentials grant has an **APIs** tab, and an API a **Machine applications** tab, the same grants seen
+  from both sides. A switch authorizes the pair and the API's permissions are ticked; narrowing or removing a grant
+  says first that Clavia revokes the application's tokens on that API. The server's own APIs are shown with the
+  `clavia clients:grant` command that grants them, never edited here. Reading needs `read:client_grants`, changing
+  `update:client_grants`.
+- **The audit log names an application's API access removed** (`client.grant_revoked`).
+
 ### Changed
 
-- Built on `@clavia-auth/core` 0.8 and `@clavia-auth/next` 0.6, whose Management types follow Clavia 0.7.0.
+- Built on `@clavia-auth/core` 0.10 and `@clavia-auth/next` 0.8, whose Management types follow Clavia 0.8.0. **Run
+  `bin/clavia management-api:register` on Clavia 0.8.0 and give the administrators' role `read:client_grants` and
+  `update:client_grants` before upgrading**: the dashboard asks for every scope its contract lists, and a Clavia
+  without them refuses its sign-in (`invalid_scope`).
+- The shell command on a machine application's page names the API with `--audience` (#119).
 
 ## [0.7.0] - 2026-12-06
 
