@@ -20,6 +20,8 @@ import { certificateFileName, certificatePem } from "@/core/certificate";
  * A signing key's self-signed certificate, for a relying party configured with a certificate rather than the
  * JWKS: the PEM to copy or download, and the fingerprints such a relying party asks for. Only public material:
  * the certificate holds the key's public half, which the JWKS publishes anyway.
+ *
+ * Opened by its own button, or controlled with `open` from a row's menu, which unmounts as it closes.
  */
 export function CertificateDialog({
   kid,
@@ -27,6 +29,8 @@ export function CertificateDialog({
   sha1,
   sha256,
   validUntil,
+  open,
+  onOpenChange,
 }: {
   kid: string;
   /** DER in base64, as the Management API gives it. */
@@ -34,17 +38,21 @@ export function CertificateDialog({
   sha1: string;
   sha256: string;
   validUntil: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const pem = certificatePem(certificate);
   const pemLabel = useId();
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={`View the certificate of key ${kid}`}>
-          <FileBadgeIcon aria-hidden /> Certificate
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open === undefined ? (
+        <DialogTrigger asChild>
+          <Button variant="ghost" size="sm" aria-label={`View the certificate of key ${kid}`}>
+            <FileBadgeIcon aria-hidden /> Certificate
+          </Button>
+        </DialogTrigger>
+      ) : null}
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Signing certificate</DialogTitle>

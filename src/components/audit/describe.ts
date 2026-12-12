@@ -58,6 +58,7 @@ export const EVENT_TYPES: Readonly<Record<AuditEventType, { label: string; group
   "connection.deleted": { label: "Connection deleted", group: "Connections", tone: "warning" },
   "signing_key.created": { label: "Signing key created", group: "Signing keys", tone: "positive" },
   "signing_key.rotated": { label: "Signing key rotated", group: "Signing keys", tone: "warning" },
+  "signing_key.revoked": { label: "Signing key revoked", group: "Signing keys", tone: "danger" },
   "saml_key.generated": { label: "SAML keys generated", group: "SAML keys", tone: "positive" },
   "saml_key.rotated": { label: "SAML keys rotated", group: "SAML keys", tone: "warning" },
   "initial_access_token.issued": {

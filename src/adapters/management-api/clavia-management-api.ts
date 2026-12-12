@@ -160,7 +160,9 @@ export class ClaviaManagementApi implements ManagementApi {
 
     this.signingKeys = {
       list: () => call(api.signingKeys.list()),
-      rotate: () => call(api.signingKeys.rotate()),
+      rotate: (options) => call(api.signingKeys.rotate(options?.revoke === true ? { revoke: true } : undefined)),
+      prepareNext: () => call(api.signingKeys.prepareNext()),
+      revoke: (kid) => call(api.signingKeys.revoke(kid)),
     };
 
     this.samlKeys = {
