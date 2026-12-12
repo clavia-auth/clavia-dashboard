@@ -7,6 +7,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-12
+
+The dashboard sets what Clavia 0.7 and 0.8 added: passkey policies, applications nobody vetted, an API's token format
+and which machine applications may call which APIs; and a Tools group, for the session's own token, JWTs and
+authorization requests. **Requires Clavia 0.8.0, with `bin/clavia management-api:register` run and the two new scopes
+given to the administrators' role first** (see Changed); operators see the new tabs once they sign in again. The end-to-end
+suite runs against Clavia's `edge`, which is 0.8.0 today.
+
 ### Added
 
 - **An application or an API can ask for a passkey** (#106, with Clavia 0.7's passkey policies). Their settings
@@ -22,7 +30,6 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   (`allow_openly_registered_clients`), never on the server's own API.
 - **An operator the Management API asks for a passkey is sent to make one**, or to use theirs, and comes back to
   the page they were on (`acr_values=phr`), as for a second factor.
-
 - **Machine applications can be bound to APIs** (#118, with Clavia 0.8's client grants): an application that uses
   the client credentials grant has an **APIs** tab, and an API a **Machine applications** tab, the same grants seen
   from both sides. A switch authorizes the pair and the API's permissions are ticked; narrowing or removing a grant
@@ -30,6 +37,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   `clavia clients:grant` command that grants them, never edited here. Reading needs `read:client_grants`, changing
   `update:client_grants`.
 - **The audit log names an application's API access removed** (`client.grant_revoked`).
+- **An API's token format** (#114): opaque or JWT (RFC 9068), chosen when the API is created and in its settings, the
+  server's own API included.
+- **Tools**, a group of its own in the sidebar (#115, #117):
+  - **Session**: who is signed in and since when, the token format of the Management API (with a link to change it),
+    and the scopes the session's access token carries. A JWT is shown decoded; the compact token reaches the browser
+    only when the operator asks for it (_Reveal_), the one place a token does.
+  - **JWT**: paste a JWT to read its header, payload and signature, with what each claim means and whether it is
+    valid now, never verified and sent nowhere; or build one with the standard OpenID Connect claims, signed in the
+    browser with a key made there (HS256 to HS512, RS256, PS256, ES256, or none).
+  - **Authorization request**, for an operator with `read:clients`: the authorization URL, or the pushed request,
+    for an application and an API, with PKCE, `state` and `nonce` made in the browser; then the callback read and
+    the `curl` that redeems its code.
 
 ### Changed
 
@@ -354,7 +373,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.6.1
 [0.6.0]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.6.0
