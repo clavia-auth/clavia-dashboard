@@ -7,6 +7,23 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-12
+
+The dashboard shows what Clavia 0.10 added: each signing key's self-signed certificate, to copy or download for a
+relying party that verifies tokens with a certificate. **Requires Clavia 0.10.0**, which Clavia's Compose kit pairs it
+with; there is no new scope to register. The end-to-end suite runs against Clavia's `edge`, which is 0.10.0 today.
+
+### Added
+
+- **Each signing key's certificate** (#125, with Clavia 0.10's certificates). A key's **Certificate** button, on the
+  Signing keys page, opens its certificate as PEM, to copy or download as `<kid>.pem`, with its SHA-1 and SHA-256
+  fingerprints and when it expires. A key retired before Clavia certified it says it has none.
+
+### Changed
+
+- **Built on `@clavia-auth/core` 0.12 and `@clavia-auth/next` 0.10**, generated from Clavia 0.10.0. No new scope: the
+  certificates come with `read:signing_keys`.
+
 ## [0.9.0] - 2026-12-12
 
 The dashboard sets what Clavia 0.9 added: which applications may act for people on an API, and how far each may go,
@@ -394,7 +411,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.6.1...v0.7.0
