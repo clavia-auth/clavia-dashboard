@@ -7,6 +7,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-12
+
+The dashboard sets what Clavia 0.9 added: which applications may act for people on an API, and how far each may go,
+from an API's new User access tab and an application's APIs tab. **Requires Clavia 0.9.0**, which Clavia's Compose kit
+pairs it with; there is no new scope to register, and nothing changes for an API until an operator switches it. The
+end-to-end suite runs against Clavia's `edge`, which is 0.9.0 today.
+
 ### Added
 
 - **Which applications may act for people on an API, and how far** (#122, with Clavia 0.9's user grants). An API's
@@ -387,7 +394,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/clavia-auth/clavia-dashboard/releases/tag/v0.6.1
