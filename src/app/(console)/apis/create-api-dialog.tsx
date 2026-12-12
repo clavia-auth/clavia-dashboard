@@ -23,6 +23,16 @@ import { fieldError, IDLE } from "@/server/action-state";
 
 import { createApi } from "./actions";
 
+/** Which applications may act for people on a new API: every one, as before user grants, or only granted ones. */
+const USER_ACCESS_OPTIONS = [
+  { value: "all", label: "Every application", description: "Any application that may name it acts for people on it." },
+  {
+    value: "granted",
+    label: "Only granted ones",
+    description: "Each needs a user grant first, given on the API's User access tab.",
+  },
+];
+
 /** Register an API; its permissions are defined on the next screen. */
 export function CreateApiDialog() {
   const [open, setOpen] = useState(false);
@@ -71,6 +81,13 @@ export function CreateApiDialog() {
               options={ACCESS_TOKEN_FORMAT_OPTIONS}
               defaultValue="opaque"
               error={fieldError(state, "access_token_format")}
+            />
+            <ChoiceField
+              name="user_access"
+              legend="Applications acting for people"
+              options={USER_ACCESS_OPTIONS}
+              defaultValue="all"
+              error={fieldError(state, "user_access")}
             />
           </FieldGroup>
           <DialogFooter>

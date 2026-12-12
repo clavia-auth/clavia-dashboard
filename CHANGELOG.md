@@ -7,6 +7,20 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **Which applications may act for people on an API, and how far** (#122, with Clavia 0.9's user grants). An API's
+  new **User access** tab chooses whether every application may act for people on it or only granted ones, and grants
+  each application what it may carry there, on top of the person's roles and consent. Switching to granted names the
+  applications that lose access first; until then the grants are kept, not read, so they can be prepared. An
+  application's **APIs** tab shows both kinds of grant: _As itself_ (client credentials) and _For people_ (code and
+  device). A system API's show the shell commands. Creating an API offers the choice, every application preselected.
+
+### Changed
+
+- **Built on `@clavia-auth/core` 0.11 and `@clavia-auth/next` 0.9**, generated from Clavia 0.9.0. No new scope: user
+  grants use `read:client_grants` and `update:client_grants`, the policy `update:resource_servers`.
+
 ## [0.8.0] - 2026-12-12
 
 The dashboard sets what Clavia 0.7 and 0.8 added: passkey policies, applications nobody vetted, an API's token format

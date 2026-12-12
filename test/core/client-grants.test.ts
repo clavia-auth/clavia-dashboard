@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  actsForPeople,
   apiGrantRows,
   applicationGrantRows,
   grantCommand,
   lapsedScopes,
+  losingAccess,
+  mayReach,
   narrows,
+  userAccessCommand,
   usesClientCredentials,
 } from "@/core/client-grants";
 import type { Client, ClientGrant, ResourceServer } from "@/core/management/schemas";
@@ -21,6 +25,7 @@ const grant = (clientId: string, resourceServerId: string, scopes: string[] = []
     client_id: clientId,
     resource_server_id: resourceServerId,
     audience: `https://${resourceServerId}.test/`,
+    subject_type: "client",
     is_system: false,
     scopes,
     grantable: scopes,
@@ -83,5 +88,64 @@ describe("client grants", () => {
     expect(grantCommand("job", "https://a.test/", [])).toBe(
       'clavia clients:grant job --audience https://a.test/ --scope ""',
     );
+  });
+});
+
+describe("user grants", () => {
+  it("knows an application acts for people through the code or the device grant", () => {
+    expect(actsForPeople(client("web", "Web", ["authorization_code", "refresh_token"]))).toBe(true);
+    expect(actsForPeople(client("tv", "TV", ["urn:ietf:params:oauth:grant-type:device_code"]))).toBe(true);
+    expect(actsForPeople(client("job", "Job", ["client_credentials"]))).toBe(false);
+  });
+
+  it("offers an API to every application acting for people, and keeps one that holds a user grant", () => {
+    const rows = applicationGrantRows(
+      [
+        client("web", "Web", ["authorization_code"]),
+        client("job", "Job", ["client_credentials"]),
+        client("former", "Former web", ["client_credentials"]),
+        client("tv", "TV", ["urn:ietf:params:oauth:grant-type:device_code"]),
+      ],
+      [grant("former", "rs_reports"), grant("tv", "rs_reports")],
+      "user",
+    );
+
+    expect(rows.map((row) => [row.client.client_id, row.grant !== null])).toEqual([
+      ["former", true],
+      ["tv", true],
+      ["web", false],
+    ]);
+  });
+
+  it("names the applications acting for people with no user grant, who lose access at the switch", () => {
+    const rows = applicationGrantRows(
+      [
+        client("web", "Web", ["authorization_code"]),
+        client("tv", "TV", ["urn:ietf:params:oauth:grant-type:device_code"]),
+        client("former", "Former web", ["client_credentials"]),
+      ],
+      [grant("tv", "rs_reports"), grant("former", "rs_reports")],
+      "user",
+    );
+
+    expect(losingAccess(rows).map((row) => row.client_id)).toEqual(["web"]);
+  });
+
+  it("knows an application that registered itself reaches only an API that accepts such applications", () => {
+    const open = { registration: { access: "open" } } as Client;
+    const vetted = { registration: { access: "protected" } } as Client;
+    const operators = { registration: null } as Client;
+
+    expect(mayReach(open, { allow_openly_registered_clients: false })).toBe(false);
+    expect(mayReach(open, { allow_openly_registered_clients: true })).toBe(true);
+    expect(mayReach(vetted, { allow_openly_registered_clients: false })).toBe(true);
+    expect(mayReach(operators, { allow_openly_registered_clients: false })).toBe(true);
+  });
+
+  it("writes the shell commands for a system API's user grant and its policy", () => {
+    expect(grantCommand("web", "https://a.test/", ["read:users"], "user")).toBe(
+      'clavia clients:grant web --audience https://a.test/ --for-people --scope "read:users"',
+    );
+    expect(userAccessCommand("https://a.test/", "granted")).toBe("clavia apis:user-access https://a.test/ granted");
   });
 });

@@ -17,6 +17,7 @@ const createSchema = z.object({
   enforce_policies: z.boolean(),
   allow_skipping_consent: z.boolean(),
   access_token_format: z.enum(ACCESS_TOKEN_FORMATS, "Choose how its tokens are issued."),
+  user_access: z.enum(["all", "granted"], "Choose which applications may act for people on it."),
 });
 
 export async function createApi(_: ActionState, form: FormData): Promise<ActionState> {
@@ -26,6 +27,7 @@ export async function createApi(_: ActionState, form: FormData): Promise<ActionS
     enforce_policies: form.get("enforce_policies") === "on",
     allow_skipping_consent: form.get("allow_skipping_consent") === "on",
     access_token_format: form.get("access_token_format"),
+    user_access: form.get("user_access") ?? "all",
   });
   if (!parsed.ok) {
     return parsed.state;

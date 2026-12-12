@@ -1,8 +1,10 @@
-import type { Client, ClientGrant, ResourceServer } from "@/core/management/schemas";
+import type { Client, ClientGrant, GrantSubject, ResourceServer, UserAccess } from "@/core/management/schemas";
 
 /**
- * Client grants, as the dashboard shows them: what a machine application may ask an API for, as itself (the client
- * credentials grant). An application's APIs tab and an API's machine applications tab are the same pairs seen from
+ * Client grants, as the dashboard shows them. A **client grant** is what a machine application may ask an API for, as
+ * itself (the client credentials grant). A **user grant** is what an application may carry on an API when it acts for
+ * a person (the code and device grants), read once the API's `user_access` is `granted` (Clavia's
+ * `docs/design/user-grants.md`). An application's APIs tab and an API's applications tabs are the same pairs seen from
  * either side, each pair with its grant or none.
  */
 
@@ -15,6 +17,29 @@ export type ApplicationGrantRow = Readonly<{ client: Client; grant: ClientGrant 
 /** Whether an application can redeem a grant at all: only through the client credentials grant. */
 export function usesClientCredentials(client: Pick<Client, "grant_types">): boolean {
   return client.grant_types.includes("client_credentials");
+}
+
+const DEVICE_CODE = "urn:ietf:params:oauth:grant-type:device_code";
+
+/** Whether an application acts for people, and so could use a user grant: through the code or the device grant. */
+export function actsForPeople(client: Pick<Client, "grant_types">): boolean {
+  return client.grant_types.includes("authorization_code") || client.grant_types.includes(DEVICE_CODE);
+}
+
+/** Whether an application can use a grant of that kind at all. */
+export function canUse(client: Pick<Client, "grant_types">, subject: GrantSubject): boolean {
+  return subject === "client" ? usesClientCredentials(client) : actsForPeople(client);
+}
+
+/**
+ * Whether an application may reach an API at all: one that registered itself, which nobody checked, only an API that
+ * accepts such applications. Clavia refuses a user grant for one elsewhere.
+ */
+export function mayReach(
+  client: Pick<Client, "registration">,
+  api: Pick<ResourceServer, "allow_openly_registered_clients">,
+): boolean {
+  return client.registration?.access !== "open" || api.allow_openly_registered_clients;
 }
 
 /**
@@ -30,17 +55,19 @@ export function apiGrantRows(apis: readonly ResourceServer[], grants: readonly C
 }
 
 /**
- * The applications an API could be granted to: every machine application, and any other that still holds a grant
- * there (its grant types changed since), so nothing granted is hidden. Granted first, then by name.
+ * The applications an API could be granted to: every application that can use a grant of that kind (a machine one for
+ * a client grant, one acting for people for a user grant), and any other that still holds one there (its grant types
+ * changed since), so nothing granted is hidden. Granted first, then by name.
  */
 export function applicationGrantRows(
   clients: readonly Client[],
   grants: readonly ClientGrant[],
+  subject: GrantSubject = "client",
 ): ApplicationGrantRow[] {
   const byClient = new Map(grants.map((grant) => [grant.client_id, grant]));
 
   return clients
-    .filter((client) => usesClientCredentials(client) || byClient.has(client.client_id))
+    .filter((client) => canUse(client, subject) || byClient.has(client.client_id))
     .map((client) => ({ client, grant: byClient.get(client.client_id) ?? null }))
     .sort((a, b) => Number(b.grant !== null) - Number(a.grant !== null) || a.client.name.localeCompare(b.client.name));
 }
@@ -61,8 +88,28 @@ export function lapsedScopes(grant: Pick<ClientGrant, "scopes" | "grantable">): 
 
 /**
  * The shell command that writes a grant, the one way to grant a system API: `--audience` names the API, `--scope`
- * the scopes (`""` grants none).
+ * the scopes (`""` grants none), and `--for-people` makes it a user grant.
  */
-export function grantCommand(clientId: string, audience: string, scopes: readonly string[]): string {
-  return `clavia clients:grant ${clientId} --audience ${audience} --scope "${scopes.join(" ")}"`;
+export function grantCommand(
+  clientId: string,
+  audience: string,
+  scopes: readonly string[],
+  subject: GrantSubject = "client",
+): string {
+  const forPeople = subject === "user" ? " --for-people" : "";
+
+  return `clavia clients:grant ${clientId} --audience ${audience}${forPeople} --scope "${scopes.join(" ")}"`;
+}
+
+/** The shell command that chooses which applications may act for people on an API, the one way for a system API. */
+export function userAccessCommand(audience: string, access: UserAccess): string {
+  return `clavia apis:user-access ${audience} ${access}`;
+}
+
+/**
+ * The applications that would lose access if the API admitted only granted ones: every row acting for people there
+ * with no user grant. Switching revokes the tokens they hold there for people.
+ */
+export function losingAccess(rows: readonly ApplicationGrantRow[]): Client[] {
+  return rows.filter((row) => row.grant === null && actsForPeople(row.client)).map((row) => row.client);
 }

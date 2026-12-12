@@ -15,15 +15,16 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { grantCommand, lapsedScopes, narrows } from "@/core/client-grants";
-import type { ClientGrant, Permission } from "@/core/management/schemas";
+import type { ClientGrant, GrantSubject, Permission } from "@/core/management/schemas";
 import { type ActionState, IDLE } from "@/server/action-state";
 
 import { removeClientGrant, setClientGrant } from "./client-grant-actions";
 
 /**
- * One application and one API: whether the application may ask the API for anything as itself, and which of the
- * API's permissions. Seen from the application's APIs tab or the API's machine applications tab, it is the same
- * grant. A system API's grant is shown, never edited: it is written at the shell.
+ * One application and one API: whether the application may ask the API for anything, and which of the API's
+ * permissions, as itself (a client grant) or for the people it acts for (a user grant). Seen from the application's APIs
+ * tab or one of the API's applications tabs, it is the same grant. A system API's grant is shown, never edited: it is
+ * written at the shell.
  */
 export function ClientGrantEditor({
   clientId,
@@ -38,6 +39,8 @@ export function ClientGrantEditor({
   system,
   jwt,
   editable,
+  subject = "client",
+  inEffect = true,
 }: {
   clientId: string;
   resourceServerId: string;
@@ -53,6 +56,10 @@ export function ClientGrantEditor({
   /** The API's tokens are JWTs: one already issued stays good until it expires, wherever an API checks it alone. */
   jwt: boolean;
   editable: boolean;
+  /** A client grant (the application as itself) or a user grant (for the people it acts for). */
+  subject?: GrantSubject;
+  /** Whether the API reads the grant: a user grant only once the API admits only granted applications. */
+  inEffect?: boolean;
 }) {
   const id = useId();
   const granted = grant?.scopes ?? [];
@@ -65,11 +72,14 @@ export function ClientGrantEditor({
 
   const next = permissions.map((permission) => permission.value).filter((value) => chosen.has(value));
   const changed = grant === null || next.length !== granted.length || granted.some((scope) => !chosen.has(scope));
-  const narrowing = grant !== null && narrows(granted, next);
+  const narrowing = inEffect && grant !== null && narrows(granted, next);
   const lapsed = grant === null ? [] : lapsedScopes(grant);
-  const revoked = jwt
-    ? "Its opaque tokens on this API are revoked; a JWT it already holds stays good until it expires, wherever the API checks it alone."
-    : "The tokens it holds on this API are revoked at once.";
+  const held = subject === "user" ? "for people " : "";
+  const revoked = !inEffect
+    ? "Nothing is revoked: the API reads user grants only once it admits only granted applications."
+    : jwt
+      ? `Its opaque tokens ${held}on this API are revoked; a JWT it already holds stays good until it expires, wherever the API checks it alone.`
+      : `The tokens it holds ${held}on this API are revoked at once.`;
 
   const heading = (
     <div className="min-w-0 flex-1">
@@ -89,6 +99,7 @@ export function ClientGrantEditor({
       clientId,
       audience,
       grant?.scopes ?? permissions.map((permission) => permission.value),
+      subject,
     );
 
     return (
@@ -235,7 +246,7 @@ export function ClientGrantEditor({
                 size="sm"
                 disabled={pending || !changed}
                 onClick={() =>
-                  startTransition(async () => setState(await setClientGrant(clientId, resourceServerId, next)))
+                  startTransition(async () => setState(await setClientGrant(clientId, resourceServerId, next, subject)))
                 }
               >
                 {pending ? <Spinner /> : null}
@@ -252,13 +263,15 @@ export function ClientGrantEditor({
         title={`Remove ${title}'s access?`}
         description={
           <>
-            The application may no longer ask this API for anything, as itself. {revoked} Authorizing it again starts
-            from no scope.
+            {subject === "user"
+              ? "The application may no longer act for people on this API once it admits only granted applications."
+              : "The application may no longer ask this API for anything, as itself."}{" "}
+            {revoked} Authorizing it again starts from no scope.
           </>
         }
         confirm="Remove access"
         destructive
-        action={() => removeClientGrant(clientId, resourceServerId)}
+        action={() => removeClientGrant(clientId, resourceServerId, subject)}
       />
     </li>
   );

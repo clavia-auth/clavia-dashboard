@@ -63,6 +63,11 @@ export interface ManagementApi {
   readonly clients: ClientsApi;
   readonly resourceServers: ResourceServersApi;
   readonly clientGrants: ClientGrantsApi;
+  /**
+   * What applications may carry on an API when they act for a person, read once the API's `user_access` is `granted`:
+   * the same shape and rules as client grants, under `/user-grants` (Clavia's `docs/design/user-grants.md`).
+   */
+  readonly userGrants: ClientGrantsApi;
   readonly authorization: AuthorizationApi;
   readonly roles: RolesApi;
   readonly connections: ConnectionsApi;
