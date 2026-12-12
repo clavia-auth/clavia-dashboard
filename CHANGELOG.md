@@ -7,6 +7,29 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-13
+
+The dashboard sets what Clavia 0.11 added: a next signing key, published before it signs and promoted by a rotation,
+and revocation for a key that may be compromised. **Requires Clavia 0.11.0, with `bin/clavia management-api:register`
+run first**: the dashboard asks for every scope, and Clavia refuses a sign-in that asks for `delete:signing_keys`
+before it is registered. Give it to the administrators' role to see the revoke controls. The end-to-end suite runs
+against Clavia's `edge`, which is 0.11.0 today.
+
+### Added
+
+- **A next signing key, and revocation** (#125, with Clavia 0.11's rotation). The Signing keys page shows each key's
+  place: next (published, signs nothing yet), active, retired, revoked. **Rotate key** says which key takes over: the
+  next key and how long it has been published, or a fresh key at once when there is none, in which case a notice
+  offers **Prepare next key**. **Rotate and revoke**, for a key that may be compromised, puts a fresh key in place and
+  revokes the active and next keys at once; **Revoke**, in a retired key's menu, withdraws that key. Both say what
+  stops working at Clavia and at relying parties, and ask for a word to be typed. A key's certificate is now in its
+  row's menu.
+
+### Changed
+
+- **Built on `@clavia-auth/core` 0.13 and `@clavia-auth/next` 0.11**, generated from Clavia 0.11.0. The new scope
+  `delete:signing_keys` is asked for at sign-in, with every other scope.
+
 ## [0.10.0] - 2026-12-12
 
 The dashboard shows what Clavia 0.10 added: each signing key's self-signed certificate, to copy or download for a
@@ -411,7 +434,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.7.0...v0.8.0
