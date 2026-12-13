@@ -22,6 +22,8 @@ test("an operator registers an application's key, requires signed requests, and 
     await page.goto(`applications/${encodeURIComponent(app.clientId)}/keys`);
     await expect(page.getByRole("switch", { name: "Require signed requests" })).toBeDisabled();
 
+    // A new application has none: its keys are registered here.
+    await page.getByLabel("Registered here").check();
     // A private key is refused before it leaves the browser.
     await page.getByLabel("Its keys").fill(JSON.stringify({ ...KEY, d: "not-sent" }));
     await expect(page.getByText(/This is a private key/)).toBeVisible();
