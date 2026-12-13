@@ -1,0 +1,248 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+import type { Route } from "next";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import {
+  Badge,
+  Button,
+  Card,
+  ConsequenceDialog,
+  EmptyState,
+  EnvironmentBadge,
+  Field,
+  Identifier,
+  Notice,
+  PostureCheck,
+  SecretOnce,
+  StatusChip,
+  Switch,
+  Tabs,
+  canConfirm,
+  isState,
+  maskSecret,
+} from "@/components/clavia";
+
+const DIR = fileURLToPath(new URL("../../src/components/clavia/", import.meta.url));
+const read = (name: string) => readFileSync(DIR + name, "utf8");
+const render = (element: React.ReactElement) => renderToStaticMarkup(element);
+const noop = () => {};
+
+describe("the rules", () => {
+  it("lets a confirmation without a word go ahead at once", () => {
+    expect(canConfirm(undefined, "")).toBe(true);
+  });
+
+  it("waits for the word typed exactly, case and spaces included", () => {
+    expect(canConfirm("Billing admin", "")).toBe(false);
+    expect(canConfirm("Billing admin", "billing admin")).toBe(false);
+    expect(canConfirm("Billing admin", "Billing admin ")).toBe(false);
+    expect(canConfirm("Billing admin", "Billing admin")).toBe(true);
+  });
+
+  it("masks a secret, keeping its first six and last four characters", () => {
+    const secret = "cs_live_7hJ2kQ9vX4nB8mR1tY6pL3wZ0aE5sD2fG";
+    const masked = maskSecret(secret);
+    expect(masked.startsWith("cs_liv")).toBe(true);
+    expect(masked.endsWith("D2fG")).toBe(true);
+    expect(masked).not.toContain("7hJ2kQ9v");
+    expect(masked).toHaveLength(secret.length);
+  });
+
+  it("shows nothing of a short secret", () => {
+    expect(maskSecret("short")).toBe("••••••••");
+  });
+
+  it("knows the four states and no others", () => {
+    expect(["in-place", "attention", "recommended", "irreversible"].every(isState)).toBe(true);
+    expect(isState("warning")).toBe(false);
+    expect(isState("toString")).toBe(false);
+  });
+});
+
+describe("the styles", () => {
+  const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/i;
+
+  it("hold no raw colour outside tokens.css", () => {
+    const files = readdirSync(DIR).filter((name) => /\.(css|tsx?)$/.test(name) && name !== "tokens.css");
+    for (const name of files) {
+      expect(COLOUR.test(read(name)), name).toBe(false);
+    }
+  });
+
+  it("use only tokens that tokens.css defines", () => {
+    const defined = new Set([...read("tokens.css").matchAll(/(--[a-z0-9-]+):/g)].map((m) => m[1]));
+    const used = [...read("clavia.css").matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]);
+    expect(used.filter((name) => !defined.has(name))).toEqual([]);
+  });
+
+  it("define every token in both schemes", () => {
+    const tokens = read("tokens.css");
+    const block = (selector: string) => tokens.split(selector)[1].split("}")[0];
+    const names = (css: string) => [...css.matchAll(/(--[a-z0-9-]+):/g)].map((m) => m[1]).sort();
+    expect(names(block('[data-theme="dark"] {'))).toEqual(names(block('[data-theme="light"] {')));
+  });
+
+  it("restyle no page that does not use them: class selectors only", () => {
+    const rules = read("clavia.css")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("}")
+      .map((rule) => rule.split("{")[0].trim())
+      .filter(Boolean);
+    for (const selector of rules.flatMap((rule) => rule.split(","))) {
+      expect(selector.trim(), selector).toMatch(/^(?::where\()?(?:\[data-theme="dark"\] |\.dark )?\.cl-/);
+    }
+  });
+});
+
+describe("the components", () => {
+  it("say a state in words, its own or a more exact one", () => {
+    expect(render(<StatusChip state="attention" />)).toContain("Needs attention");
+    const active = render(<StatusChip state="in-place">Active</StatusChip>);
+    expect(active).toContain("cl-chip-in-place");
+    expect(active).toContain("Active");
+    expect(active).toContain('aria-hidden="true"');
+  });
+
+  it("render a button, or a link that looks like one", () => {
+    expect(render(<Button variant="primary">Create user</Button>)).toBe(
+      '<button type="button" class="cl-btn cl-btn-primary">Create user</button>',
+    );
+    const link = render(
+      <Button href="/users" size="sm">
+        Users
+      </Button>,
+    );
+    expect(link).toMatch(/^<a [^>]*class="cl-btn cl-btn-secondary cl-btn-sm"/);
+  });
+
+  it("mark the current tab, and show a count only when there is one", () => {
+    const html = render(
+      <Tabs
+        items={[
+          { label: "Profile", href: "/users/1" as Route, current: true },
+          { label: "Roles", href: "/users/1/roles" as Route, count: 2 },
+          { label: "Activity", href: "/users/1/activity" as Route },
+        ]}
+      />,
+    );
+    expect(html).toContain('aria-label="Sections"');
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html.match(/cl-tab-count/g)).toHaveLength(1);
+  });
+
+  it("label a field's control and describe it by its help, or by its error", () => {
+    const help = render(
+      <Field label="Email" help="A new address starts unverified.">
+        <input className="cl-input" />
+      </Field>,
+    );
+    const id = /<input[^>]* id="([^"]+)"/.exec(help)?.[1];
+    expect(id).toBeTruthy();
+    expect(help).toContain(`for="${id}"`);
+    expect(help).toContain(`aria-describedby="${id}-note"`);
+    expect(help).not.toContain("aria-invalid");
+
+    const error = render(
+      <Field label="Email" error="Not an address.">
+        <input className="cl-input" />
+      </Field>,
+    );
+    expect(error).toContain('aria-invalid="true"');
+    expect(error).toContain('class="cl-field-error"');
+  });
+
+  it("render a switch as a labelled checkbox with the switch role, sent with its name", () => {
+    const html = render(<Switch label="Require DPoP" help="Tokens are bound to a key." name="dpop" defaultChecked />);
+    expect(html).toContain('role="switch"');
+    expect(html).toContain('name="dpop"');
+    expect(html).toContain("checked");
+    expect(html).toMatch(/<label for="[^"]+" class="cl-field-label">Require DPoP<\/label>/);
+  });
+
+  it("copy an identifier with a button that says what it copies", () => {
+    expect(render(<Identifier value="acme-reports" label="Client ID" />)).toContain('aria-label="Copy Client ID"');
+    expect(render(<Identifier value="acme-reports" copyable={false} />)).not.toContain("<button");
+  });
+
+  it("announce a danger notice, and only that one", () => {
+    expect(render(<Notice tone="danger" title="Switched off" />)).toContain('role="alert"');
+    expect(render(<Notice title="Read only" />)).toContain('role="note"');
+  });
+
+  it("render the plain parts", () => {
+    expect(render(<Badge mono>acme-workforce</Badge>)).toBe(
+      '<span class="cl-badge cl-badge-mono">acme-workforce</span>',
+    );
+    expect(render(<EnvironmentBadge name="Production" host="auth.acme.example" />)).toContain("auth.acme.example");
+    expect(
+      render(
+        <Card title="Profile" footer="Save">
+          body
+        </Card>,
+      ),
+    ).toContain('<h2 class="cl-card-title">Profile</h2>');
+    expect(render(<EmptyState title="No passkeys">They add them themselves.</EmptyState>)).toContain("cl-empty-text");
+    expect(render(<PostureCheck state="in-place" title="PKCE everywhere" />)).toContain("In place");
+  });
+});
+
+describe("a confirmation", () => {
+  const base = {
+    open: true,
+    title: "Delete Grace Hopper?",
+    confirmLabel: "Delete user",
+    onConfirm: noop,
+    onCancel: noop,
+  };
+
+  it("is not confirmable before the word is typed", () => {
+    const html = render(<ConsequenceDialog {...base} irreversible confirmWord="grace@acme.example" />);
+    expect(html).toMatch(/<button type="button" class="cl-btn cl-btn-danger" disabled="">Delete user<\/button>/);
+    expect(html).toContain("Cannot be undone");
+    expect(html).toContain('<span class="cl-word">grace@acme.example</span>');
+  });
+
+  it("is confirmable at once when there is no word, with the primary button", () => {
+    const html = render(<ConsequenceDialog {...base} confirmLabel="End 3 sessions" />);
+    expect(html).toMatch(/class="cl-btn cl-btn-primary">End 3 sessions<\/button>/);
+    expect(html).not.toContain("disabled");
+  });
+
+  it("puts the focus on Cancel", () => {
+    expect(render(<ConsequenceDialog {...base} />)).toMatch(
+      /<button type="button" class="cl-btn cl-btn-secondary" data-autofocus="true">Cancel<\/button>/,
+    );
+  });
+
+  it("says what stops and what keeps working", () => {
+    const html = render(
+      <ConsequenceDialog {...base} stops="Every session." keeps="The audit log." steps={["One", "Two"]} />,
+    );
+    expect(html).toContain("Stops working");
+    expect(html).toContain("Keeps working");
+    expect(html.match(/<li>/g)).toHaveLength(2);
+  });
+
+  it("renders nothing of itself while closed", () => {
+    expect(render(<ConsequenceDialog {...base} open={false} />)).not.toContain("Delete Grace Hopper?");
+  });
+});
+
+describe("a secret shown once", () => {
+  const secret = "cs_live_7hJ2kQ9vX4nB8mR1tY6pL3wZ0aE5sD2fG";
+
+  it("starts masked", () => {
+    const html = render(<SecretOnce title="Store the client secret now" secret={secret} />);
+    expect(html).not.toContain(secret);
+    expect(html).toContain(maskSecret(secret));
+  });
+
+  it("cannot be closed before the operator says it is stored", () => {
+    const html = render(<SecretOnce title="Store the client secret now" secret={secret} onDone={noop} />);
+    expect(html).toMatch(/<button type="button" class="cl-btn cl-btn-primary" disabled="">Done<\/button>/);
+    expect(html).toContain("I have stored it somewhere safe");
+  });
+});
