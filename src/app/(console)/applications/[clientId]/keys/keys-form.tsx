@@ -118,6 +118,8 @@ export function KeysForm({
                         </Field>
                       ))}
                     </RadioGroup>
+                    {/* Clavia refuses to take the keys of an application that must sign, and says so there. */}
+                    <FieldError>{fieldError(keysState, "require_signed_request_object")}</FieldError>
                   </FieldSet>
                 ) : null}
                 {editable && source === "keys" ? (
