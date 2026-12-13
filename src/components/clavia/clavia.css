@@ -1,0 +1,1010 @@
+/*
+ * The Clavia design system's components (https://claude.ai/artifact/2Q7Dtbv8yBrcokry8njkgV,
+ * components/bundle.css). Every value is a token from tokens.css: no raw colour here, which
+ * test/components/clavia.test.ts checks. Class selectors only, so nothing here restyles a page
+ * that does not use the components.
+ */
+.cl-mono {
+  font-family: var(--font-mono);
+}
+
+:where(.cl-btn, .cl-copy, .cl-input, .cl-textarea, .cl-select, .cl-switch, .cl-tab, .cl-option input):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Button */
+.cl-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font: 600 13px/1 var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cl-btn-sm {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.cl-btn-primary {
+  background: var(--action);
+  color: var(--on-action);
+}
+.cl-btn-secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.cl-btn-quiet {
+  background: transparent;
+  color: var(--link);
+  padding: 0 6px;
+}
+.cl-btn-danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+.cl-btn-danger-outline {
+  background: var(--surface);
+  color: var(--danger-ink);
+  border-color: var(--danger-line);
+}
+.cl-btn[disabled],
+.cl-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* StatusChip */
+.cl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  font: 600 12px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.cl-chip-in-place {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+.cl-chip-attention {
+  background: var(--attention-bg);
+  color: var(--attention-ink);
+}
+.cl-chip-recommended {
+  background: var(--neutral-bg);
+  color: var(--ink-secondary);
+}
+.cl-chip-irreversible {
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+}
+
+/* EnvironmentBadge */
+.cl-env {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.cl-env-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--env);
+  color: var(--on-env);
+  font-weight: 600;
+}
+.cl-env-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+[data-theme="dark"] .cl-env-dot,
+.dark .cl-env-dot {
+  background: var(--chart-ok);
+}
+.cl-env-host {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+/* Identifier */
+.cl-id {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.cl-id-value {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  overflow-wrap: anywhere;
+}
+.cl-copy {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font: 600 12px var(--font-sans);
+  cursor: pointer;
+}
+
+/* PostureCheck */
+.cl-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) 22px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line-soft);
+}
+.cl-check > .cl-chip {
+  width: 140px;
+}
+.cl-check-text {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cl-check-title {
+  font-size: 14.5px;
+  line-height: 21px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cl-check-body {
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-secondary);
+}
+
+/* ChangeBar */
+.cl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--change-bar);
+  color: var(--on-change-bar);
+  box-shadow: var(--shadow-bar);
+}
+[data-theme="dark"] .cl-bar,
+.dark .cl-bar {
+  border: 1px solid var(--line-strong);
+}
+.cl-bar-text {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cl-bar-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cl-bar-body {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--on-change-bar-muted);
+}
+.cl-bar .cl-btn-quiet {
+  background: transparent;
+  color: var(--on-change-bar);
+  border-color: var(--on-change-bar-muted);
+}
+.cl-bar .cl-btn-save {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+/* ConsequenceDialog */
+.cl-dialog {
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-overlay);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+[data-theme="dark"] .cl-dialog,
+.dark .cl-dialog {
+  border: 1px solid var(--line);
+}
+.cl-dialog-head {
+  padding: 22px var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--line-soft);
+}
+.cl-dialog-head .cl-chip {
+  align-self: flex-start;
+}
+.cl-dialog-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.cl-dialog-intro {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+.cl-dialog-body {
+  padding: 18px var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.cl-overline {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.cl-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.cl-effects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cl-effect {
+  padding: 12px 14px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+.cl-effect-stops {
+  background: var(--danger-bg);
+}
+.cl-effect-stops strong {
+  color: var(--danger-ink);
+}
+.cl-effect-keeps {
+  background: var(--ok-bg);
+}
+.cl-effect-keeps strong {
+  color: var(--ok-ink);
+}
+.cl-requirement {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+.cl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.cl-word {
+  font-family: var(--font-mono);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--neutral-bg);
+}
+.cl-input {
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 14px var(--font-sans);
+}
+.cl-input-mono {
+  font: 500 13.5px var(--font-mono);
+}
+.cl-dialog-foot {
+  padding: var(--space-4) var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-sunken);
+  border-top: 1px solid var(--line-soft);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.cl-dialog-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* SecretOnce */
+.cl-secret {
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.cl-secret-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cl-secret-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.cl-secret-value {
+  flex: 1;
+  min-height: 38px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  background: var(--ground);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.cl-secret-note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+.cl-secret-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.cl-secret-confirm input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--action);
+}
+.cl-secret .cl-btn-primary {
+  align-self: flex-end;
+}
+
+/* Card: one subject per card. Head says what it is for; foot holds its one action. */
+.cl-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.cl-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cl-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.cl-card-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.cl-card-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-muted);
+  max-width: 72ch;
+}
+.cl-card-body {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cl-card-body.cl-flush {
+  padding: 0;
+  gap: 0;
+}
+.cl-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 14px 22px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-sunken);
+}
+
+/* Page header and crumbs */
+.cl-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.cl-crumbs a {
+  color: var(--ink-secondary);
+  text-decoration: none;
+  font-weight: 500;
+}
+.cl-crumbs a:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+.cl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.cl-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 420px;
+}
+.cl-head-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.cl-head-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 22px;
+  color: var(--ink-secondary);
+  max-width: 72ch;
+}
+.cl-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cl-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Tabs: sections of one thing. The current one is aria-current="page". */
+.cl-tabs {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+.cl-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-secondary);
+  font: 500 13.5px var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cl-tab:hover {
+  color: var(--ink);
+}
+.cl-tab[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--action);
+}
+.cl-tab-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  color: var(--ink-secondary);
+}
+
+/* Badge: a neutral fact (a kind, a connection). States use StatusChip. */
+.cl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  color: var(--ink-secondary);
+  font: 600 12px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.cl-badge-mono {
+  font: 500 11.5px/1 var(--font-mono);
+  border-radius: var(--radius-sm);
+}
+.cl-badge-outline {
+  background: transparent;
+  border: 1px solid var(--line-strong);
+}
+
+/* Table: rows are links when they open something. */
+.cl-table-wrap {
+  overflow-x: auto;
+}
+.cl-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: clip;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.cl-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  white-space: nowrap;
+}
+.cl-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+.cl-table th:first-child,
+.cl-table td:first-child {
+  padding-left: 22px;
+}
+.cl-table th:last-child,
+.cl-table td:last-child {
+  padding-right: 22px;
+}
+.cl-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.cl-table tbody tr:hover td {
+  background: var(--surface-sunken);
+}
+.cl-table a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cl-table a:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+.cl-sub {
+  display: block;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+.cl-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Toolbar, search, pager */
+.cl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cl-search {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+.cl-search .cl-input {
+  padding-left: 34px;
+  height: 36px;
+}
+.cl-search svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+}
+.cl-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 12px 22px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* Fields */
+.cl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 640px;
+}
+.cl-field-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cl-field-label .cl-optional {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.cl-field-help {
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.cl-field-error {
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--danger-ink);
+}
+.cl-textarea {
+  width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 13.5px/1.5 var(--font-mono);
+  resize: vertical;
+}
+.cl-select {
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 36px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: 400 14px var(--font-sans);
+  appearance: none;
+  cursor: pointer;
+  /* The chevron is drawn with two gradients, so it follows the theme and keeps 14px from the border. */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%),
+    linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 19px) 50%,
+    calc(100% - 14px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.cl-input[readonly],
+.cl-textarea[readonly] {
+  background: var(--surface-sunken);
+}
+.cl-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+/* Switch and options: the label says what is true when it is on. */
+.cl-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.cl-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.cl-switch {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 20px;
+  margin: 1px 0 0;
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.cl-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-control);
+  transition: transform 0.12s;
+}
+.cl-switch:checked {
+  background: var(--action);
+}
+.cl-switch:checked::after {
+  transform: translateX(16px);
+}
+.cl-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cl-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cl-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+.cl-option:has(input:checked) {
+  border-color: var(--action);
+  background: var(--ok-bg);
+}
+.cl-option input {
+  margin: 3px 0 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--action);
+}
+.cl-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px 16px;
+}
+.cl-checks label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: 13.5px;
+}
+.cl-checks input {
+  margin: 3px 0 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--action);
+}
+
+/* Notice: something true now that the operator should know before acting. */
+.cl-notice {
+  display: flex;
+  gap: var(--space-3);
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-secondary);
+}
+.cl-notice svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.cl-notice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cl-notice-title {
+  font-weight: 600;
+  color: var(--ink);
+}
+.cl-notice-attention {
+  background: var(--attention-bg);
+  border-color: transparent;
+  color: var(--attention-ink);
+}
+.cl-notice-attention .cl-notice-title {
+  color: var(--attention-ink);
+}
+.cl-notice-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
+  color: var(--danger-ink);
+}
+.cl-notice-danger .cl-notice-title {
+  color: var(--danger-ink);
+}
+.cl-notice-ok {
+  background: var(--ok-bg);
+  border-color: transparent;
+  color: var(--ok-ink);
+}
+.cl-notice-ok .cl-notice-title {
+  color: var(--ok-ink);
+}
+
+/* Empty state: says why it is empty and the one way to fill it. */
+.cl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+}
+.cl-empty-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cl-empty-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-muted);
+  max-width: 48ch;
+}
+.cl-empty .cl-btn {
+  margin-top: var(--space-2);
+}
+
+/* Facts: label and value pairs. */
+.cl-facts {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) 1fr;
+  gap: 10px 24px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.cl-facts dt {
+  color: var(--ink-muted);
+}
+.cl-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Code: a command or a document the operator copies. */
+.cl-code {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  font: 400 12.5px/1.6 var(--font-mono);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Modal: the browser's <dialog>, shown with showModal(). The dialog element is only the frame: .cl-dialog inside
+   it is the panel. */
+.cl-modal {
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  margin: auto;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+.cl-modal::backdrop {
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+}
+.cl-modal .cl-dialog {
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+.cl-dialog-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cl-notice-action {
+  margin-left: auto;
+  align-self: center;
+}
+
+/* Text for screen readers only: a copy that worked, a clipboard that did not. */
+.cl-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
