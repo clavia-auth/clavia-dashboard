@@ -1,34 +1,22 @@
 "use client";
 
-import {
-  KeyRoundIcon,
-  MailIcon,
-  MoreHorizontalIcon,
-  PowerIcon,
-  PowerOffIcon,
-  ShieldOffIcon,
-  Trash2Icon,
-} from "lucide-react";
 import { useState } from "react";
 
-import { ConfirmAction } from "@/components/app/confirm-action";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ConsequenceAction } from "@/components/app/consequence-action";
+import { MoreMenu, type MoreMenuItem } from "@/components/clavia";
 
 import { deleteUser, resetMfa, sendPasswordLink, setActive } from "../actions";
 
 type Dialog = "deactivate" | "reactivate" | "reset-mfa" | "password-link" | "delete";
 
-/** What can be done to the account as a whole, each asking first. */
+/**
+ * What can be done to the account as a whole: the More menu, the destructive actions last, each through its
+ * confirmation, weighted by what it does. Deleting cannot be undone, so it asks for the address to be typed.
+ */
 export function UserActions({
   userId,
   email,
+  name,
   active,
   mfaEnrolled,
   hasPassword,
@@ -39,6 +27,7 @@ export function UserActions({
 }: {
   userId: string;
   email: string;
+  name: string;
   active: boolean;
   mfaEnrolled: boolean;
   hasPassword: boolean;
@@ -48,96 +37,94 @@ export function UserActions({
   isSelf: boolean;
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  if (!canUpdate && !canSendPasswordLink && !canDelete) {
-    return null;
-  }
-  const opened = (name: Dialog) => ({
-    open: dialog === name,
-    onOpenChange: (open: boolean) => setDialog(open ? name : null),
-  });
+  const opened = (which: Dialog) => ({ open: dialog === which, onClose: () => setDialog(null) });
+  const yourself = isSelf ? "Not your own account: another administrator can." : undefined;
+
+  const items: MoreMenuItem[] = [
+    ...(canSendPasswordLink
+      ? [
+          {
+            label: hasPassword ? "Send a password reset link…" : "Send an invitation to choose a password…",
+            onSelect: () => setDialog("password-link"),
+            disabledReason: active ? undefined : "The account is deactivated.",
+          },
+        ]
+      : []),
+    ...(canUpdate && mfaEnrolled ? [{ label: "Reset two-factor…", onSelect: () => setDialog("reset-mfa") }] : []),
+    ...(canUpdate && !active ? [{ label: "Reactivate…", onSelect: () => setDialog("reactivate") }] : []),
+    ...(canUpdate && active
+      ? [{ label: "Deactivate…", onSelect: () => setDialog("deactivate"), danger: true, disabledReason: yourself }]
+      : []),
+    ...(canDelete
+      ? [{ label: "Delete user…", onSelect: () => setDialog("delete"), danger: true, disabledReason: yourself }]
+      : []),
+  ];
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" aria-label="Account actions">
-            <MoreHorizontalIcon aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          {canUpdate && active ? (
-            <DropdownMenuItem onSelect={() => setDialog("deactivate")} disabled={isSelf}>
-              <PowerOffIcon aria-hidden /> Deactivate
-            </DropdownMenuItem>
-          ) : null}
-          {canUpdate && !active ? (
-            <DropdownMenuItem onSelect={() => setDialog("reactivate")}>
-              <PowerIcon aria-hidden /> Reactivate
-            </DropdownMenuItem>
-          ) : null}
-          {canUpdate && mfaEnrolled ? (
-            <DropdownMenuItem onSelect={() => setDialog("reset-mfa")}>
-              <ShieldOffIcon aria-hidden /> Reset two-factor
-            </DropdownMenuItem>
-          ) : null}
-          {canSendPasswordLink ? (
-            <DropdownMenuItem onSelect={() => setDialog("password-link")} disabled={!active}>
-              {hasPassword ? <KeyRoundIcon aria-hidden /> : <MailIcon aria-hidden />} Send a password link
-            </DropdownMenuItem>
-          ) : null}
-          {canDelete ? (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => setDialog("delete")} disabled={isSelf}>
-                <Trash2Icon aria-hidden /> Delete user
-              </DropdownMenuItem>
-            </>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <MoreMenu items={items} />
 
-      <ConfirmAction
-        {...opened("deactivate")}
-        title={`Deactivate ${email}?`}
-        description="They are signed out everywhere at once, every application is told, and they cannot sign in until reactivated."
-        confirm="Deactivate"
-        destructive
-        action={setActive.bind(null, userId, false)}
-      />
-      <ConfirmAction
-        {...opened("reactivate")}
-        title={`Reactivate ${email}?`}
-        description="They can sign in again with the credentials they had."
-        confirm="Reactivate"
-        action={setActive.bind(null, userId, true)}
-      />
-      <ConfirmAction
-        {...opened("reset-mfa")}
-        title="Turn two-factor authentication off?"
-        description="For someone who lost both their authenticator and their recovery codes. Their next sign-in takes a password alone, until they set it up again."
-        confirm="Turn it off"
-        destructive
-        action={resetMfa.bind(null, userId)}
-      />
-      <ConfirmAction
+      <ConsequenceAction
         {...opened("password-link")}
-        title={hasPassword ? `Send ${email} a password reset link?` : `Invite ${email} to choose a password?`}
-        description={
+        title={hasPassword ? `Send ${name} a password reset link?` : `Invite ${name} to choose a password?`}
+        steps={[
+          `${email} gets an email with a one-time link, good for an hour.`,
           hasPassword
-            ? "They get an email with a one-time link. Choosing a new password signs them out everywhere. The link stops working if their password or address changes first."
-            : "They have no password yet. They get an email with a one-time link to choose one, which also verifies their address."
-        }
-        confirm={hasPassword ? "Send reset link" : "Send invitation"}
+            ? "Choosing a new password signs them out everywhere. Their current one works until they do."
+            : "Choosing a password confirms their address too.",
+        ]}
+        confirmLabel={hasPassword ? "Send the link" : "Send the invitation"}
         action={sendPasswordLink.bind(null, userId)}
       />
-      <ConfirmAction
+      <ConsequenceAction
+        {...opened("reset-mfa")}
+        title={`Reset ${name}'s two-factor?`}
+        stops="Their authenticator app and every recovery code."
+        keeps="Their passkeys and their password."
+        requirement="Needs update:users: you hold it."
+        confirmLabel="Reset two-factor"
+        action={resetMfa.bind(null, userId)}
+      >
+        For someone who lost both their device and their recovery codes. Check who is asking before you do this: it is a
+        way into the account.
+      </ConsequenceAction>
+      <ConsequenceAction
+        {...opened("reactivate")}
+        title={`Reactivate ${name}?`}
+        confirmLabel="Reactivate"
+        action={setActive.bind(null, userId, true)}
+      >
+        They can sign in again with the credentials they had.
+      </ConsequenceAction>
+      <ConsequenceAction
+        {...opened("deactivate")}
+        title={`Deactivate ${name}?`}
+        steps={["They are signed out everywhere, and every application is told.", "Signing in is refused until then."]}
+        stops="Every session of theirs, and their tokens wherever an API checks the account."
+        keeps="Their account, roles, passkeys and history, ready for reactivation."
+        requirement="Needs update:users: you hold it."
+        confirmLabel="Deactivate"
+        action={setActive.bind(null, userId, false)}
+      >
+        They cannot sign in until someone reactivates the account. Nothing is deleted.
+      </ConsequenceAction>
+      <ConsequenceAction
         {...opened("delete")}
-        title={`Delete ${email}?`}
-        description="The account goes, with every code and token issued on its behalf and every session. This cannot be undone."
-        confirm="Delete user"
-        destructive
+        title={`Delete ${name}?`}
+        irreversible
+        steps={[
+          "They are signed out of every application, and each is told.",
+          "The account and everything attached to it is deleted: passkeys, linked accounts, consents.",
+        ]}
+        stops="Every session and token of theirs, at once."
+        keeps="The audit log's entries about them, under their user ID."
+        requirement="Needs delete:users: you hold it."
+        confirmWord={email}
+        confirmLabel="Delete user"
         action={deleteUser.bind(null, userId)}
-      />
+      >
+        Delete an account only when the person should never sign in again. To stop them for now, deactivate it instead.
+      </ConsequenceAction>
     </>
   );
 }

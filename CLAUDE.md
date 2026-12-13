@@ -253,7 +253,10 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
 - **Fluid, never blocking**: `loading.tsx` per section, Suspense around independent reads,
   `useOptimistic` for toggles, transitions around search and filters, toasts (sonner) for
   outcomes. A destructive action goes through `ConfirmAction`.
-- **Shared pieces**: `PageHeader`, `SectionTabs`, `EmptyState`, `Restricted` (the Clavia empty state), `Pager`,
+- **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
+  `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), the design system's
+  `MoreMenu` for a thing's actions (destructive ones last); and, until their sections move, `PageHeader`, `SectionTabs`,
+  `EmptyState`, `Restricted` (the Clavia empty state), `Pager`,
   `SearchField` (debounced, drives `?q=`), `TextField`/`SwitchField`/`LinesField`/
   `CheckboxesField`, `SecretDialog` (a secret shown once), `CopyButton`, `RelativeTime`,
   `StatusBadges`, `UserAvatar`.

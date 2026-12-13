@@ -23,6 +23,7 @@ import {
   canConfirm,
   isState,
   maskSecret,
+  MoreMenu,
 } from "@/components/clavia";
 
 const DIR = fileURLToPath(new URL("../../src/components/clavia/", import.meta.url));
@@ -260,5 +261,19 @@ describe("a secret shown once", () => {
     const html = render(<SecretOnce title="Store the client secret now" secret={secret} onDone={noop} />);
     expect(html).toMatch(/<button type="button" class="cl-btn cl-btn-primary" disabled="">Done<\/button>/);
     expect(html).toContain("I have stored it somewhere safe");
+  });
+});
+
+describe("a More menu", () => {
+  it("is a button that says it opens a menu, closed until asked", () => {
+    const html = render(<MoreMenu items={[{ label: "Delete user…", onSelect: noop, danger: true }]} />);
+
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('role="menu"');
+  });
+
+  it("is nothing when there is nothing to do", () => {
+    expect(render(<MoreMenu items={[]} />)).toBe("");
   });
 });
