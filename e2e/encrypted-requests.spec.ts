@@ -54,7 +54,7 @@ test("an operator declares what an application encrypts its requests with, then 
     await page.getByRole("option", { name: "RSA-OAEP-256" }).click();
     await card.getByRole("combobox", { name: "Content encryption" }).click();
     await page.getByRole("option", { name: "A256GCM", exact: true }).click();
-    await card.getByRole("button", { name: "Save" }).click();
+    await card.getByRole("button", { name: "Save encryption" }).click();
 
     await expect(page.getByText("Saved. An encrypted request made any other way is refused.")).toBeVisible();
     expect(await management.keysOf(app.clientId)).toMatchObject({
@@ -64,7 +64,7 @@ test("an operator declares what an application encrypts its requests with, then 
 
     await card.getByRole("combobox", { name: "Encryption algorithm" }).click();
     await page.getByRole("option", { name: "Any Clavia accepts" }).click();
-    await card.getByRole("button", { name: "Save" }).click();
+    await card.getByRole("button", { name: "Save encryption" }).click();
 
     await expect(page.getByText("Saved. It may encrypt its requests any way Clavia accepts.")).toBeVisible();
     expect(await management.keysOf(app.clientId)).toMatchObject({

@@ -106,7 +106,7 @@ export function EncryptionForm({
           <CardFooter className="border-t">
             <Button type="submit" disabled={saving}>
               {saving ? <Spinner /> : null}
-              Save
+              Save encryption
             </Button>
           </CardFooter>
         ) : null}
