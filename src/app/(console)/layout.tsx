@@ -3,6 +3,7 @@ import "@/components/shell/shell.css";
 import { ConsoleNav } from "@/components/shell/console-nav";
 import { visibleSections } from "@/components/shell/navigation";
 import { TopBar } from "@/components/shell/top-bar";
+import { isMultiFactor, signInMethod } from "@/core/sign-in-method";
 import { attentionOf } from "@/server/attention";
 import { config } from "@/server/config";
 import { signedIn } from "@/server/operator";
@@ -12,7 +13,7 @@ import { signedIn } from "@/server/operator";
  * operator's token can read; the top bar says which deployment this is and how long the session has left.
  */
 export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
-  const { operator, api, signedInAt } = await signedIn();
+  const { operator, api, signedInAt, amr } = await signedIn();
   const settings = config();
 
   return (
@@ -29,6 +30,8 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
           email: operator.identity.email,
           initials: operator.initials,
           picture: operator.identity.picture,
+          signedInWith: signInMethod(amr),
+          multiFactor: isMultiFactor(amr),
         }}
       />
       <div className="cl-console-main">

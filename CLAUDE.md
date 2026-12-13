@@ -142,7 +142,8 @@ The dashboard is a confidential OAuth client of Clavia (`client_secret_basic`), 
    `/signed-out?reason=…`, and the log names the reason only.
 2. **`GET /auth/callback`**: the attempt is taken once, for the browser that started it; the code is
    redeemed and the ID token checked. The browser gets the session cookie: an opaque handle, `HttpOnly`,
-   `Secure`, `SameSite=Lax`. `onSignedIn` keeps the time of the sign-in in the session's `data`.
+   `Secure`, `SameSite=Lax`. `onSignedIn` keeps the time of the sign-in and the ID token's `amr` (how the operator
+   signed in, for their card) in the session's `data`.
 3. **Each request** reads the session once (`signedIn()`, React `cache`), with its access token, refreshed a
    minute before expiry under the session's Redis lock, so concurrent requests spend a rotated refresh token
    once. Sessions last eight hours at most (`DASHBOARD_SESSION_LIFETIME`) and one hour unused

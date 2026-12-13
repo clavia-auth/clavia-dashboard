@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { Menu, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -19,6 +19,9 @@ export type OperatorSummary = Readonly<{
   email: string | null;
   initials: string;
   picture: string | null;
+  /** How they signed in, in words ("a passkey"), or null when the session does not say. */
+  signedInWith: string | null;
+  multiFactor: boolean;
 }>;
 
 /** The sections needing attention, by their address: streamed, so a slow answer never holds the page. */
@@ -164,6 +167,12 @@ function OperatorCard({ operator }: { operator: OperatorSummary }) {
           </button>
         </form>
       </div>
+      {operator.signedInWith !== null ? (
+        <span className={operator.multiFactor ? "cl-operator-how cl-operator-how-mfa" : "cl-operator-how"}>
+          {operator.multiFactor ? <ShieldCheck size={14} aria-hidden="true" /> : null}
+          Signed in with {operator.signedInWith}
+        </span>
+      ) : null}
       <div role="group" aria-label="Appearance" className="cl-segmented">
         {THEMES.map(([value, label]) => (
           <button

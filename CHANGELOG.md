@@ -22,7 +22,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
     **Keys** (signing, encryption and SAML keys), **Token inspector**, **Try a sign-in** and **Your session**. A
     section with something needing attention says how many: webhooks failing, no next signing key.
   - **The top bar** names the deployment beside the issuer's host, and says how long the session has left.
-  - **The operator's card**, at the bottom of the navigation, with the theme and **Sign out** in sight.
+  - **The operator's card**, at the bottom of the navigation: how they signed in ("Signed in with a passkey"), the
+    theme, and **Sign out** in sight.
   - **On a phone**, the navigation is a bar whose sections open behind **Menu**.
   - **No access, not found, an error and signed out** say what happened in two sentences, and the way on.
 

@@ -234,6 +234,17 @@
   border-radius: 9px;
   background: var(--neutral-bg);
 }
+.cl-operator-how {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+.cl-operator-how-mfa {
+  color: var(--ok-ink);
+}
 .cl-operator .cl-segmented {
   display: flex;
 }
