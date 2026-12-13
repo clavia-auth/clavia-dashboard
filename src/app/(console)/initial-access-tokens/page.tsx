@@ -20,7 +20,7 @@ import { revokeInitialAccessToken } from "./actions";
 import { IssueTokenDialog } from "./issue-token-dialog";
 import { TokenStateBadge } from "./token-state-badge";
 
-export const metadata: Metadata = { title: "Initial access tokens" };
+export const metadata: Metadata = { title: "Self-registration" };
 
 const PER_PAGE = 25;
 
@@ -38,7 +38,7 @@ export default async function InitialAccessTokensPage({
   return (
     <>
       <PageHeader
-        title="Initial access tokens"
+        title="Self-registration"
         description={
           <>
             What lets software register itself as an application (RFC 7591): a token you hand to a partner, good for a

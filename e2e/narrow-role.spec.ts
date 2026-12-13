@@ -19,7 +19,13 @@ test.describe("an operator with a narrow role", () => {
 
       // The sections that need no scope, and the one the role reaches: nothing else.
       const sections = page.getByRole("navigation", { name: "Sections" });
-      await expect(sections.getByRole("link")).toHaveText(["Overview", "Users", "Endpoints", "Session", "JWT"]);
+      await expect(sections.getByRole("link")).toHaveText([
+        "Overview",
+        "Users",
+        "Endpoints",
+        "Token inspector",
+        "Your session",
+      ]);
 
       // They can read users, and not create one.
       await page.goto("users");

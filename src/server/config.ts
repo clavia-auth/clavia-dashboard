@@ -45,6 +45,11 @@ const schema = z.object({
     .min(60)
     .max(24 * 3600)
     .default(3600),
+  /**
+   * What the operators call this deployment ("Production", "Staging"), in the top bar beside the issuer's host, so
+   * nobody acts on one believing it is another. Unset, the host alone says which.
+   */
+  DASHBOARD_ENVIRONMENT: z.string().trim().min(1).max(40).optional(),
 });
 
 export type DashboardConfig = Readonly<{
@@ -59,6 +64,8 @@ export type DashboardConfig = Readonly<{
   redisUrl: string;
   sessionLifetime: number;
   sessionIdleTimeout: number;
+  /** The deployment's name for operators, or null. */
+  environment: string | null;
 }>;
 
 let loaded: DashboardConfig | undefined;
@@ -85,6 +92,7 @@ export function config(): DashboardConfig {
     redisUrl: env.DASHBOARD_REDIS_URL,
     sessionLifetime: env.DASHBOARD_SESSION_LIFETIME,
     sessionIdleTimeout: env.DASHBOARD_SESSION_IDLE_TIMEOUT,
+    environment: env.DASHBOARD_ENVIRONMENT ?? null,
   });
 
   return loaded;

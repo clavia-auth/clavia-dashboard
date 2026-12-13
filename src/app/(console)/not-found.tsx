@@ -1,15 +1,12 @@
-import { SearchXIcon } from "lucide-react";
-import Link from "next/link";
+import { Button, Card, EmptyState } from "@/components/clavia";
 
-import { EmptyState } from "@/components/app/empty-state";
-import { Button } from "@/components/ui/button";
-
+/** An address that names nothing: deleted, or never there. */
 export default function NotFound() {
   return (
-    <EmptyState icon={SearchXIcon} title="Not found" description="It may have been deleted, or the link is wrong.">
-      <Button variant="outline" asChild>
-        <Link href="/">Back to the overview</Link>
-      </Button>
-    </EmptyState>
+    <Card>
+      <EmptyState title="Not found" action={<Button href="/">Back to the overview</Button>}>
+        It may have been deleted, or the link is wrong. Deletions are in the audit log.
+      </EmptyState>
+    </Card>
   );
 }

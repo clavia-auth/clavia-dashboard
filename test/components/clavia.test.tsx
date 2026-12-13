@@ -26,6 +26,7 @@ import {
 } from "@/components/clavia";
 
 const DIR = fileURLToPath(new URL("../../src/components/clavia/", import.meta.url));
+const SHELL = fileURLToPath(new URL("../../src/components/shell/", import.meta.url));
 const read = (name: string) => readFileSync(DIR + name, "utf8");
 const render = (element: React.ReactElement) => renderToStaticMarkup(element);
 const noop = () => {};
@@ -65,17 +66,27 @@ describe("the rules", () => {
 describe("the styles", () => {
   const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/i;
 
+  // The design system's own styles, and the console frame built on them.
+  const STYLESHEETS = [DIR + "clavia.css", SHELL + "shell.css"];
+
   it("hold no raw colour outside tokens.css", () => {
-    const files = readdirSync(DIR).filter((name) => /\.(css|tsx?)$/.test(name) && name !== "tokens.css");
-    for (const name of files) {
-      expect(COLOUR.test(read(name)), name).toBe(false);
+    const files = readdirSync(DIR)
+      .filter((name) => /\.(css|tsx?)$/.test(name) && name !== "tokens.css")
+      .map((name) => DIR + name);
+    for (const file of [...files, SHELL + "shell.css"]) {
+      expect(COLOUR.test(readFileSync(file, "utf8")), file).toBe(false);
     }
   });
 
   it("use only tokens that tokens.css defines", () => {
     const defined = new Set([...read("tokens.css").matchAll(/(--[a-z0-9-]+):/g)].map((m) => m[1]));
-    const used = [...read("clavia.css").matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]);
-    expect(used.filter((name) => !defined.has(name))).toEqual([]);
+    for (const file of STYLESHEETS) {
+      const used = [...readFileSync(file, "utf8").matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]);
+      expect(
+        used.filter((name) => !defined.has(name)),
+        file,
+      ).toEqual([]);
+    }
   });
 
   it("define every token in both schemes", () => {
@@ -86,13 +97,18 @@ describe("the styles", () => {
   });
 
   it("restyle no page that does not use them: class selectors only", () => {
-    const rules = read("clavia.css")
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .split("}")
-      .map((rule) => rule.split("{")[0].trim())
-      .filter(Boolean);
-    for (const selector of rules.flatMap((rule) => rule.split(","))) {
-      expect(selector.trim(), selector).toMatch(/^(?::where\()?(?:\[data-theme="dark"\] |\.dark )?\.cl-/);
+    for (const file of STYLESHEETS) {
+      const rules = readFileSync(file, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/@media[^{]*\{/g, "")
+        .split("}")
+        .map((rule) => rule.split("{")[0].trim())
+        .filter(Boolean);
+      for (const selector of rules.flatMap((rule) => rule.split(",")).map((part) => part.replace(/\s+/g, " ").trim())) {
+        expect(selector.replace(/^:where\( /, ":where("), `${file}: ${selector}`).toMatch(
+          /^(?::where\()?(?:\[data-theme="dark"\] |\.dark )?\.cl-/,
+        );
+      }
     }
   });
 });

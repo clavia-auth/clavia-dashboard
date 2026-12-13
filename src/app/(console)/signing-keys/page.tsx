@@ -25,7 +25,7 @@ import { RotateEncryptionKey } from "./rotate-encryption-key";
 import { RotateKey } from "./rotate-key";
 import { RotateSamlKeys } from "./rotate-saml-keys";
 
-export const metadata: Metadata = { title: "Signing keys" };
+export const metadata: Metadata = { title: "Keys" };
 
 export default async function SigningKeysPage() {
   const { operator, api } = await signedIn();
@@ -55,7 +55,7 @@ export default async function SigningKeysPage() {
   return (
     <>
       <PageHeader
-        title="Signing keys"
+        title="Keys"
         description="The keys ID tokens, logout tokens and JWT access tokens are signed with. Each goes next, active, retired: the next key is published before it signs, so relying parties that pin keys can add it, and a rotation promotes it. Applications and APIs verify tokens with the public keys Clavia publishes; a private key never leaves its backend."
         actions={
           canRotate ? (

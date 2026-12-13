@@ -4,7 +4,6 @@ import { SearchIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandDialog,
@@ -14,7 +13,6 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Kbd } from "@/components/ui/kbd";
 
 import { groupSections, type Section } from "./navigation";
 import { SectionIcon } from "./section-icon";
@@ -38,16 +36,11 @@ export function CommandMenu({ sections }: { sections: readonly Section[] }) {
 
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-8 w-full justify-start gap-2 text-muted-foreground sm:w-64"
-        onClick={() => setOpen(true)}
-      >
-        <SearchIcon aria-hidden />
-        <span className="flex-1 text-left">Go to…</span>
-        <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
-      </Button>
+      <button type="button" className="cl-find" aria-keyshortcuts="Meta+K Control+K" onClick={() => setOpen(true)}>
+        <SearchIcon size={15} aria-hidden />
+        <span>Find anything</span>
+        <kbd>⌘K</kbd>
+      </button>
       <CommandDialog
         open={open}
         onOpenChange={setOpen}

@@ -7,15 +7,15 @@ const SECTIONS = [
   { path: "applications", heading: "Applications" },
   { path: "apis", heading: "APIs" },
   { path: "roles", heading: "Roles" },
-  { path: "connections", heading: "Connections" },
-  { path: "initial-access-tokens", heading: "Initial access tokens" },
-  { path: "signing-keys", heading: "Signing keys" },
+  { path: "connections", heading: "Sign-in methods" },
+  { path: "initial-access-tokens", heading: "Self-registration" },
+  { path: "signing-keys", heading: "Keys" },
   { path: "audit", heading: "Audit log" },
   { path: "webhooks", heading: "Webhooks" },
   { path: "endpoints", heading: "Endpoints" },
-  { path: "tools/session", heading: "Session" },
-  { path: "tools/jwt", heading: "JWT" },
-  { path: "tools/authorization-request", heading: "Authorization request" },
+  { path: "tools/session", heading: "Your session" },
+  { path: "tools/jwt", heading: "Token inspector" },
+  { path: "tools/authorization-request", heading: "Try a sign-in" },
 ];
 
 for (const { path, heading } of SECTIONS) {
@@ -141,9 +141,8 @@ test.describe("signing out", () => {
   test("ends the session at Clavia too", async ({ page }) => {
     await signIn(page);
 
-    // The account menu is named after the operator it belongs to.
-    await page.getByRole("button", { name: EMAIL }).click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    // Sign out is on the operator's card, in the navigation, always in sight.
+    await page.getByRole("button", { name: "Sign out" }).click();
 
     await expect(page).toHaveURL(/\/dashboard\/signed-out/);
     await page.goto("users");
@@ -152,8 +151,7 @@ test.describe("signing out", () => {
 
   test("can sign back in from the signed-out page", async ({ page }) => {
     await signIn(page);
-    await page.getByRole("button", { name: EMAIL }).click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/dashboard\/signed-out/);
 
     await page.getByRole("link", { name: "Sign in" }).click();

@@ -26,6 +26,12 @@ describe("signedOutMessage", () => {
     expect(signedOutMessage("toString")).toBe(SIGNED_OUT);
   });
 
+  it("says each in two sentences at most", () => {
+    for (const message of [SIGNED_OUT, ...Object.values(SIGNED_OUT_MESSAGES)]) {
+      expect(message.description.split(/(?<=\.)\s+/).length, message.title).toBeLessThanOrEqual(2);
+    }
+  });
+
   it("names every reason it knows", () => {
     expect(Object.keys(SIGNED_OUT_MESSAGES).sort()).toEqual(
       ["access_denied", "provider_error", "signing_key_revoked", "unknown_attempt", "unreachable"].sort(),

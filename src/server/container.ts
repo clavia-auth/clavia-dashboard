@@ -28,7 +28,11 @@ const registry = globalThis as typeof globalThis & { __claviaDashboard?: Service
 export const REQUESTED_SCOPES: readonly string[] = ["openid", "profile", "email", ...Object.keys(MANAGEMENT_SCOPES)];
 
 /** What the dashboard keeps in a session beside what the SDK keeps: when the operator signed in. */
-export type SessionData = Readonly<{ signedInAt: number }>;
+/**
+ * What the dashboard keeps in a session: when it began, and how the operator signed in (the ID token's `amr`,
+ * RFC 8176), for the operator's card. A step-up signs in again, so both follow it.
+ */
+export type SessionData = Readonly<{ signedInAt: number; amr: readonly string[] }>;
 
 function services(): Services {
   if (registry.__claviaDashboard !== undefined) {
@@ -53,7 +57,12 @@ function services(): Services {
     attempts: redisAttemptStore(redis),
     replayCache: redisReplayCache(redis),
     // When this session began: a session this young was itself the answer to a step-up (`stepUp`).
-    onSignedIn: () => ({ data: { signedInAt: Date.now() } satisfies SessionData }),
+    onSignedIn: (_person, claims) => ({
+      data: {
+        signedInAt: Date.now(),
+        amr: Array.isArray(claims.amr) ? claims.amr.filter((value) => typeof value === "string") : [],
+      } satisfies SessionData,
+    }),
     // A refused sign-in is said on the signed-out page, by its reason only: Clavia's words never reach a page.
     signInFailed: (error) => {
       console.warn(`Sign-in refused (${error.reason})`);

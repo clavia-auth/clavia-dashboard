@@ -15,6 +15,8 @@ export type SignedIn = Readonly<{
   api: ManagementApi;
   /** When this dashboard session began, in milliseconds since the epoch. */
   signedInAt: number;
+  /** How the operator signed in (`amr`); empty for a session begun before the dashboard kept it. */
+  amr: readonly string[];
 }>;
 
 /**
@@ -35,6 +37,7 @@ export const signedIn = cache(async (): Promise<SignedIn> => {
     operator: Operator.of(session),
     api: managementApiFor(() => Promise.resolve(accessToken)),
     signedInAt: typeof data?.signedInAt === "number" ? data.signedInAt : 0,
+    amr: Array.isArray(data?.amr) ? data.amr.filter((value): value is string => typeof value === "string") : [],
   };
 });
 

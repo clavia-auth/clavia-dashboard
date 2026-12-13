@@ -15,7 +15,7 @@ import { CreateConnectionDialog } from "./create-connection-dialog";
 import { EnabledSwitch } from "./enabled-switch";
 import { STRATEGIES } from "./strategy";
 
-export const metadata: Metadata = { title: "Connections" };
+export const metadata: Metadata = { title: "Sign-in methods" };
 
 export default async function ConnectionsPage() {
   const { operator, api } = await signedIn();
@@ -28,7 +28,7 @@ export default async function ConnectionsPage() {
   return (
     <>
       <PageHeader
-        title="Connections"
+        title="Sign-in methods"
         description="The ways people sign in. Every account belongs to one; each application offers the ones it enables."
         actions={operator.can("create:connections") ? <CreateConnectionDialog /> : undefined}
       />

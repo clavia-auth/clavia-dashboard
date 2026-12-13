@@ -1,31 +1,31 @@
 "use client";
 
-import { RotateCwIcon, TriangleAlertIcon } from "lucide-react";
-
-import { EmptyState } from "@/components/app/empty-state";
-import { Button } from "@/components/ui/button";
+import { Button, Card, EmptyState, Identifier } from "@/components/clavia";
 
 /**
- * When a page could not be built — the Management API down, an answer it did not expect.
- * What went wrong is in the server's log under `digest`; the browser is told nothing more.
+ * When a page could not be built: the Management API down, a refusal the page cannot show otherwise (a step-up
+ * refused to a session too young to be sent round), an answer it did not expect. What went wrong is in the server's
+ * log under `digest`; the browser is told nothing more, and the operator gets the reference to give. The title says
+ * only what is true in every one of those cases.
  */
 export default function ConsoleError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <EmptyState
-      icon={TriangleAlertIcon}
-      title="This page could not be loaded"
-      description={
-        <>
-          Clavia did not answer as expected. Try again in a moment.
-          {error.digest !== undefined ? (
-            <span className="mt-2 block font-mono text-xs">Reference {error.digest}</span>
-          ) : null}
-        </>
-      }
-    >
-      <Button variant="outline" onClick={reset}>
-        <RotateCwIcon aria-hidden /> Try again
-      </Button>
-    </EmptyState>
+    <Card>
+      <EmptyState
+        title="This page could not be loaded"
+        action={
+          <Button variant="primary" onClick={reset}>
+            Try again
+          </Button>
+        }
+      >
+        Nothing was changed. Try again in a moment; if it keeps failing, give this reference to whoever runs the server.
+      </EmptyState>
+      {error.digest !== undefined ? (
+        <div className="cl-error-reference">
+          <Identifier value={error.digest} label="Reference" />
+        </div>
+      ) : null}
+    </Card>
   );
 }

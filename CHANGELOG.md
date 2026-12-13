@@ -12,6 +12,20 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 - **The Clavia design system** (#145): its tokens, light and dark, its fifteen components and the Inter and
   JetBrains Mono typefaces, self-hosted, ready for the sections to be rebuilt on them (clavia-auth/clavia#406).
   Nothing an operator sees changes yet.
+- **`DASHBOARD_ENVIRONMENT`**, optional: what operators call the deployment ("Production"), in the top bar.
+
+### Changed
+
+- **The console's frame** (#146), on the Clavia design system:
+  - **The navigation** in four groups, People, Apps & APIs, Security and Developers, its sections renamed after what
+    an operator looks for: **Sign-in methods** (connections), **Self-registration** (initial access tokens),
+    **Keys** (signing, encryption and SAML keys), **Token inspector**, **Try a sign-in** and **Your session**. A
+    section with something needing attention says how many: webhooks failing, no next signing key.
+  - **The top bar** names the deployment beside the issuer's host, and says how long the session has left.
+  - **The operator's card**, at the bottom of the navigation: how they signed in ("Signed in with a passkey"), the
+    theme, and **Sign out** in sight.
+  - **On a phone**, the navigation is a bar whose sections open behind **Menu**.
+  - **No access, not found, an error and signed out** say what happened in two sentences, and the way on.
 
 ## [0.13.1] - 2026-12-13
 
