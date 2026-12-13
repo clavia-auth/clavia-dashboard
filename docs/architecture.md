@@ -19,7 +19,7 @@ src/
 │   └── openfga/       OpenFgaModelLanguage (OpenFGA's syntax transformer)
 ├── server/        the composition root, the data access layer and the server action helpers
 ├── app/           routes: the primary adapters; auth/[action] mounts @clavia-auth/next's routes
-└── components/    UI: ui/ is shadcn's, shell/ the frame, app/ shared pieces, audit/ the log's
+└── components/    UI: clavia/ is the Clavia design system, ui/ is shadcn's (until every section has moved), shell/ the frame, app/ shared pieces, audit/ the log's
 ```
 
 Dependencies point inwards. `core` imports only the SDKs' types. `adapters` implement `core`'s

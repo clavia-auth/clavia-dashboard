@@ -91,7 +91,9 @@ src/
     signed-out/    the page after sign-out or a refused sign-in
     (console)/     the signed-in console: one folder per section
   components/
-    ui/            shadcn components
+    clavia/        the Clavia design system: tokens.css, clavia.css and its components (Button, StatusChip, Card,
+                   Tabs, Field, Switch, Notice, ConsequenceDialog, SecretOnce…), what every rebuilt page is made of
+    ui/            shadcn components, until the last section has moved to clavia/
     shell/         the frame: sidebar, operator menu, command menu, providers
     app/           shared pieces: page header, fields, pager, dialogs, badges
     audit/         the audit log's table, details and labels
@@ -230,7 +232,17 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
 
 ## Interface
 
-- **shadcn/ui** (radix-nova style) on Tailwind CSS 4. Components in `src/components/ui` are
+- **The Clavia design system** (`src/components/clavia/`, from https://claude.ai/artifact/2Q7Dtbv8yBrcokry8njkgV)
+  is what pages are built from as each section is rebuilt (clavia-auth/clavia#406): its tokens, light and dark
+  (`tokens.css`, the only file with a raw colour), its components' styles (`clavia.css`, class selectors only) and
+  its components (`@/components/clavia`). Follow its page rules: a list is one table whose name opens the thing; a
+  thing has a More menu whose destructive actions come last; a settings page saves through the `ChangeBar`; anything
+  that cannot be undone goes through `ConsequenceDialog` with the thing's name to type; a secret handed out goes
+  through `SecretOnceDialog`; a read-only form shows a `Notice` naming the scope. Its type styles are classes with
+  the components' prefix (`cl-page-title`, `cl-body`). Inter and JetBrains Mono are next/font's, self-hosted. Its
+  tokens share two names with Tailwind's theme, `--radius-md` and `--brand`, at the same values, so shadcn's pages
+  do not change while both are loaded.
+- **shadcn/ui** (radix-nova style) on Tailwind CSS 4, for the sections not yet rebuilt. Components in `src/components/ui` are
   shadcn's; compose them in `components/app` rather than forking them. `cn` (the `cn` package)
   merges classes, tailwind-merge style, so a later class overrides an earlier one.
 - **The palette** is Clavia's logo, in OKLCH, in `src/app/globals.css`: primary deep green
