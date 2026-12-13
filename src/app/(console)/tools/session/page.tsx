@@ -15,7 +15,7 @@ import { signedIn } from "@/server/operator";
 import { revealAccessToken } from "./actions";
 import { decodedSessionToken, type ManagementApiSettings, managementApiSettings } from "./data";
 
-export const metadata: Metadata = { title: "Session" };
+export const metadata: Metadata = { title: "Your session" };
 
 export default async function SessionPage() {
   const [{ operator, signedInAt }, decoded, managementApi] = await Promise.all([
@@ -38,7 +38,7 @@ export default async function SessionPage() {
   return (
     <>
       <PageHeader
-        title="Session"
+        title="Your session"
         description="The access token this dashboard sends Clavia’s Management API on your behalf. It is refreshed a minute before it expires, so it may have changed since you last looked."
       />
       <Card>

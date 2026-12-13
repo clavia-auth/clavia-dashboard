@@ -12,17 +12,14 @@ export type SignedOutMessage = Readonly<{ title: string; description: string }>;
 export const SIGNING_KEY_REVOKED = "signing_key_revoked";
 
 /**
- * How long the dashboard may take to learn a new signing key: the SDK fetches the key set again on an unknown key at
- * most every five seconds (`@clavia-auth/core` 0.13.1).
+ * Each in two sentences at most: what happened, then what to do. The wait after a revoked key is the SDK's: it
+ * fetches the key set again on an unknown key at most every five seconds (`@clavia-auth/core` 0.13.1).
  */
-const NEW_KEY_WAIT =
-  "If signing in fails at first, wait a few seconds and try once more: the dashboard learns a new signing key within five seconds.";
-
 export const SIGNED_OUT_MESSAGES: Readonly<Record<string, SignedOutMessage>> = {
   access_denied: {
     title: "No access to the dashboard",
     description:
-      "Clavia did not grant you the Management API. Ask an administrator to give you a role on it, then sign in again.",
+      "Clavia did not grant you the Management API. Ask an administrator for a role on it, then sign in again.",
   },
   unknown_attempt: {
     title: "That sign-in has expired",
@@ -30,7 +27,8 @@ export const SIGNED_OUT_MESSAGES: Readonly<Record<string, SignedOutMessage>> = {
   },
   provider_error: {
     title: "Signing in did not work",
-    description: `Clavia could not complete the sign-in. If a signing key was just rotated and revoked, wait a few seconds and try again: the dashboard learns a new signing key within five seconds. If it keeps failing, check the server's logs.`,
+    description:
+      "Clavia could not complete the sign-in. If a signing key was just revoked, wait a few seconds and try again; otherwise the server's logs say why.",
   },
   unreachable: {
     title: "Clavia cannot be reached",
@@ -39,13 +37,14 @@ export const SIGNED_OUT_MESSAGES: Readonly<Record<string, SignedOutMessage>> = {
   },
   [SIGNING_KEY_REVOKED]: {
     title: "Sign in again",
-    description: `The key you revoked had signed your own dashboard token, so Clavia no longer accepts it. Signing in again gets you a token signed by the new key. ${NEW_KEY_WAIT}`,
+    description:
+      "The key you revoked had signed your own dashboard token, so Clavia no longer accepts it. Sign in again for a token signed by the new key, and if it fails at first, wait a few seconds.",
   },
 };
 
 export const SIGNED_OUT: SignedOutMessage = {
   title: "You're signed out",
-  description: "Your dashboard session has ended.",
+  description: "Your dashboard session has ended. Sign in again to carry on.",
 };
 
 /** The message for `reason`, or the plain signed-out one for none or a reason this page does not know. */

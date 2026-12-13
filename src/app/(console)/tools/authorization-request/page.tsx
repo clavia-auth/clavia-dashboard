@@ -13,7 +13,7 @@ import { providerMetadata } from "@/server/container";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
-export const metadata: Metadata = { title: "Authorization request" };
+export const metadata: Metadata = { title: "Try a sign-in" };
 
 /** As many as a select is worth scrolling: past that, an operator searches the Applications page instead. */
 const MOST = 100;
@@ -35,7 +35,7 @@ export default async function AuthorizationRequestPage() {
   return (
     <>
       <PageHeader
-        title="Authorization request"
+        title="Try a sign-in"
         description="Build the request an application sends Clavia to sign someone in and get a token for an API, from the applications and APIs registered here. Then redeem the code it brings back."
       />
       {clavia === null ? (

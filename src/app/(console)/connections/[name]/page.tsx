@@ -51,7 +51,7 @@ export default async function ConnectionPage({ params }: Props) {
             ) : null}
           </span>
         }
-        crumbs={[{ label: "Connections", href: "/connections" }, { label: connection.display_name }]}
+        crumbs={[{ label: "Sign-in methods", href: "/connections" }, { label: connection.display_name }]}
         actions={
           operator.can("delete:connections") && !builtIn ? (
             <DeleteConnectionButton name={connection.name} displayName={connection.display_name} />
