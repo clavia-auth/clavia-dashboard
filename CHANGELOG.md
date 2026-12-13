@@ -7,6 +7,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **The Clavia design system** (#145): its tokens, light and dark, its fifteen components and the Inter and
+  JetBrains Mono typefaces, self-hosted, ready for the sections to be rebuilt on them (clavia-auth/clavia#406).
+  Nothing an operator sees changes yet.
+
 ## [0.13.1] - 2026-12-13
 
 Clavia 0.13.0's encrypted authorization requests: its encryption keys, and what an application encrypts its requests

@@ -1,0 +1,186 @@
+/*
+ * The Clavia design system's tokens (https://claude.ai/artifact/2Q7Dtbv8yBrcokry8njkgV, tokens.css),
+ * light and dark. The only file of the dashboard that holds a raw colour: everything else names a token.
+ *
+ * Dark mode follows next-themes, which marks <html> with a class, and the design system's own
+ * data-theme attribute. The fonts are next/font's self-hosted Inter and JetBrains Mono
+ * (src/app/layout.tsx), named first; the type styles carry the components' cl- prefix.
+ */
+:root,
+.light,
+[data-theme="light"] {
+  --ground: #f4f6f4;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #fafbfa;
+  --line: #e2e7e3;
+  --line-soft: #edf0ee;
+  --line-strong: #cbd3cd;
+  --ink: #0f1a15;
+  --ink-secondary: #3d4a43;
+  --ink-muted: #5e6b64;
+  --brand: #52b788;
+  --on-brand: #0d1411;
+  --brand-deep: #2d6a4f;
+  --brand-gold: #d4a843;
+  --action: #2d6a4f;
+  --on-action: #ffffff;
+  --link: #1e5a3f;
+  --ok-bg: #e7f4ec;
+  --ok-ink: #14432f;
+  --attention: #d4a843;
+  --attention-bg: #fbf3df;
+  --attention-ink: #6b4e0a;
+  --neutral-bg: #eef1ef;
+  --danger: #b42318;
+  --on-danger: #ffffff;
+  --danger-bg: #fdecea;
+  --danger-ink: #8a1c12;
+  --danger-line: #e8b4ae;
+  --env: #0f1a15;
+  --on-env: #ffffff;
+  --change-bar: #0f1a15;
+  --on-change-bar: #ffffff;
+  --on-change-bar-muted: #c9d4ce;
+  --focus: #9a7a1f;
+  --chart-ok: #2d6a4f;
+  --shadow-control: 0 1px 2px rgba(15, 26, 21, 0.12);
+  --shadow-emphasis: 0 6px 20px rgba(45, 106, 79, 0.12);
+  --shadow-bar: 0 12px 32px rgba(15, 26, 21, 0.22);
+  --shadow-overlay: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+.dark,
+[data-theme="dark"] {
+  --ground: #0d1411;
+  --surface: #141d19;
+  --surface-raised: #18221e;
+  --surface-sunken: #111915;
+  --line: #26322c;
+  --line-soft: #1f2a25;
+  --line-strong: #34423b;
+  --ink: #e8efeb;
+  --ink-secondary: #b7c4bd;
+  --ink-muted: #8a9a92;
+  --brand: #52b788;
+  --on-brand: #0d1411;
+  --brand-deep: #2d6a4f;
+  --brand-gold: #d4a843;
+  --action: #52b788;
+  --on-action: #0d1411;
+  --link: #8fd9b3;
+  --ok-bg: #18352a;
+  --ok-ink: #8fd9b3;
+  --attention: #e2b957;
+  --attention-bg: #3a3018;
+  --attention-ink: #e9c46a;
+  --neutral-bg: #222d28;
+  --danger: #b42318;
+  --on-danger: #ffffff;
+  --danger-bg: #3d1a17;
+  --danger-ink: #f4a39a;
+  --danger-line: #6b2a24;
+  --env: #e8efeb;
+  --on-env: #0d1411;
+  --change-bar: #1f2d26;
+  --on-change-bar: #e8efeb;
+  --on-change-bar-muted: #c9d4ce;
+  --focus: #e2b957;
+  --chart-ok: #2f8f63;
+  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-emphasis: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-bar: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-overlay: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --font-sans: var(--font-inter, Inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono, "JetBrains Mono"), ui-monospace, "SF Mono", Menlo, monospace;
+}
+.cl-page-title {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.cl-dialog-title {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.cl-metric {
+  font-family: var(--font-sans);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.cl-section-title {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.cl-item-title {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.cl-body {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 22px;
+  font-weight: 400;
+}
+.cl-body-small {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 400;
+}
+.cl-caption {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.cl-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.cl-overline {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.cl-identifier {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.cl-protocol {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 400;
+}
