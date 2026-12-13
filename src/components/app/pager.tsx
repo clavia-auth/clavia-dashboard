@@ -2,6 +2,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { pageCount, pageHref, pageSummary } from "@/components/clavia/rules";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -21,29 +22,12 @@ export function Pager({
   perPage: number;
   total: number;
 }) {
-  const pages = Math.max(1, Math.ceil(total / perPage));
-  const first = total === 0 ? 0 : (page - 1) * perPage + 1;
-  const last = Math.min(total, page * perPage);
-  const href = (target: number) => {
-    const search = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== "" && key !== "page") {
-        search.set(key, value);
-      }
-    }
-    if (target > 1) {
-      search.set("page", String(target));
-    }
-    const qs = search.toString();
-
-    return (qs === "" ? path : `${path}?${qs}`) as Route;
-  };
+  const pages = pageCount(perPage, total);
+  const href = (target: number) => pageHref(path, query, target) as Route;
 
   return (
     <div className="flex items-center justify-between gap-4 border-t px-4 py-3 text-sm text-muted-foreground">
-      <span aria-live="polite">
-        {total === 0 ? "No results" : `${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()}`}
-      </span>
+      <span aria-live="polite">{pageSummary(page, perPage, total)}</span>
       <div className="flex items-center gap-1">
         <PageLink href={page > 1 ? href(page - 1) : null} label="Previous page">
           <ChevronLeftIcon aria-hidden />

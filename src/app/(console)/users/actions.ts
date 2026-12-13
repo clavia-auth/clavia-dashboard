@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { parseMetadata } from "@/core/claims/claims";
-import { isManagementError, ManagementError } from "@/core/management/errors";
+import { isManagementError, ManagementError, type ManagementErrorKind } from "@/core/management/errors";
+import { invitationNotSent } from "@/core/users";
 import { type ActionState, parse, perform } from "@/server/actions";
 
 /**
@@ -21,32 +22,76 @@ const optional = z
   .max(255)
   .transform((value) => (value === "" ? null : value));
 
-const createSchema = z.object({
+const password = z.string().min(8, "At least 8 characters.").max(72, "At most 72 characters.");
+
+const newAccount = {
   email: z.email("Enter an email address.").trim().max(254),
-  password: z.string().min(8, "At least 8 characters.").max(72, "At most 72 characters."),
   name: optional,
   connection: z.string().trim().min(1).max(64).optional(),
   email_verified: z.boolean(),
-});
+};
 
-export async function createUser(_: ActionState, form: FormData): Promise<ActionState> {
+/** A new account is invited to choose its password, or given one now: never both, never neither. */
+const createSchema = z.discriminatedUnion("password_choice", [
+  z.object({ ...newAccount, password_choice: z.literal("invite") }),
+  z.object({ ...newAccount, password_choice: z.literal("set"), password }),
+]);
+
+/**
+ * What creating a user tells its dialog: the action's usual outcome, or `uninvited` when the account was made but
+ * its invitation was not sent, so the dialog says the account exists and leads to it.
+ */
+export type CreateUserState =
+  ActionState | Readonly<{ status: "uninvited"; userId: string; message: string; at: number }>;
+
+/**
+ * Create an account in a pool, then, for an invitation, mail it the link to choose its password
+ * (`POST /api/v1/users/{id}/password-reset`, which needs `create:user_tickets`, checked before anything is made).
+ * Once both are done, the operator lands on the account. The two calls are not one transaction: when the mail is
+ * refused after the account was made, the account is kept and the dialog says so.
+ */
+export async function createUser(_: CreateUserState, form: FormData): Promise<CreateUserState> {
   const parsed = parse(createSchema, {
     email: form.get("email"),
-    password: form.get("password"),
     name: form.get("name") ?? "",
     connection: form.get("connection") || undefined,
     email_verified: form.get("email_verified") === "on",
+    password_choice: form.get("password_choice"),
+    password: form.get("password") ?? undefined,
   });
   if (!parsed.ok) {
     return parsed.state;
   }
-  const { name, ...user } = parsed.data;
+  const { name, password_choice: choice, ...account } = parsed.data;
   let created: string | undefined;
-  const state = await perform(async ({ api }) => {
-    created = (await api.users.create({ ...user, is_active: true, ...(name === null ? {} : { name }) })).id;
+  let notSent: ManagementErrorKind | undefined;
+  const state = await perform(async ({ api, operator }) => {
+    if (choice === "invite" && !operator.can("create:user_tickets")) {
+      throw new ManagementError(
+        "forbidden",
+        "Sending an invitation needs create:user_tickets.",
+        [],
+        "create:user_tickets",
+      );
+    }
+    created = (await api.users.create({ ...account, is_active: true, ...(name === null ? {} : { name }) })).id;
+    if (choice === "invite") {
+      try {
+        await api.users.sendPasswordLink(created);
+      } catch (error) {
+        // The account exists whatever the mail did: say so rather than let a refusal read as "nothing was done".
+        if (!isManagementError(error)) throw error;
+        notSent = error.kind;
+      }
+    }
 
-    return `Created ${user.email}.`;
+    return `Created ${account.email}.`;
   });
+  if (created !== undefined && notSent !== undefined) {
+    refresh();
+
+    return { status: "uninvited", userId: created, message: invitationNotSent(notSent), at: Date.now() };
+  }
   if (created !== undefined) {
     redirect(`/users/${created}` as Route);
   }

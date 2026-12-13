@@ -1,10 +1,8 @@
 "use client";
 
 import { SearchIcon, XIcon } from "lucide-react";
-import type { Route } from "next";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
 
+import { useSearchQuery } from "@/components/clavia/search";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -13,30 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
  * URL kept shareable — and shows a spinner while the results stream in.
  */
 export function SearchField({ placeholder, label }: { placeholder: string; label: string }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [value, setValue] = useState(params.get("q") ?? "");
-  const [pending, startTransition] = useTransition();
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const search = (next: string, delay: number) => {
-    setValue(next);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const query = new URLSearchParams(params);
-      query.delete("page");
-      if (next.trim() === "") {
-        query.delete("q");
-      } else {
-        query.set("q", next.trim());
-      }
-      const qs = query.toString();
-      startTransition(() => router.replace((qs === "" ? pathname : `${pathname}?${qs}`) as Route, { scroll: false }));
-    }, delay);
-  };
+  const { value, pending, search } = useSearchQuery();
 
   return (
     <InputGroup className="max-w-sm">

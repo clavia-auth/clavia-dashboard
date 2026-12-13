@@ -130,6 +130,11 @@ export class Management {
     return Array.isArray(passkeys) ? passkeys.length : passkeys.items.length;
   }
 
+  /** What Clavia holds of an account that its creation decides. */
+  async user(userId: string): Promise<{ email: string; has_password: boolean; email_verified: boolean }> {
+    return this.call("GET", `/users/${userId}`);
+  }
+
   /** `count` people, under names no other test uses, each with an address and nothing else: their ids. */
   async createUsers(count: number): Promise<string[]> {
     const run = Math.random().toString(36).slice(2, 10);

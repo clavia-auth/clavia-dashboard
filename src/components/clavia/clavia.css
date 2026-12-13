@@ -604,6 +604,8 @@
 
 /* Table: rows are links when they open something. */
 .cl-table-wrap {
+  /* Positioned, so text for screen readers inside the table scrolls with it instead of widening the page. */
+  position: relative;
   overflow-x: auto;
 }
 .cl-table {
@@ -663,6 +665,14 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/* The chevron at the end of a row: the same link as the row's name, for the pointer only. */
+.cl-table .cl-row-open {
+  display: inline-flex;
+  color: var(--ink-muted);
+}
+.cl-table td:has(> .cl-row-open) {
+  width: 1px;
+}
 
 /* Toolbar, search, pager */
 .cl-toolbar {
@@ -699,6 +709,10 @@
   border-top: 1px solid var(--line-soft);
   font-size: 13px;
   color: var(--ink-muted);
+}
+.cl-pager-links {
+  display: flex;
+  gap: var(--space-2);
 }
 
 /* Fields */
@@ -826,6 +840,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  /* Often a fieldset, the group's name in its legend: none of the browser's frame. */
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cl-option:has(input:disabled) {
+  cursor: not-allowed;
+}
+.cl-option:has(input:disabled) .cl-field-label {
+  color: var(--ink-muted);
 }
 .cl-option {
   display: flex;

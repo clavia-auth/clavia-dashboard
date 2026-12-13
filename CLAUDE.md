@@ -253,6 +253,10 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
 - **Fluid, never blocking**: `loading.tsx` per section, Suspense around independent reads,
   `useOptimistic` for toggles, transitions around search and filters, toasts (sonner) for
   outcomes. A destructive action goes through `ConfirmAction`.
+- **A list on the Clavia design system** (Users first): a `cl-head`, then one flush `Card` with a `cl-toolbar` holding
+  its `SearchField` (debounced, drives `?q=`, follows the address when a link clears it), a `cl-table` in a
+  `cl-table-wrap` whose name cell is the link (the chevron repeats it, hidden from assistive technology), and its
+  `Pager`. A filter appears only where the Management API filters: never one page filtered in the browser.
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), the design system's
   `MoreMenu` for a thing's actions (destructive ones last); and, until their sections move, `PageHeader`, `SectionTabs`,
