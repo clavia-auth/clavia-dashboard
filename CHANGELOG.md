@@ -32,6 +32,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   "Identities". On **Profile**, the address carries its **Confirmed** switch, with an ⓘ saying what it means; the
   picture's address shows the picture, square; and the **application metadata** is edited as key and value fields,
   or as JSON, a nested value kept whole.
+- **Users** (#148), on the Clavia design system: each person's sign-in method, status (**Active**, **Deactivated**,
+  **Address unconfirmed**), second factor and when they joined; the search names what it reads (addresses), and a
+  search that finds nobody says what was searched, with the way back. **Create user** invites by default: the account
+  is made without a password and mailed the link to choose one (which needs `create:user_tickets`), or the operator
+  sets a password now. When the mail cannot be sent, the dialog says the account was made and that no link is on its
+  way.
 
 ## [0.13.1] - 2026-12-13
 
