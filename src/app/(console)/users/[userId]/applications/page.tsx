@@ -1,99 +1,121 @@
-import { AppWindowIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
-import { ConfirmAction } from "@/components/app/confirm-action";
-import { EmptyState } from "@/components/app/empty-state";
-import { RelativeTime } from "@/components/app/relative-time";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ConsequenceButton } from "@/components/app/consequence-button";
+import { Badge, Card, EmptyState, Notice } from "@/components/clavia";
 import { find } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { withdrawConsent } from "../../actions";
+import { userById } from "../data";
+import { callName, day } from "../words";
 
 export const metadata: Metadata = { title: "Applications" };
 
+/**
+ * What the person allowed each application, one row per application and API. Withdrawing is per application: the
+ * Management API withdraws everything it was allowed, on every API, and the dialog says so when that is more than
+ * the row.
+ */
 export default async function UserApplicationsPage({ params }: { params: Promise<{ userId: string }> }) {
   const { operator, api } = await signedIn();
   const { userId } = await params;
-  const consents = await find(api.users.consents(userId));
+  const [user, consents] = await Promise.all([userById(userId), find(api.users.consents(userId))]);
+  const name = callName(user);
+  const canWithdraw = operator.can("update:users");
+  const rows = Map.groupBy(consents, (consent) => consent.client_id);
 
   return (
-    <Card className="gap-0 pb-0">
-      <CardHeader className="pb-4">
-        <CardTitle>Authorized applications</CardTitle>
-        <CardDescription>
-          What they allowed each application, on the consent screen or by approving a device.
-        </CardDescription>
-      </CardHeader>
+    <Card
+      title="Authorized applications"
+      description={`What ${name} allowed each application, on the consent screen or by approving a device. Withdrawing makes the application ask again; tokens it already holds work until they expire.`}
+      flush
+    >
       {consents.length === 0 ? (
-        <div className="pb-6">
-          <EmptyState
-            icon={AppWindowIcon}
-            title="Nothing authorized"
-            description="They have not consented to any application."
-          />
-        </div>
+        <EmptyState title="Nothing authorized">
+          {`${name} has not allowed any application anything yet. Applications that skip the consent screen are not listed.`}
+        </EmptyState>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="pl-6">Application</TableHead>
-              <TableHead>API</TableHead>
-              <TableHead>Scopes</TableHead>
-              <TableHead>Last changed</TableHead>
-              <TableHead className="w-28" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {consents.map((consent) => (
-              <TableRow key={`${consent.client_id}:${consent.audience ?? ""}`}>
-                <TableCell className="pl-6">
-                  <Link href={`/applications/${consent.client_id}` as Route} className="font-medium hover:underline">
-                    {consent.client_name}
-                  </Link>
-                  {!consent.is_first_party ? (
-                    <Badge variant="outline" className="ml-2">
-                      Third-party
-                    </Badge>
+        <>
+          {!canWithdraw ? (
+            <div className="cl-card-notice">
+              <Notice title="Read only">
+                Your roles do not grant <code className="cl-word">update:users</code>, which withdrawing a consent
+                needs.
+              </Notice>
+            </div>
+          ) : null}
+          <div className="cl-table-wrap">
+            <table className="cl-table">
+              <thead>
+                <tr>
+                  <th scope="col">Application</th>
+                  <th scope="col">API</th>
+                  <th scope="col">Scopes</th>
+                  <th scope="col">Allowed</th>
+                  {canWithdraw ? (
+                    <th scope="col">
+                      <span className="cl-sr-only">Actions</span>
+                    </th>
                   ) : null}
-                </TableCell>
-                <TableCell className="text-muted-foreground">{consent.audience ?? "—"}</TableCell>
-                <TableCell>
-                  <span className="flex flex-wrap gap-1">
-                    {consent.scopes.map((scope) => (
-                      <code key={scope} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-                        {scope}
-                      </code>
-                    ))}
-                  </span>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  <RelativeTime value={consent.updated_at} />
-                </TableCell>
-                <TableCell className="pr-6 text-right">
-                  {operator.can("update:users") ? (
-                    <ConfirmAction
-                      trigger={
-                        <Button variant="ghost" size="sm">
-                          Withdraw
-                        </Button>
-                      }
-                      title={`Withdraw consent for ${consent.client_name}?`}
-                      description="Tokens already issued keep working until they expire; next time, the application asks again."
-                      confirm="Withdraw"
-                      destructive
-                      action={withdrawConsent.bind(null, userId, consent.client_id)}
-                    />
-                  ) : null}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                </tr>
+              </thead>
+              <tbody>
+                {consents.map((consent) => {
+                  const apis = rows.get(consent.client_id)?.length ?? 1;
+
+                  return (
+                    <tr key={`${consent.client_id}:${consent.audience ?? ""}`}>
+                      <td>
+                        <span className="cl-badges">
+                          <Link href={`/applications/${encodeURIComponent(consent.client_id)}` as Route}>
+                            {consent.client_name}
+                          </Link>
+                          {!consent.is_first_party ? <Badge>Third-party</Badge> : null}
+                        </span>
+                      </td>
+                      <td>
+                        {consent.audience === null ? (
+                          <span className="cl-muted">None: sign-in only</span>
+                        ) : (
+                          <span className="cl-mono">{consent.audience}</span>
+                        )}
+                      </td>
+                      <td>
+                        <span className="cl-badges">
+                          {consent.scopes.map((scope) => (
+                            <Badge key={scope} mono>
+                              {scope}
+                            </Badge>
+                          ))}
+                        </span>
+                      </td>
+                      <td>
+                        {day(consent.granted_at)}
+                        {consent.updated_at !== consent.granted_at ? (
+                          <span className="cl-sub">Widened {day(consent.updated_at)}</span>
+                        ) : null}
+                      </td>
+                      {canWithdraw ? (
+                        <td className="cl-row-actions">
+                          <ConsequenceButton
+                            label="Withdraw…"
+                            accessibleName={`Withdraw what ${consent.client_name} was allowed`}
+                            title={`Withdraw what ${name} allowed ${consent.client_name}?`}
+                            confirmLabel="Withdraw"
+                            action={withdrawConsent.bind(null, userId, consent.client_id)}
+                          >
+                            {`${consent.client_name} asks ${name} again at its next sign-in. Tokens it already holds work until they expire.${apis > 1 ? ` This withdraws what it was allowed on all ${apis} APIs listed for it, not this row alone.` : ""}`}
+                          </ConsequenceButton>
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </Card>
   );

@@ -1,38 +1,27 @@
 "use client";
 
-import { PencilIcon } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Spinner } from "@/components/ui/spinner";
+import { Button, Modal } from "@/components/clavia";
 import type { Role } from "@/core/management/schemas";
 import { type ActionState, IDLE } from "@/server/action-state";
 
 import { replaceRoles } from "../../actions";
 
-/** Choose exactly the roles the account holds — given and taken in one change. */
+/** Choose exactly the roles the account holds: given and taken in one change, on the person's next token. */
 export function RolesEditor({
   userId,
+  name,
   roles,
   held,
 }: {
   userId: string;
+  name: string;
   roles: readonly Role[];
   held: readonly string[];
 }) {
+  const titleId = useId();
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(held));
   const [state, setState] = useState<ActionState>(IDLE);
@@ -52,63 +41,66 @@ export function RolesEditor({
     });
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) {
+    <>
+      <Button
+        size="sm"
+        aria-haspopup="dialog"
+        onClick={() => {
           setChosen(new Set(held));
-        }
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <PencilIcon aria-hidden /> Edit roles
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Roles</DialogTitle>
-          <DialogDescription>
-            What they hold decides what their tokens may carry, on every API enforcing roles.
-          </DialogDescription>
-        </DialogHeader>
-        <ScrollArea className="max-h-80 rounded-md border">
-          <ul className="divide-y">
-            {roles.map((role) => (
-              <li key={role.id}>
-                <label className="flex cursor-pointer items-start gap-3 p-3 hover:bg-muted/50">
-                  <Checkbox
-                    checked={chosen.has(role.id)}
-                    onCheckedChange={(checked) => toggle(role.id, checked === true)}
-                    className="mt-0.5"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium">{role.name}</span>
-                    {role.description !== "" ? (
-                      <span className="block text-xs text-muted-foreground">{role.description}</span>
-                    ) : null}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </ScrollArea>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={pending}>
-              Cancel
-            </Button>
-          </DialogClose>
-          <Button
-            disabled={pending}
-            onClick={() => startTransition(async () => setState(await replaceRoles(userId, [...chosen])))}
-          >
-            {pending ? <Spinner /> : null}
-            Save roles
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          setOpen(true);
+        }}
+      >
+        Change roles…
+      </Button>
+      <Modal open={open} onDismiss={pending ? undefined : () => setOpen(false)} labelledBy={titleId}>
+        <div className="cl-dialog">
+          <div className="cl-dialog-head">
+            <h2 id={titleId} className="cl-dialog-title">
+              {`Change ${name}'s roles`}
+            </h2>
+            <p className="cl-dialog-intro">
+              What they hold decides what their tokens may carry, on every API that enforces roles. A change applies
+              from their next token.
+            </p>
+          </div>
+          <div className="cl-dialog-body">
+            <fieldset className="cl-fieldset" disabled={pending}>
+              <legend className="cl-sr-only">Roles</legend>
+              <div className="cl-options">
+                {roles.map((role) => (
+                  <label key={role.id} className="cl-option">
+                    <input
+                      type="checkbox"
+                      checked={chosen.has(role.id)}
+                      onChange={(event) => toggle(role.id, event.target.checked)}
+                    />
+                    <span>
+                      <span className="cl-strong">{role.name}</span>
+                      {role.description !== "" ? <span className="cl-sub">{role.description}</span> : null}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+          <div className="cl-dialog-foot">
+            <span>Recorded in the audit log under your name.</span>
+            <div className="cl-dialog-actions">
+              <Button data-autofocus disabled={pending} onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                disabled={pending}
+                aria-busy={pending}
+                onClick={() => startTransition(async () => setState(await replaceRoles(userId, [...chosen])))}
+              >
+                Save roles
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Modal>
+    </>
   );
 }

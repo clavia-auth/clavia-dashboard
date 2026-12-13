@@ -258,7 +258,8 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   `cl-table-wrap` whose name cell is the link (the chevron repeats it, hidden from assistive technology), and its
   `Pager`. A filter appears only where the Management API filters: never one page filtered in the browser.
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
-  `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), the design system's
+  `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
+  (the button that opens one, for an action on a table's row or a whole card), the design system's
   `MoreMenu` for a thing's actions (destructive ones last); and, until their sections move, `PageHeader`, `SectionTabs`,
   `EmptyState`, `Restricted` (the Clavia empty state), `Pager`,
   `SearchField` (debounced, drives `?q=`), `TextField`/`SwitchField`/`LinesField`/
