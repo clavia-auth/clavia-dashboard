@@ -2,8 +2,8 @@ import type { Route } from "next";
 
 import type { ManagementScope } from "@/core/management/schemas";
 
-/** The groups the navigation sorts sections into, in the order the sidebar shows them; null heads no group. */
-export const GROUPS = [null, "Identity", "Applications", "Activity", "Configuration", "Tools"] as const;
+/** The groups the navigation sorts sections into, in the order it shows them; null heads no group. */
+export const GROUPS = [null, "People", "Apps & APIs", "Security", "Developers"] as const;
 
 export type Group = (typeof GROUPS)[number];
 
@@ -32,6 +32,7 @@ export type Section = Readonly<{
   group: Group;
 }>;
 
+/** In the order the navigation shows them, group by group. A section's title is its page's heading. */
 export const SECTIONS: readonly Section[] = [
   {
     title: "Overview",
@@ -47,23 +48,7 @@ export const SECTIONS: readonly Section[] = [
     icon: "users",
     needs: "read:users",
     description: "People who sign in",
-    group: "Identity",
-  },
-  {
-    title: "Applications",
-    href: "/applications",
-    icon: "applications",
-    needs: "read:clients",
-    description: "Clients that ask for tokens",
-    group: "Applications",
-  },
-  {
-    title: "APIs",
-    href: "/apis",
-    icon: "apis",
-    needs: "read:resource_servers",
-    description: "What tokens are for",
-    group: "Applications",
+    group: "People",
   },
   {
     title: "Roles",
@@ -71,39 +56,55 @@ export const SECTIONS: readonly Section[] = [
     icon: "roles",
     needs: "read:roles",
     description: "Who may do what",
-    group: "Identity",
+    group: "People",
   },
   {
-    title: "Connections",
+    title: "Sign-in methods",
     href: "/connections",
     icon: "connections",
     needs: "read:connections",
-    description: "Ways to sign in",
-    group: "Identity",
+    description: "Passwords, social and enterprise sign-in (connections)",
+    group: "People",
   },
   {
-    title: "Initial access tokens",
+    title: "Applications",
+    href: "/applications",
+    icon: "applications",
+    needs: "read:clients",
+    description: "What asks Clavia for tokens (clients)",
+    group: "Apps & APIs",
+  },
+  {
+    title: "APIs",
+    href: "/apis",
+    icon: "apis",
+    needs: "read:resource_servers",
+    description: "What tokens are for (resource servers)",
+    group: "Apps & APIs",
+  },
+  {
+    title: "Self-registration",
     href: "/initial-access-tokens",
     icon: "tokens",
     needs: "read:initial_access_tokens",
-    description: "Let software register itself",
-    group: "Applications",
+    description: "Let software register itself (initial access tokens)",
+    group: "Apps & APIs",
   },
   {
-    title: "Signing keys",
+    title: "Keys",
     href: "/signing-keys",
     icon: "keys",
     needs: "read:signing_keys",
-    description: "What tokens are signed with",
-    group: "Configuration",
+    description: "Signing, encryption and SAML keys",
+    group: "Security",
   },
   {
     title: "Audit log",
     href: "/audit",
     icon: "audit",
     needs: "read:audit_events",
-    description: "What happened",
-    group: "Activity",
+    description: "Everything that happened, and who did it",
+    group: "Security",
   },
   {
     title: "Webhooks",
@@ -111,7 +112,7 @@ export const SECTIONS: readonly Section[] = [
     icon: "webhooks",
     needs: "read:webhooks",
     description: "Send audit events elsewhere",
-    group: "Activity",
+    group: "Security",
   },
   {
     title: "Endpoints",
@@ -119,33 +120,47 @@ export const SECTIONS: readonly Section[] = [
     icon: "endpoints",
     needs: null,
     description: "Addresses and standards to integrate with",
-    group: "Configuration",
+    group: "Developers",
   },
   {
-    title: "Session",
+    title: "Token inspector",
+    href: "/tools/jwt",
+    icon: "jwt",
+    needs: null,
+    description: "Read or build a JSON Web Token",
+    group: "Developers",
+  },
+  {
+    title: "Try a sign-in",
+    href: "/tools/authorization-request",
+    icon: "authorize",
+    needs: "read:clients",
+    description: "Sign in as an application would (authorization request)",
+    group: "Developers",
+  },
+  {
+    title: "Your session",
     href: "/tools/session",
     icon: "session",
     needs: null,
     description: "The token your session acts with",
-    group: "Tools",
-  },
-  {
-    title: "JWT",
-    href: "/tools/jwt",
-    icon: "jwt",
-    needs: null,
-    description: "Decode a JSON Web Token",
-    group: "Tools",
-  },
-  {
-    title: "Authorization request",
-    href: "/tools/authorization-request",
-    icon: "authorize",
-    needs: "read:clients",
-    description: "Sign in as an application would",
-    group: "Tools",
+    group: "Developers",
   },
 ];
+
+/** The sections an operator may open: those that need nothing, and those their token's scopes reach. */
+export function visibleSections(can: (scope: ManagementScope) => boolean): readonly Section[] {
+  return SECTIONS.filter((section) => section.needs === null || can(section.needs));
+}
+
+/** The section a path belongs to: the one whose address starts it, the overview only for itself. */
+export function sectionOf(pathname: string, sections: readonly Section[] = SECTIONS): Section | null {
+  return (
+    sections.find((section) =>
+      section.href === "/" ? pathname === "/" : pathname === section.href || pathname.startsWith(`${section.href}/`),
+    ) ?? null
+  );
+}
 
 export type SectionGroup = Readonly<{ label: Group; sections: readonly Section[] }>;
 
