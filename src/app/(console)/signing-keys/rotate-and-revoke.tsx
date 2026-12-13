@@ -27,6 +27,11 @@ export function RotateAndRevoke() {
           parties within an hour, once their copy of the key set expires. The next key is replaced too, since whatever
           exposed the current key may have exposed it. People stay signed in: their sessions carry on, and their next
           tokens are signed by the new key. To sign someone out as well, end their sessions from their page.
+          <span className="mt-2 block">
+            <strong className="font-medium text-foreground">You will be asked to sign in again</strong> if Clavia&apos;s
+            Management API issues JWT access tokens: your own dashboard token was signed by the current key, so it is
+            revoked with the others. If signing in fails at first, wait a minute and try once more.
+          </span>
         </>
       }
       confirm="Rotate and revoke"

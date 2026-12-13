@@ -82,6 +82,10 @@ export function KeyActions({
               Key <code className="font-mono text-xs break-all">{kid}</code> leaves the key set at once, and every JWT
               access token it signed stops working at Clavia straight away, and at relying parties within an hour, once
               their copy of the key set expires. It cannot be undone.
+              <span className="mt-2 block">
+                If you signed in before this key was retired and Clavia&apos;s Management API issues JWT access tokens,
+                your own dashboard token may be among them: you will then be asked to sign in again.
+              </span>
             </>
           }
           confirm="Revoke key"
