@@ -191,8 +191,11 @@
   color: var(--ink-secondary);
 }
 
-/* ChangeBar */
+/* ChangeBar: sticks to the bottom of the window while there are unsaved changes, wherever the change was made. */
 .cl-bar {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
