@@ -26,6 +26,8 @@ export type ClientUpdate = Schemas["ClientUpdate"];
 export type ClientJwk = Schemas["ClientJwk"];
 export type ClientJwks = NonNullable<Schemas["ClientJwks"]>;
 export type RequestObjectSigningAlg = NonNullable<Schemas["RequestObjectSigningAlg"]>;
+export type RequestObjectEncryptionAlg = NonNullable<Schemas["RequestObjectEncryptionAlg"]>;
+export type RequestObjectEncryptionEnc = NonNullable<Schemas["RequestObjectEncryptionEnc"]>;
 /**
  * How a client that registered itself came in: `protected`, through an initial access token an operator issued;
  * `open`, through nothing (`CLAVIA_CLIENT_REGISTRATION=open`), so nobody has checked it.
@@ -82,6 +84,8 @@ export type SamlKey = Schemas["SamlKey"];
 export type SamlKeyRotation = Schemas["SamlKeyRotation"];
 export type SigningKey = Schemas["SigningKey"];
 export type SigningKeyRotation = Schemas["SigningKeyRotation"];
+export type EncryptionKey = Schemas["EncryptionKey"];
+export type EncryptionKeyRotation = Schemas["EncryptionKeyRotation"];
 
 export type InitialAccessToken = Schemas["InitialAccessToken"];
 export type InitialAccessTokenCreate = Schemas["InitialAccessTokenCreate"];

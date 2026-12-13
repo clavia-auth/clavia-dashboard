@@ -12,14 +12,16 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { SamlKey, SigningKey } from "@/core/management/schemas";
+import type { EncryptionKey, SamlKey, SigningKey } from "@/core/management/schemas";
 import { isManagementError } from "@/core/management/errors";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { KeyActions } from "./key-actions";
+import { PrepareNextEncryptionKey } from "./prepare-next-encryption-key";
 import { PrepareNextKey } from "./prepare-next-key";
 import { RotateAndRevoke } from "./rotate-and-revoke";
+import { RotateEncryptionKey } from "./rotate-encryption-key";
 import { RotateKey } from "./rotate-key";
 import { RotateSamlKeys } from "./rotate-saml-keys";
 
@@ -154,6 +156,7 @@ export default async function SigningKeysPage() {
           </Table>
         )}
       </Card>
+      <EncryptionKeys canRotate={operator.can("create:signing_keys")} />
       <SamlKeys canRotate={operator.can("create:signing_keys")} />
     </>
   );
@@ -171,6 +174,121 @@ function KeyState({ status, published }: { status: SigningKey["status"]; publish
     case "revoked":
       return <Badge variant="destructive">Revoked</Badge>;
   }
+}
+
+const ENCRYPTION_STATUS = {
+  next: "Next, published",
+  active: "Active, clients encrypt to it",
+  retired: "Retired",
+} as const;
+
+/**
+ * The keys clients encrypt their authorization requests to (Clavia 0.13.0, RFC 9101 §6.1), beside the signing keys and
+ * rotated apart from them: each key's place, whether it is in the key set, and until when a retired one still decrypts.
+ * Never key material.
+ */
+async function EncryptionKeys({ canRotate }: { canRotate: boolean }) {
+  const { api } = await signedIn();
+  let keys: EncryptionKey[] | null = null;
+  let elsewhere = "";
+  try {
+    keys = await load(api.encryptionKeys.list());
+  } catch (error) {
+    unstable_rethrow(error);
+    if (!isManagementError(error, "conflict")) {
+      throw error;
+    }
+    // A KMS holds them, named by the server's settings (CLAVIA_ENCRYPTION_KEY_REF): nothing to do here.
+    elsewhere = error.message;
+  }
+  const next = keys?.find((key) => key.status === "next") ?? null;
+  const active = keys?.some((key) => key.status === "active") ?? false;
+
+  return (
+    <>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-3xl space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight">Encryption keys</h2>
+          <p className="text-sm text-muted-foreground">
+            The keys applications encrypt their authorization requests to, so that only Clavia reads them. Published in
+            the key set beside the signing keys, and rotated apart from them; a retired key still decrypts for a while.
+            The private half never leaves its backend.
+          </p>
+        </div>
+        {keys !== null && keys.length > 0 && canRotate ? (
+          <RotateEncryptionKey next={next === null ? null : { kid: next.kid, createdAt: next.created_at }} />
+        ) : null}
+      </div>
+      {canRotate && active && next === null ? (
+        <Alert>
+          <InfoIcon aria-hidden />
+          <AlertTitle>No next encryption key</AlertTitle>
+          <AlertDescription>
+            <p>
+              Rotating now switches to a fresh key at once. Prepare a next key first: it is published from now on, and
+              the next rotation makes it active.
+            </p>
+            <PrepareNextEncryptionKey />
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      <Card className="gap-0 py-0">
+        {keys === null ? (
+          <EmptyState
+            icon={LockKeyholeIcon}
+            title="Encryption keys are kept elsewhere"
+            description={elsewhere || "A KMS holds them: CLAVIA_ENCRYPTION_KEY_REF names the key there."}
+          />
+        ) : keys.length === 0 ? (
+          <EmptyState
+            icon={KeyRoundIcon}
+            title="No encryption key yet"
+            description="Applications cannot encrypt their requests until there is one. Run `bin/clavia encryption-keys:generate` on the server to make the first."
+          />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-4">Key id</TableHead>
+                <TableHead>Algorithm</TableHead>
+                <TableHead>State</TableHead>
+                <TableHead>Created</TableHead>
+                <TableHead className="pr-4">Decrypts until</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {keys.map((key) => (
+                <TableRow key={key.kid}>
+                  <TableCell className="pl-4">
+                    <span className="flex items-center gap-1">
+                      <code className="font-mono text-xs break-all">{key.kid}</code>
+                      <CopyButton value={key.kid} label={`Copy key id ${key.kid}`} />
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    {key.algorithm} <span className="text-muted-foreground">({key.bits} bits)</span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={key.status === "next" ? "outline" : "secondary"}>
+                      {key.status === "retired" && !key.decrypts
+                        ? "Retired, no longer decrypts"
+                        : ENCRYPTION_STATUS[key.status]}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    <RelativeTime value={key.created_at} />
+                  </TableCell>
+                  <TableCell className="pr-4 text-muted-foreground">
+                    {key.decrypts_until === null ? "—" : <RelativeTime value={key.decrypts_until} />}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+    </>
+  );
 }
 
 const SAML_STATUS = { current: "Current", next: "Next, not used yet", retired: "Retired" } as const;

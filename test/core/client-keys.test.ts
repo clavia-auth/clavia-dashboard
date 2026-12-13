@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { keyType, readPastedKeys, REQUEST_OBJECT_ALGORITHMS } from "@/core/client-keys";
+import {
+  DEFAULT_CONTENT_ENCRYPTION,
+  keyType,
+  readPastedKeys,
+  REQUEST_OBJECT_ALGORITHMS,
+  REQUEST_OBJECT_CONTENT_ENCRYPTIONS,
+  REQUEST_OBJECT_ENCRYPTION_ALGORITHMS,
+} from "@/core/client-keys";
 
 /** RFC 7517 Appendix A.1: a public P-256 key. */
 const EC = {
@@ -52,4 +59,15 @@ describe("a key, as the dashboard names it", () => {
 
 it("offers Clavia's algorithms only: never PS256, never none", () => {
   expect(REQUEST_OBJECT_ALGORITHMS).toEqual(["ES256", "Ed25519", "EdDSA", "RS256"]);
+});
+
+describe("what an application encrypts its requests with", () => {
+  it("offers what Clavia decrypts only: RSA-OAEP-256, and the four content encryptions", () => {
+    expect(REQUEST_OBJECT_ENCRYPTION_ALGORITHMS).toEqual(["RSA-OAEP-256"]);
+    expect(REQUEST_OBJECT_CONTENT_ENCRYPTIONS).toEqual(["A256GCM", "A128GCM", "A256CBC-HS512", "A128CBC-HS256"]);
+  });
+
+  it("names the registration's default content encryption (OpenID Connect Dynamic Client Registration §2)", () => {
+    expect(DEFAULT_CONTENT_ENCRYPTION).toBe("A128CBC-HS256");
+  });
 });

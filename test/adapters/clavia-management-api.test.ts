@@ -310,6 +310,85 @@ describe("ClaviaManagementApi", () => {
     });
   });
 
+  describe("encryption keys", () => {
+    const retired = {
+      kid: "old",
+      algorithm: "RSA-OAEP-256",
+      bits: 3072,
+      status: "retired",
+      published: false,
+      decrypts: true,
+      created_at: "2026-01-01T00:00:00Z",
+      activated_at: "2026-01-01T00:00:00Z",
+      retired_at: "2026-02-01T00:00:00Z",
+      decrypts_until: "2026-02-08T00:00:00Z",
+    };
+
+    it("lists, rotates and prepares a next key at the paths the contract names", async () => {
+      const { requests, api } = server((request) => {
+        if (request.url.endsWith("/rotate")) {
+          return json({
+            active: { ...retired, kid: "new", status: "active", retired_at: null, decrypts_until: null },
+            retired,
+            next: {
+              ...retired,
+              kid: "next",
+              status: "next",
+              activated_at: null,
+              retired_at: null,
+              decrypts_until: null,
+            },
+          });
+        }
+        return request.url.endsWith("/next") ? json({ ...retired, kid: "next", status: "next" }, 201) : json([retired]);
+      });
+
+      expect((await api.encryptionKeys.list()).map((key) => key.kid)).toEqual(["old"]);
+      const rotation = await api.encryptionKeys.rotate();
+      expect((await api.encryptionKeys.prepareNext()).status).toBe("next");
+
+      expect(rotation.active.kid).toBe("new");
+      expect(rotation.retired?.kid).toBe("old");
+      expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+        "GET https://management.clavia.test/api/v1/encryption-keys",
+        "POST https://management.clavia.test/api/v1/encryption-keys/rotate",
+        "POST https://management.clavia.test/api/v1/encryption-keys/next",
+      ]);
+      expect(await requests[1]?.text()).toBe("");
+    });
+
+    it("says so when a KMS holds them", async () => {
+      const { api } = server(() =>
+        json({ type: "about:blank", title: "Conflict", status: 409, detail: "Kept at the provider." }, 409),
+      );
+
+      await expect(api.encryptionKeys.list()).rejects.toMatchObject({ kind: "conflict" });
+    });
+  });
+
+  describe("what an application encrypts its requests with", () => {
+    it("sends both members as the contract names them, and nothing else of the client", async () => {
+      const { requests, api } = server(() =>
+        json({
+          client_id: "web",
+          request_object_encryption_alg: "RSA-OAEP-256",
+          request_object_encryption_enc: "A256GCM",
+        }),
+      );
+
+      await api.clients.update("web", {
+        request_object_encryption_alg: "RSA-OAEP-256",
+        request_object_encryption_enc: "A256GCM",
+      });
+
+      expect(requests[0]?.method).toBe("PATCH");
+      expect(await requests[0]?.json()).toEqual({
+        request_object_encryption_alg: "RSA-OAEP-256",
+        request_object_encryption_enc: "A256GCM",
+      });
+    });
+  });
+
   describe("pushed authorization requests on an application", () => {
     it("sends the requirement as the contract names it, and nothing else of the client", async () => {
       const { requests, api } = server(() => json({ client_id: "web", require_pushed_authorization_requests: true }));

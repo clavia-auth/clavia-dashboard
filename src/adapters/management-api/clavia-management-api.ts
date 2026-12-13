@@ -16,6 +16,7 @@ import type {
   ResourceServersApi,
   RolesApi,
   SamlKeysApi,
+  EncryptionKeysApi,
   SigningKeysApi,
   TokenPageQuery,
   UsersApi,
@@ -45,6 +46,7 @@ export class ClaviaManagementApi implements ManagementApi {
   readonly connections: ConnectionsApi;
   readonly signingKeys: SigningKeysApi;
   readonly samlKeys: SamlKeysApi;
+  readonly encryptionKeys: EncryptionKeysApi;
   readonly initialAccessTokens: InitialAccessTokensApi;
   readonly provisioningTokens: ProvisioningTokensApi;
   readonly webhooks: WebhooksApi;
@@ -168,6 +170,12 @@ export class ClaviaManagementApi implements ManagementApi {
     this.samlKeys = {
       list: () => call(api.samlKeys.list()),
       rotate: () => call(api.samlKeys.rotate()),
+    };
+
+    this.encryptionKeys = {
+      list: () => call(api.encryptionKeys.list()),
+      rotate: () => call(api.encryptionKeys.rotate()),
+      prepareNext: () => call(api.encryptionKeys.prepareNext()),
     };
 
     this.initialAccessTokens = {
