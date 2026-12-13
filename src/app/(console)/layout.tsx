@@ -24,7 +24,6 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       <ConsoleNav
         sections={visibleSections((scope) => operator.can(scope))}
         attention={attentionOf(operator, api)}
-        issuer={settings.issuer.host}
         operator={{
           name: operator.displayName,
           email: operator.identity.email,

@@ -15,7 +15,7 @@ export function TopBar({
   deadline,
   idleMinutes,
 }: {
-  environment: string | null;
+  environment: string;
   host: string;
   /** When the session ends at the latest, in milliseconds since the epoch; null when it is not known. */
   deadline: number | null;
@@ -23,13 +23,7 @@ export function TopBar({
 }) {
   return (
     <header className="cl-topbar">
-      {environment !== null ? (
-        <EnvironmentBadge name={environment} host={host} />
-      ) : (
-        <span className="cl-env">
-          <span className="cl-env-host">{host}</span>
-        </span>
-      )}
+      <EnvironmentBadge name={environment} host={host} />
       <div className="cl-topbar-end">
         {deadline !== null ? <SessionClock deadline={deadline} idleMinutes={idleMinutes} /> : null}
         <a href="https://clavia-auth.github.io/clavia/" target="_blank" rel="noreferrer">

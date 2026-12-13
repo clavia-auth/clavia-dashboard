@@ -29,18 +29,9 @@ describe("the top bar", () => {
     expect(html).toContain("auth.acme.example");
   });
 
-  it("says the host alone for a deployment without a name", () => {
-    const html = renderToStaticMarkup(
-      <TopBar environment={null} host="auth.acme.example" deadline={null} idleMinutes={60} />,
-    );
-
-    expect(html).toContain("auth.acme.example");
-    expect(html).not.toContain("cl-env-name");
-  });
-
   it("leaves the session's time to the browser's clock", () => {
     const html = renderToStaticMarkup(
-      <TopBar environment={null} host="auth.acme.example" deadline={Date.now() + 3_600_000} idleMinutes={60} />,
+      <TopBar environment="Production" host="auth.acme.example" deadline={Date.now() + 3_600_000} idleMinutes={60} />,
     );
 
     expect(html).not.toContain("Your session ends");

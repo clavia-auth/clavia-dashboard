@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { environmentName } from "@/core/environment";
+
 /**
  * The dashboard's settings, read once from the environment and checked whole: a missing
  * or malformed value stops the server at its first request with every problem listed,
@@ -47,7 +49,7 @@ const schema = z.object({
     .default(3600),
   /**
    * What the operators call this deployment ("Production", "Staging"), in the top bar beside the issuer's host, so
-   * nobody acts on one believing it is another. Unset, the host alone says which.
+   * nobody acts on one believing it is another. Unset: Development on a host reserved for testing, else Production.
    */
   DASHBOARD_ENVIRONMENT: z.string().trim().min(1).max(40).optional(),
 });
@@ -64,8 +66,8 @@ export type DashboardConfig = Readonly<{
   redisUrl: string;
   sessionLifetime: number;
   sessionIdleTimeout: number;
-  /** The deployment's name for operators, or null. */
-  environment: string | null;
+  /** The deployment's name for operators: the setting, or worked out from the issuer (`environmentName`). */
+  environment: string;
 }>;
 
 let loaded: DashboardConfig | undefined;
@@ -92,7 +94,7 @@ export function config(): DashboardConfig {
     redisUrl: env.DASHBOARD_REDIS_URL,
     sessionLifetime: env.DASHBOARD_SESSION_LIFETIME,
     sessionIdleTimeout: env.DASHBOARD_SESSION_IDLE_TIMEOUT,
-    environment: env.DASHBOARD_ENVIRONMENT ?? null,
+    environment: environmentName(env.DASHBOARD_ENVIRONMENT, new URL(env.CLAVIA_ISSUER).host),
   });
 
   return loaded;
