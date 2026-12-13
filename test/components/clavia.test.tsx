@@ -15,6 +15,7 @@ import {
   Field,
   Identifier,
   Notice,
+  Pager,
   PostureCheck,
   SecretOnce,
   StatusChip,
@@ -24,6 +25,9 @@ import {
   isState,
   maskSecret,
   MoreMenu,
+  pageCount,
+  pageHref,
+  pageSummary,
 } from "@/components/clavia";
 
 const DIR = fileURLToPath(new URL("../../src/components/clavia/", import.meta.url));
@@ -275,5 +279,35 @@ describe("a More menu", () => {
 
   it("is nothing when there is nothing to do", () => {
     expect(render(<MoreMenu items={[]} />)).toBe("");
+  });
+});
+
+describe("a pager", () => {
+  it("keeps the list's query and changes only the page", () => {
+    expect(pageHref("/users", { q: "ada", page: "3" }, 2)).toBe("/users?q=ada&page=2");
+    expect(pageHref("/users", { q: "ada" }, 1)).toBe("/users?q=ada");
+    expect(pageHref("/users", { q: "", other: undefined }, 1)).toBe("/users");
+  });
+
+  it("says where the page sits", () => {
+    expect(pageSummary(1, 25, 213)).toBe("1–25 of 213");
+    expect(pageSummary(9, 25, 213)).toBe("201–213 of 213");
+    expect(pageSummary(1, 25, 18402)).toBe("1–25 of 18,402");
+    expect(pageSummary(1, 25, 0)).toBe("No results");
+  });
+
+  it("counts at least one page", () => {
+    expect(pageCount(25, 0)).toBe(1);
+    expect(pageCount(25, 25)).toBe(1);
+    expect(pageCount(25, 26)).toBe(2);
+  });
+
+  it("links the pages that exist, and disables the others", () => {
+    const html = render(<Pager path="/users" query={{ q: "ada" }} page={1} perPage={25} total={60} />);
+    expect(html).toContain('aria-label="Pages"');
+    expect(html).toMatch(
+      /<button type="button" class="cl-btn cl-btn-secondary cl-btn-sm" disabled="">Previous<\/button>/,
+    );
+    expect(html).toMatch(/<a class="cl-btn cl-btn-secondary cl-btn-sm" href="\/users\?q=ada&amp;page=2">Next<\/a>/);
   });
 });

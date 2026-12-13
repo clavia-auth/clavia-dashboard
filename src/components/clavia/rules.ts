@@ -34,3 +34,36 @@ export function maskSecret(value: string): string {
   if (value.length <= 10) return "•".repeat(8);
   return value.slice(0, 6) + "•".repeat(Math.max(8, value.length - 10)) + value.slice(-4);
 }
+
+/**
+ * Where a pager's link goes: the list's path with its query kept, only `page` changed, so a search survives paging.
+ * Page 1 is the bare path, and an empty value is left out.
+ */
+export function pageHref(path: string, query: Readonly<Record<string, string | undefined>>, target: number): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== "" && key !== "page") {
+      search.set(key, value);
+    }
+  }
+  if (target > 1) {
+    search.set("page", String(target));
+  }
+  const qs = search.toString();
+
+  return qs === "" ? path : `${path}?${qs}`;
+}
+
+/** What a pager says of the page it is on: "26–50 of 213", or "No results". */
+export function pageSummary(page: number, perPage: number, total: number): string {
+  if (total === 0) return "No results";
+  const first = (page - 1) * perPage + 1;
+  const last = Math.min(total, page * perPage);
+
+  return `${first.toLocaleString("en")}–${last.toLocaleString("en")} of ${total.toLocaleString("en")}`;
+}
+
+/** How many pages a list of `total` makes, at least one. */
+export function pageCount(perPage: number, total: number): number {
+  return Math.max(1, Math.ceil(total / perPage));
+}
