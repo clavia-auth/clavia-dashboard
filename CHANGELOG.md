@@ -7,6 +7,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-13
+
+Released beside Clavia 0.12.0, at its number: nothing changes in the dashboard. Nothing to do on upgrading: no new
+scope, no new setting. Clavia 0.12.0's clients carry new members (`jwks`, `jwks_uri`, `request_object_signing_alg`,
+`require_signed_request_object`), which this version shows nothing of; managing them comes with
+clavia-auth/clavia-dashboard#137.
+
 ## [0.11.2] - 2026-12-13
 
 Requiring pushed authorization requests from an application, for Clavia 0.11.0. Nothing to do on upgrading: no new
@@ -463,7 +470,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.2...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.2...v0.12.0
 [0.11.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.10.0...v0.11.0
