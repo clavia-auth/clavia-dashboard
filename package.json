@@ -16,7 +16,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@clavia-auth/core": "^0.13.0",
+    "@clavia-auth/core": "^0.13.1",
     "@clavia-auth/next": "^0.11.0",
     "@openfga/syntax-transformer": "^0.2.3",
     "class-variance-authority": "^0.7.1",

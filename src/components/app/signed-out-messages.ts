@@ -11,9 +11,12 @@ export type SignedOutMessage = Readonly<{ title: string; description: string }>;
  */
 export const SIGNING_KEY_REVOKED = "signing_key_revoked";
 
-/** How long the dashboard may take to learn a new signing key: the SDK fetches the key set again at most once a minute. */
+/**
+ * How long the dashboard may take to learn a new signing key: the SDK fetches the key set again on an unknown key at
+ * most every five seconds (`@clavia-auth/core` 0.13.1).
+ */
 const NEW_KEY_WAIT =
-  "If signing in fails at first, wait a minute and try once more: the dashboard learns a new signing key within a minute.";
+  "If signing in fails at first, wait a few seconds and try once more: the dashboard learns a new signing key within five seconds.";
 
 export const SIGNED_OUT_MESSAGES: Readonly<Record<string, SignedOutMessage>> = {
   access_denied: {
@@ -27,7 +30,7 @@ export const SIGNED_OUT_MESSAGES: Readonly<Record<string, SignedOutMessage>> = {
   },
   provider_error: {
     title: "Signing in did not work",
-    description: `Clavia could not complete the sign-in. If a signing key was just rotated and revoked, wait a minute and try again: the dashboard learns a new signing key within a minute. If it keeps failing, check the server's logs.`,
+    description: `Clavia could not complete the sign-in. If a signing key was just rotated and revoked, wait a few seconds and try again: the dashboard learns a new signing key within five seconds. If it keeps failing, check the server's logs.`,
   },
   unreachable: {
     title: "Clavia cannot be reached",
