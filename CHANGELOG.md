@@ -7,6 +7,23 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-13
+
+What happens to the operator after they revoke a signing key, for Clavia 0.11.0. Nothing to do on upgrading: no new
+scope, no new setting.
+
+### Fixed
+
+- **Revoking a key that signed the operator's own token** (#130). When Clavia's Management API issues JWT access
+  tokens, a rotate and revoke, or a revoke, also revokes the operator's own dashboard token. Both confirmations now say
+  so, and after the revocation the operator lands on a page that explains and asks them to sign in again, rather than
+  a refused sign-in reported as `provider_error`.
+
+### Changed
+
+- **Built on `@clavia-auth/core` 0.13.1**, which fetches Clavia's key set again on an unknown key after five seconds
+  rather than a minute: a sign-in right after a rotate and revoke works within seconds.
+
 ## [0.11.0] - 2026-12-13
 
 The dashboard sets what Clavia 0.11 added: a next signing key, published before it signs and promoted by a rotation,
@@ -434,7 +451,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.8.0...v0.9.0
