@@ -32,7 +32,7 @@ async function ownTokenRevoked(api: ManagementApi): Promise<boolean> {
 
 /**
  * After a revocation that took the operator's own token: the signed-out page, saying why and to sign in again, rather
- * than the next page's `401` sending them to a sign-in that may fail for a minute while the dashboard learns the new
+ * than the next page's `401` sending them to a sign-in that may fail for a few seconds while the dashboard learns the new
  * key. Otherwise the outcome, and the page re-rendered.
  */
 function afterRevocation(outcome: ActionState, signedOut: boolean): ActionState {

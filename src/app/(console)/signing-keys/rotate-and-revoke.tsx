@@ -30,7 +30,7 @@ export function RotateAndRevoke() {
           <span className="mt-2 block">
             <strong className="font-medium text-foreground">You will be asked to sign in again</strong> if Clavia&apos;s
             Management API issues JWT access tokens: your own dashboard token was signed by the current key, so it is
-            revoked with the others. If signing in fails at first, wait a minute and try once more.
+            revoked with the others. If signing in fails at first, wait a few seconds and try once more.
           </span>
         </>
       }

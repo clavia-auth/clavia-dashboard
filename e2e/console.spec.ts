@@ -80,7 +80,9 @@ test("a next signing key is published before it signs", async ({ page }) => {
   const errors = watchForErrors(page);
   await page.goto("signing-keys");
 
-  // The shared stack is kept between runs: it may have a next key already, from an earlier run or a rotation.
+  // The shared stack is kept between runs: it may have a next key already, from an earlier run or a rotation. Wait for
+  // the keys first: the notice and its button render with them, and isVisible() answers at once, without waiting.
+  await expect(page.getByRole("cell", { name: "Active", exact: true })).toBeVisible();
   const prepare = page.getByRole("button", { name: "Prepare next key" });
   if (await prepare.isVisible()) {
     await prepare.click();

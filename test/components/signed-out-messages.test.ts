@@ -8,16 +8,16 @@ import {
 } from "@/components/app/signed-out-messages";
 
 describe("signedOutMessage", () => {
-  it("tells an operator who revoked their own token's key to sign in again, and to wait a minute if it fails", () => {
+  it("tells an operator who revoked their own token's key to sign in again, and to wait a few seconds if it fails", () => {
     const message = signedOutMessage(SIGNING_KEY_REVOKED);
 
     expect(message.title).toBe("Sign in again");
     expect(message.description).toContain("signed your own dashboard token");
-    expect(message.description).toContain("wait a minute");
+    expect(message.description).toContain("wait a few seconds");
   });
 
   it("says why a refused sign-in may follow a rotate and revoke", () => {
-    expect(signedOutMessage("provider_error").description).toContain("wait a minute");
+    expect(signedOutMessage("provider_error").description).toContain("wait a few seconds");
   });
 
   it("falls back to plain signed out for no reason, an unknown one, or an object's own name", () => {
