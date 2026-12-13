@@ -24,6 +24,8 @@ export default async function ApplicationKeysPage({ params }: { params: Promise<
       jwksUri={client.jwks_uri}
       algorithm={client.request_object_signing_alg}
       requireSigned={client.require_signed_request_object}
+      encryptionAlgorithm={client.request_object_encryption_alg}
+      contentEncryption={client.request_object_encryption_enc}
       requirePushed={client.require_pushed_authorization_requests}
       editable={operator.can("update:clients")}
       dashboard={client.client_id === config().clientId}

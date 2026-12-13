@@ -4,7 +4,13 @@
  * names each key. Clavia decides what it takes and says why; these rules only spare a round trip, and keep a
  * private key from ever leaving the operator's browser for the dashboard's server, let alone Clavia.
  */
-import type { ClientJwk, ClientJwks, RequestObjectSigningAlg } from "./management/schemas";
+import type {
+  ClientJwk,
+  ClientJwks,
+  RequestObjectEncryptionAlg,
+  RequestObjectEncryptionEnc,
+  RequestObjectSigningAlg,
+} from "./management/schemas";
 
 /** The algorithms Clavia accepts for request objects, in the order it lists them. Never PS256, never `none`. */
 export const REQUEST_OBJECT_ALGORITHMS = [
@@ -13,6 +19,25 @@ export const REQUEST_OBJECT_ALGORITHMS = [
   "EdDSA",
   "RS256",
 ] as const satisfies readonly RequestObjectSigningAlg[];
+
+/** How Clavia takes an encrypted request's content key (RFC 9101 §6.1): RSA-OAEP-256 alone. */
+export const REQUEST_OBJECT_ENCRYPTION_ALGORITHMS = [
+  "RSA-OAEP-256",
+] as const satisfies readonly RequestObjectEncryptionAlg[];
+
+/** How Clavia takes an encrypted request's content, in the order it lists them: the AEAD modes first. */
+export const REQUEST_OBJECT_CONTENT_ENCRYPTIONS = [
+  "A256GCM",
+  "A128GCM",
+  "A256CBC-HS512",
+  "A128CBC-HS256",
+] as const satisfies readonly RequestObjectEncryptionEnc[];
+
+/**
+ * What an application that declared an algorithm and no content encryption is held to (OpenID Connect Dynamic Client
+ * Registration §2: "the default for this value is A128CBC-HS256"). Clavia applies it; it is never stored.
+ */
+export const DEFAULT_CONTENT_ENCRYPTION = "A128CBC-HS256" satisfies RequestObjectEncryptionEnc;
 
 /** RFC 7518 §6.2.2, §6.3.2 and §6.4, RFC 8037 §2: the members only a private key has. */
 const PRIVATE_MEMBERS = ["d", "p", "q", "dp", "dq", "qi", "oth", "k"] as const;

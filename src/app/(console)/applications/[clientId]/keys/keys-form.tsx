@@ -24,10 +24,16 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { keyType, readPastedKeys, REQUEST_OBJECT_ALGORITHMS } from "@/core/client-keys";
-import type { ClientJwks, RequestObjectSigningAlg } from "@/core/management/schemas";
+import type {
+  ClientJwks,
+  RequestObjectEncryptionAlg,
+  RequestObjectEncryptionEnc,
+  RequestObjectSigningAlg,
+} from "@/core/management/schemas";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { saveKeys, saveSignedRequests } from "../../actions";
+import { EncryptionForm } from "./encryption-form";
 
 type Source = "keys" | "url" | "none";
 
@@ -52,6 +58,8 @@ export function KeysForm({
   jwksUri,
   algorithm,
   requireSigned,
+  encryptionAlgorithm,
+  contentEncryption,
   requirePushed,
   editable,
   dashboard,
@@ -61,6 +69,8 @@ export function KeysForm({
   jwksUri: string | null;
   algorithm: RequestObjectSigningAlg | null;
   requireSigned: boolean;
+  encryptionAlgorithm: RequestObjectEncryptionAlg | null;
+  contentEncryption: RequestObjectEncryptionEnc | null;
   requirePushed: boolean;
   editable: boolean;
   dashboard: boolean;
@@ -236,6 +246,13 @@ export function KeysForm({
           ) : null}
         </form>
       </Card>
+
+      <EncryptionForm
+        clientId={clientId}
+        algorithm={encryptionAlgorithm}
+        encryption={contentEncryption}
+        editable={editable}
+      />
     </div>
   );
 }

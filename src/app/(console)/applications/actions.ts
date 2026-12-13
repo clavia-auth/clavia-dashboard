@@ -7,7 +7,12 @@ import { z } from "zod";
 
 import type { ApplicationClaimMapping, GrantType } from "@/core/management/schemas";
 import { ACCENT_COLOR, LOGO_MAX_BYTES, LOGO_TYPES } from "@/core/branding";
-import { readPastedKeys, REQUEST_OBJECT_ALGORITHMS } from "@/core/client-keys";
+import {
+  readPastedKeys,
+  REQUEST_OBJECT_ALGORITHMS,
+  REQUEST_OBJECT_CONTENT_ENCRYPTIONS,
+  REQUEST_OBJECT_ENCRYPTION_ALGORITHMS,
+} from "@/core/client-keys";
 import { MFA_POLICIES } from "@/core/mfa-policy";
 import { type ActionState, parse, perform } from "@/server/actions";
 import { saveClaims } from "@/server/claims";
@@ -308,6 +313,42 @@ export async function saveSignedRequests(clientId: string, _: ActionState, form:
     return parsed.data.require_signed_request_object
       ? "Saved. It must sign every authorization request now."
       : "Saved.";
+  });
+}
+
+const requestEncryptionSchema = z
+  .object({
+    request_object_encryption_alg: z
+      .enum(["any", ...REQUEST_OBJECT_ENCRYPTION_ALGORITHMS], "Choose an algorithm.")
+      .transform((value) => (value === "any" ? null : value)),
+    request_object_encryption_enc: z
+      .enum(["default", ...REQUEST_OBJECT_CONTENT_ENCRYPTIONS], "Choose a content encryption.")
+      .transform((value) => (value === "default" ? null : value)),
+  })
+  // OpenID Connect Dynamic Client Registration §2: a content encryption goes with an algorithm. Clavia refuses it too.
+  .refine((value) => value.request_object_encryption_enc === null || value.request_object_encryption_alg !== null, {
+    path: ["request_object_encryption_enc"],
+    message: "Choose an algorithm first: a content encryption goes with one.",
+  });
+
+/** What it encrypts its requests with: Clavia then refuses an encrypted request made any other way. */
+export async function saveRequestEncryption(clientId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const parsed = parse(requestEncryptionSchema, {
+    request_object_encryption_alg: form.get("request_object_encryption_alg"),
+    // A disabled select sends nothing: no algorithm, so no content encryption either.
+    request_object_encryption_enc: form.get("request_object_encryption_enc") ?? "default",
+  });
+  if (!parsed.ok) {
+    return parsed.state;
+  }
+
+  return perform(async ({ api }) => {
+    await api.clients.update(clientId, parsed.data);
+    refresh();
+
+    return parsed.data.request_object_encryption_alg === null
+      ? "Saved. It may encrypt its requests any way Clavia accepts."
+      : "Saved. An encrypted request made any other way is refused.";
   });
 }
 

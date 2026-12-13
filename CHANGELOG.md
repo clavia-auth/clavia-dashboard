@@ -7,6 +7,20 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **Encrypted requests** (#142), for Clavia 0.13.0's encrypted authorization requests (RFC 9101 §6.1):
+  - **Encryption keys**, a section of the signing keys page: the keys applications encrypt their requests to, each
+    with its state and until when a retired one still decrypts; **Rotate encryption key**, apart from the signing keys;
+    and **Prepare next encryption key** when there is none. When there are none it says how to make the first, and
+    when a KMS holds them it says so.
+  - **Encrypted requests** on an application's **Keys** tab: what it encrypts with, any way Clavia accepts or
+    `RSA-OAEP-256` and one content encryption, offered only beside an algorithm, its default `A128CBC-HS256` said.
+
+### Changed
+
+- **`@clavia-auth/core` 0.15 and `@clavia-auth/next` 0.13**, generated from and tested against Clavia 0.13.0.
+
 ## [0.13.0] - 2026-12-13
 
 Released beside Clavia 0.13.0, at its number, with the **Keys** tab for signed authorization requests. Nothing to do

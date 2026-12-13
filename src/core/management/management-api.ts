@@ -38,6 +38,8 @@ import type {
   SamlKeyRotation,
   SigningKey,
   SigningKeyRotation,
+  EncryptionKey,
+  EncryptionKeyRotation,
   User,
   UserConsent,
   UserCreate,
@@ -73,6 +75,7 @@ export interface ManagementApi {
   readonly connections: ConnectionsApi;
   readonly signingKeys: SigningKeysApi;
   readonly samlKeys: SamlKeysApi;
+  readonly encryptionKeys: EncryptionKeysApi;
   readonly initialAccessTokens: InitialAccessTokensApi;
   readonly provisioningTokens: ProvisioningTokensApi;
   readonly webhooks: WebhooksApi;
@@ -217,6 +220,19 @@ export interface SamlKeysApi {
   list(): Promise<SamlKey[]>;
   /** One step of the rollover: generate, introduce a next pair, wait, or promote it. */
   rotate(): Promise<SamlKeyRotation>;
+}
+
+/**
+ * The keys clients encrypt their authorization requests to (Clavia 0.13.0, RFC 9101 §6.1), published with `use: enc`
+ * beside the signing keys and rotated apart from them. Each answers a `conflict` where a KMS holds them.
+ */
+export interface EncryptionKeysApi {
+  /** The next key, the active key, then the retired ones, newest first. */
+  list(): Promise<EncryptionKey[]>;
+  /** The next key takes over; the one it replaces leaves the key set and still decrypts for its grace. */
+  rotate(): Promise<EncryptionKeyRotation>;
+  /** A next key, for a server that has none; a `conflict` when there is one. */
+  prepareNext(): Promise<EncryptionKey>;
 }
 
 /**

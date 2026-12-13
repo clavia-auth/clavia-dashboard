@@ -243,6 +243,8 @@ export class Management {
     jwks: { keys: { kid?: string }[] } | null;
     jwks_uri: string | null;
     require_signed_request_object: boolean;
+    request_object_encryption_alg: string | null;
+    request_object_encryption_enc: string | null;
   }> {
     return this.call("GET", `/clients/${encodeURIComponent(clientId)}`);
   }
