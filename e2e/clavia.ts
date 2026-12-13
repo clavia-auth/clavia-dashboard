@@ -238,6 +238,15 @@ export class Management {
     return { clientId: created.client_id, name };
   }
 
+  /** What Clavia keeps of an application's keys and signed requests. */
+  async keysOf(clientId: string): Promise<{
+    jwks: { keys: { kid?: string }[] } | null;
+    jwks_uri: string | null;
+    require_signed_request_object: boolean;
+  }> {
+    return this.call("GET", `/clients/${encodeURIComponent(clientId)}`);
+  }
+
   /**
    * The error Clavia sends back to an application asking for a person's token for an API, before anyone signs in;
    * null when it goes on to the sign-in instead.

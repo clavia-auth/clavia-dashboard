@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import type { ApplicationClaimMapping, GrantType } from "@/core/management/schemas";
 import { ACCENT_COLOR, LOGO_MAX_BYTES, LOGO_TYPES } from "@/core/branding";
+import { readPastedKeys, REQUEST_OBJECT_ALGORITHMS } from "@/core/client-keys";
 import { MFA_POLICIES } from "@/core/mfa-policy";
 import { type ActionState, parse, perform } from "@/server/actions";
 import { saveClaims } from "@/server/claims";
@@ -237,6 +238,76 @@ export async function removeLogo(clientId: string): Promise<ActionState> {
     refresh();
 
     return "Its pages show Clavia's logo again.";
+  });
+}
+
+/**
+ * Where the application's public keys are (Clavia's signed authorization requests): registered here (`jwks`),
+ * published at a URL (`jwks_uri`), or none. Setting one removes the other, as Clavia does. A pasted private
+ * key is refused before anything is sent.
+ */
+export async function saveKeys(clientId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const source = form.get("source");
+  if (source === "none") {
+    return perform(async ({ api }) => {
+      await api.clients.update(clientId, { jwks: null, jwks_uri: null });
+      refresh();
+
+      return "Its keys are removed.";
+    });
+  }
+  if (source === "url") {
+    const url = String(form.get("jwks_uri") ?? "").trim();
+    if (!/^https:\/\//.test(url)) {
+      return refused("jwks_uri", "Enter the https URL where it publishes its keys.");
+    }
+
+    return perform(async ({ api }) => {
+      await api.clients.update(clientId, { jwks_uri: url });
+      refresh();
+
+      return "Its keys are read from that URL now.";
+    });
+  }
+  const pasted = readPastedKeys(String(form.get("jwks") ?? ""));
+  if (!pasted.ok) {
+    return refused("jwks", pasted.message);
+  }
+
+  return perform(async ({ api }) => {
+    await api.clients.update(clientId, { jwks: pasted.jwks });
+    refresh();
+
+    return pasted.jwks.keys.length === 1 ? "Key saved." : `${pasted.jwks.keys.length} keys saved.`;
+  });
+}
+
+const signedRequestsSchema = z.object({
+  request_object_signing_alg: z
+    .enum(["any", ...REQUEST_OBJECT_ALGORITHMS], "Choose an algorithm.")
+    .transform((value) => (value === "any" ? null : value)),
+  require_signed_request_object: z.boolean(),
+});
+
+/** The one algorithm its request objects use, and whether it may send any request unsigned. */
+export async function saveSignedRequests(clientId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const parsed = parse(signedRequestsSchema, {
+    request_object_signing_alg: form.get("request_object_signing_alg"),
+    // The dashboard's own sign-in does not sign its requests: requiring it would lock every operator out.
+    require_signed_request_object:
+      clientId === config().clientId ? false : form.get("require_signed_request_object") === "on",
+  });
+  if (!parsed.ok) {
+    return parsed.state;
+  }
+
+  return perform(async ({ api }) => {
+    await api.clients.update(clientId, parsed.data);
+    refresh();
+
+    return parsed.data.require_signed_request_object
+      ? "Saved. It must sign every authorization request now."
+      : "Saved.";
   });
 }
 

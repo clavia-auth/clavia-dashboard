@@ -7,6 +7,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **Application keys** (#137), for Clavia 0.12.0's signed authorization requests (RFC 9101). An application of the code
+  flow has a **Keys** tab: its public keys, registered here (pasted as a JWK Set or one key) or published at a URL, the
+  one algorithm its request objects use, and **Require signed requests**. A pasted private key is refused before it
+  leaves the browser, and Clavia's refusals are shown where they point, each key's beside it. Requiring signed requests
+  needs keys, and is not offered for the dashboard's own application, whose sign-in does not sign its requests.
+
 ## [0.12.0] - 2026-12-13
 
 Released beside Clavia 0.12.0, at its number: nothing changes in the dashboard. Nothing to do on upgrading: no new
