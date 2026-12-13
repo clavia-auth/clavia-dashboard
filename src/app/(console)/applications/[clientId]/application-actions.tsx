@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { ConfirmAction } from "@/components/app/confirm-action";
 import { SecretDialog } from "@/components/app/secret-dialog";
+import { useRequestedDialog } from "@/components/app/use-requested-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,6 +14,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+import { APPLICATION_DIALOGS } from "@/core/finder";
 
 import { type CredentialsState, deleteApplication, rotateSecret } from "../actions";
 
@@ -32,12 +35,18 @@ export function ApplicationActions({
 }) {
   const [dialog, setDialog] = useState<"rotate" | "delete" | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
+  // The finder's "Rotate the client secret of …" opens the same confirmation, by the page's address.
+  const [requested, done] = useRequestedDialog(APPLICATION_DIALOGS, () => canUpdate && confidential);
   if (!(canUpdate && confidential) && !canDelete) {
     return null;
   }
+  const shown = dialog ?? requested;
   const opened = (name: "rotate" | "delete") => ({
-    open: dialog === name,
-    onOpenChange: (open: boolean) => setDialog(open ? name : null),
+    open: shown === name,
+    onOpenChange: (open: boolean) => {
+      setDialog(open ? name : null);
+      if (!open) done();
+    },
   });
 
   return (
