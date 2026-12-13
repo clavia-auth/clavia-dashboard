@@ -7,6 +7,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-13
+
+Requiring pushed authorization requests from an application, for Clavia 0.11.0. Nothing to do on upgrading: no new
+scope, no new setting.
+
+### Added
+
+- **Require pushed authorization requests** (#134). An application that signs people in has a switch, beside
+  **Require DPoP**, that makes it push each authorization request to Clavia first (RFC 9126): a request sent any other
+  way is refused, and its parameters never travel in the browser's address bar. It is offered for the dashboard's own
+  application too, whose sign-in already pushes its requests.
+
 ## [0.11.1] - 2026-12-13
 
 What happens to the operator after they revoke a signing key, for Clavia 0.11.0. Nothing to do on upgrading: no new
@@ -451,7 +463,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.2...HEAD
+[0.11.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.9.0...v0.10.0
