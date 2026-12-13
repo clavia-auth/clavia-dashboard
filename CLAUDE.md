@@ -252,12 +252,18 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
 - **Fluid, never blocking**: `loading.tsx` per section, Suspense around independent reads,
   `useOptimistic` for toggles, transitions around search and filters, toasts (sonner) for
   outcomes. A destructive action goes through `ConfirmAction`.
-- **Shared pieces**: `PageHeader`, `SectionTabs`, `EmptyState`, `Restricted`, `Pager`,
+- **Shared pieces**: `PageHeader`, `SectionTabs`, `EmptyState`, `Restricted` (the Clavia empty state), `Pager`,
   `SearchField` (debounced, drives `?q=`), `TextField`/`SwitchField`/`LinesField`/
   `CheckboxesField`, `SecretDialog` (a secret shown once), `CopyButton`, `RelativeTime`,
   `StatusBadges`, `UserAvatar`.
-- **The shell**: `navigation.ts` lists the sections with the scope each needs; the command menu
-  (⌘K) and the sidebar read it. Theme with next-themes (light, dark, system).
+- **The shell** (`components/shell/`, on the Clavia design system, `shell.css`): `navigation.ts` lists the sections,
+  in their groups (People, Apps & APIs, Security, Developers), with the scope each needs; the navigation and the
+  command menu (⌘K) read it, and a section's title is its page's heading. A section with something needing the
+  operator shows a count (`core/attention.ts`: webhooks failing, no next signing key), read by `server/attention.ts`
+  and streamed, so it never holds or fails the page. The top bar names the deployment (`DASHBOARD_ENVIRONMENT`)
+  beside the issuer's host and says how long the session has left, in the browser's clock. The operator's card
+  holds the theme (light, dark, system, next-themes) and Sign out. Below 900 px the navigation is a bar whose
+  sections open behind Menu.
 - **Accessibility**: landmarks (`<nav aria-label="Sections">`, `main`), `aria-current` on the
   active section, every control labelled, focus visible. The Playwright suite selects by role and
   label, so an inaccessible control fails it.
