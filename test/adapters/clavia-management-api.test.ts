@@ -310,6 +310,19 @@ describe("ClaviaManagementApi", () => {
     });
   });
 
+  describe("pushed authorization requests on an application", () => {
+    it("sends the requirement as the contract names it, and nothing else of the client", async () => {
+      const { requests, api } = server(() => json({ client_id: "web", require_pushed_authorization_requests: true }));
+
+      const client = await api.clients.update("web", { require_pushed_authorization_requests: true });
+
+      expect(requests[0]?.method).toBe("PATCH");
+      expect(requests[0]?.url).toBe("https://management.clavia.test/api/v1/clients/web");
+      expect(await requests[0]?.json()).toEqual({ require_pushed_authorization_requests: true });
+      expect(client.require_pushed_authorization_requests).toBe(true);
+    });
+  });
+
   describe("DPoP on an application", () => {
     it("sends the requirement as the contract names it, and nothing else of the client", async () => {
       const { requests, api } = server(() => json({ client_id: "spa", dpop_bound_access_tokens: true }));

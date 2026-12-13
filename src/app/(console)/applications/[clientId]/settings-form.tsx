@@ -149,6 +149,25 @@ export function SettingsForm({
                 defaultChecked={client.dpop_bound_access_tokens}
                 disabled={dashboard}
               />
+              {client.grant_types.includes("authorization_code") ? (
+                <SwitchField
+                  name="require_pushed_authorization_requests"
+                  label="Require pushed authorization requests"
+                  description={
+                    <>
+                      The application must push each authorization request to{" "}
+                      <code className="font-mono text-xs">/oauth2/par</code> and send the browser to{" "}
+                      <code className="font-mono text-xs">/oauth2/authorize</code> with the{" "}
+                      <code className="font-mono text-xs">request_uri</code> it gets back (RFC 9126): a request sent any
+                      other way is refused. Its parameters then never travel in the browser&apos;s address bar.
+                      {dashboard
+                        ? " The dashboard pushes its own requests, so requiring it here locks nobody out."
+                        : null}
+                    </>
+                  }
+                  defaultChecked={client.require_pushed_authorization_requests}
+                />
+              ) : null}
               {confidential ? (
                 <SwitchField
                   name="require_pkce"

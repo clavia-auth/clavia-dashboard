@@ -92,6 +92,7 @@ const settingsSchema = z.object({
   require_pkce: z.boolean().optional(),
   mfa_policy: z.enum(MFA_POLICIES, "Choose how strong a sign-in must be."),
   dpop_bound_access_tokens: z.boolean().optional(),
+  require_pushed_authorization_requests: z.boolean().optional(),
 });
 
 export async function updateApplication(
@@ -114,6 +115,11 @@ export async function updateApplication(
     // operator out, so that switch is never sent, whatever the form says.
     dpop_bound_access_tokens:
       clientId === config().clientId ? undefined : form.get("dpop_bound_access_tokens") === "on",
+    // Only an application signing people in reaches the authorization endpoint, and only its form shows the switch:
+    // without the code grant, the setting is left as it is.
+    require_pushed_authorization_requests: form.getAll("grant_types").includes("authorization_code")
+      ? form.get("require_pushed_authorization_requests") === "on"
+      : undefined,
   });
   if (!parsed.ok) {
     return parsed.state;
