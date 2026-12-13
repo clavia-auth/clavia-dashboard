@@ -32,7 +32,7 @@ test.describe("creating a user", () => {
       await page.goto("users");
       await page.getByRole("button", { name: "Create user" }).click();
       const dialog = page.getByRole("dialog", { name: "Create a user" });
-      await dialog.getByLabel("Email").fill(email);
+      await dialog.getByLabel("Email", { exact: true }).fill(email);
       await expect(dialog.getByRole("radio", { name: "Send an invitation" })).toBeChecked();
       await dialog.getByRole("button", { name: "Create user" }).click();
 
@@ -54,7 +54,7 @@ test.describe("creating a user", () => {
       await page.goto("users");
       await page.getByRole("button", { name: "Create user" }).click();
       const dialog = page.getByRole("dialog", { name: "Create a user" });
-      await dialog.getByLabel("Email").fill(email);
+      await dialog.getByLabel("Email", { exact: true }).fill(email);
       await dialog.getByRole("radio", { name: "Set a password now" }).check();
       await dialog.getByLabel("Password", { exact: true }).fill(`e2e-${Math.random().toString(36).slice(2)}-Pw`);
       await dialog.getByRole("switch", { name: "Address confirmed" }).check();
