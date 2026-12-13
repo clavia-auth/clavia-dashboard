@@ -199,7 +199,7 @@
   border-radius: 50%;
   overflow: hidden;
   background: var(--brand-deep);
-  color: var(--on-action);
+  color: var(--on-brand-deep);
   display: grid;
   place-items: center;
   font-size: 12px;
@@ -228,12 +228,6 @@
   font-weight: 400;
   color: var(--ink-muted);
 }
-.cl-segmented {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--neutral-bg);
-}
 .cl-operator-how {
   display: flex;
   align-items: center;
@@ -250,22 +244,9 @@
 }
 .cl-operator .cl-segmented button {
   flex: 1;
-}
-.cl-segmented button {
   height: 26px;
   padding: 0 8px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ink-secondary);
-  font: 500 12px var(--font-sans);
-  cursor: pointer;
-}
-.cl-segmented button[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 600;
-  box-shadow: var(--shadow-control);
+  font-size: 12px;
 }
 .cl-signout {
   white-space: nowrap;

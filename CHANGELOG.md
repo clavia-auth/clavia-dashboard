@@ -26,6 +26,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
     theme, and **Sign out** in sight.
   - **On a phone**, the navigation is a bar whose sections open behind **Menu**.
   - **No access, not found, an error and signed out** say what happened in two sentences, and the way on.
+- **A user's page** (#149): their address, state, second factor and sign-in method at the top; the account's
+  actions in **More**, the destructive ones last, each confirmation saying what stops and what keeps working, and
+  deleting asking for the address to be typed; the tabs in one order, **Linked accounts** for what was
+  "Identities". On **Profile**, the address carries its **Confirmed** switch, with an ⓘ saying what it means; the
+  picture's address shows the picture, square; and the **application metadata** is edited as key and value fields,
+  or as JSON, a nested value kept whole.
 
 ## [0.13.1] - 2026-12-13
 

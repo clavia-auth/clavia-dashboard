@@ -7,6 +7,7 @@ export { Button, buttonClass, type ButtonProps, type ButtonVariant } from "./but
 export { ChangeBar } from "./change-bar";
 export { ConsequenceDialog } from "./consequence-dialog";
 export { Modal } from "./dialog";
+export { MoreMenu, type MoreMenuItem } from "./more-menu";
 export { Field } from "./field";
 export { Identifier } from "./identifier";
 export { Card, EmptyState, Notice, Tabs, type NoticeTone, type TabItem } from "./layout";
