@@ -7,6 +7,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-13
+
+Clavia 0.13.0's encrypted authorization requests: its encryption keys, and what an application encrypts its requests
+with. Nothing to do on upgrading: no new scope (the encryption keys need `read:signing_keys` and
+`create:signing_keys`, as the signing keys do), no new setting. For Clavia 0.13.0.
+
 ### Added
 
 - **Encrypted requests** (#142), for Clavia 0.13.0's encrypted authorization requests (RFC 9101 §6.1):
@@ -498,7 +504,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.2...v0.12.0
 [0.11.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.1...v0.11.2
