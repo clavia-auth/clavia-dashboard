@@ -9,7 +9,7 @@ import { TableSkeleton } from "@/components/app/table-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EVENT_TYPES, isEventType } from "@/components/audit/describe";
+import { describeEvent } from "@/components/audit/describe";
 import type { WebhookDelivery } from "@/core/management/schemas";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
@@ -77,9 +77,7 @@ async function DeliveriesTable({ webhookId, page }: { webhookId: string; page: n
           {deliveries.items.map((delivery) => (
             <TableRow key={delivery.id}>
               <TableCell className="pl-4">
-                <p className="font-medium">
-                  {isEventType(delivery.event_type) ? EVENT_TYPES[delivery.event_type].label : delivery.event_type}
-                </p>
+                <p className="font-medium">{describeEvent(delivery.event_type).label}</p>
                 <p className="font-mono text-xs text-muted-foreground">{delivery.event_type}</p>
               </TableCell>
               <TableCell>

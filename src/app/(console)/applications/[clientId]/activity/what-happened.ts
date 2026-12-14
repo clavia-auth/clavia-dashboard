@@ -1,4 +1,4 @@
-import { EVENT_TYPES } from "@/components/audit/describe";
+import { describeEvent } from "@/components/audit/describe";
 import type { AuditEvent } from "@/core/management/schemas";
 
 import { REFUSALS } from "../../../users/[userId]/activity/what-happened";
@@ -114,7 +114,7 @@ export function whatHappened(
     case "client.deleted":
       return "Deleted";
     default:
-      return EVENT_TYPES[event.type].label;
+      return describeEvent(event.type).label;
   }
 }
 

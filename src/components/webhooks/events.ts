@@ -1,5 +1,4 @@
-import { EVENT_TYPES } from "@/components/audit/describe";
-import type { AuditEventType } from "@/core/management/schemas";
+import { ALL_EVENT_TYPES, describeEvent, type KnownEventType } from "@/components/audit/describe";
 
 /** The value that stands for every event type. */
 export const ALL_EVENTS = "*";
@@ -12,7 +11,7 @@ export const ALL_EVENTS = "*";
 export type PickerSection = Readonly<{
   title: string;
   description?: string;
-  groups: readonly Readonly<{ group: string; types: readonly AuditEventType[] }>[];
+  groups: readonly Readonly<{ group: string; types: readonly KnownEventType[] }>[];
 }>;
 
 const CONFIGURATION = [
@@ -22,6 +21,7 @@ const CONFIGURATION = [
   "Roles",
   "Sign-in methods",
   "Signing keys",
+  "Encryption keys",
   "SAML keys",
   "Initial access tokens",
   "Provisioning tokens",
@@ -31,14 +31,12 @@ const CONFIGURATION = [
 const ACTIVITY = ["Sign-in", "Consent", "Tokens"] as const;
 
 /** `webhook.tested` goes to the endpoint tested and to no other: it is never one to subscribe to. */
-const NOT_SUBSCRIBABLE: readonly AuditEventType[] = ["webhook.tested"];
+const NOT_SUBSCRIBABLE: readonly KnownEventType[] = ["webhook.tested"];
 
 function groupsOf(names: readonly string[]) {
   return names.map((group) => ({
     group,
-    types: (Object.keys(EVENT_TYPES) as AuditEventType[]).filter(
-      (type) => EVENT_TYPES[type].group === group && !NOT_SUBSCRIBABLE.includes(type),
-    ),
+    types: ALL_EVENT_TYPES.filter((type) => describeEvent(type).group === group && !NOT_SUBSCRIBABLE.includes(type)),
   }));
 }
 
@@ -56,7 +54,7 @@ export const PICKER_SECTIONS: readonly PickerSection[] = [
 ];
 
 /** Every type the picker offers. */
-export const SUBSCRIBABLE: readonly AuditEventType[] = PICKER_SECTIONS.flatMap((section) =>
+export const SUBSCRIBABLE: readonly KnownEventType[] = PICKER_SECTIONS.flatMap((section) =>
   section.groups.flatMap((group) => group.types),
 );
 
@@ -66,7 +64,5 @@ export function eventsSummary(events: readonly string[]): string {
     return "Every event";
   }
 
-  return events.length === 1
-    ? (EVENT_TYPES[events[0] as AuditEventType]?.label ?? events[0]!)
-    : `${events.length} event types`;
+  return events.length === 1 ? describeEvent(events[0]!).label : `${events.length} event types`;
 }

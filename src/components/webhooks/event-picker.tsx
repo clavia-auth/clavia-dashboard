@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { EVENT_TYPES } from "@/components/audit/describe";
+import { describeEvent } from "@/components/audit/describe";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
@@ -67,7 +67,7 @@ export function EventPicker({
                         defaultChecked={defaultValue.includes(type)}
                       />
                       <FieldLabel htmlFor={`${id}-${type}`} className="font-normal">
-                        {EVENT_TYPES[type].label}
+                        {describeEvent(type).label}
                         <code className="ml-2 font-mono text-xs text-muted-foreground">{type}</code>
                       </FieldLabel>
                     </Field>

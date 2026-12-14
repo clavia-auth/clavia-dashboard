@@ -9,7 +9,7 @@ import type { AuditNames } from "@/server/audit-names";
 import { cn } from "@/lib/utils";
 
 import { AuditDetails } from "./audit-details";
-import { actorLabel, EVENT_TYPES, TARGET_TYPES, targetHref, type Tone } from "./describe";
+import { actorLabel, describeEvent, targetHref, targetLabel, type Tone } from "./describe";
 
 const TONES: Record<Tone, string> = {
   neutral: "bg-muted-foreground/40",
@@ -43,7 +43,7 @@ export function AuditTable({
       </TableHeader>
       <TableBody>
         {events.map((event) => {
-          const type = EVENT_TYPES[event.type];
+          const type = describeEvent(event.type);
 
           return (
             <TableRow key={event.id}>
@@ -131,31 +131,37 @@ function Actor({ actor, names }: { actor: AuditEvent["actor"]; names: AuditNames
   );
 }
 
-function Target({ type, id, names }: { type: keyof typeof TARGET_TYPES; id: string; names: AuditNames }) {
+function Target({ type, id, names }: { type: string; id: string; names: AuditNames }) {
   const href = targetHref(type, id);
-  const name = {
-    user: names.users[id],
-    client: names.clients[id],
-    role: names.roles[id],
-    resource_server: names.resourceServers[id],
-    connection: id,
-    signing_key: undefined,
-    saml_key: undefined,
-    initial_access_token: undefined,
-    provisioning_token: undefined,
-    webhook: undefined,
-  }[type];
 
   return (
     <span>
-      <span className="text-muted-foreground">{TARGET_TYPES[type]} </span>
+      <span className="text-muted-foreground">{targetLabel(type)} </span>
       {href === null ? (
         <code className="font-mono text-xs">{short(id)}</code>
       ) : (
-        <IdLink href={href} id={id} name={name} />
+        <IdLink href={href} id={id} name={targetName(type, id, names)} />
       )}
     </span>
   );
+}
+
+/** The name an operator knows the target by, where the page read it; a sign-in method is named by its id. */
+function targetName(type: string, id: string, names: AuditNames): string | undefined {
+  switch (type) {
+    case "user":
+      return names.users[id];
+    case "client":
+      return names.clients[id];
+    case "role":
+      return names.roles[id];
+    case "resource_server":
+      return names.resourceServers[id];
+    case "connection":
+      return id;
+    default:
+      return undefined;
+  }
 }
 
 /** A link to what an id names: by its name when it is known, else by the start of the id. */

@@ -1,4 +1,4 @@
-import { EVENT_TYPES } from "@/components/audit/describe";
+import { describeEvent } from "@/components/audit/describe";
 import type { AuditEvent } from "@/core/management/schemas";
 
 import { signInPhrase } from "../sessions/methods";
@@ -18,11 +18,11 @@ export type EventMark =
 export function eventMark(event: Pick<AuditEvent, "type" | "outcome">): EventMark {
   if (event.type === "authentication.succeeded") return { kind: "state", state: "in-place", label: "Signed in" };
   if (event.type === "authentication.failed") return { kind: "state", state: "attention", label: "Refused" };
-  if (event.outcome === "failure" || EVENT_TYPES[event.type].tone === "danger") {
-    return { kind: "state", state: "attention", label: EVENT_TYPES[event.type].label };
+  if (event.outcome === "failure" || describeEvent(event.type).tone === "danger") {
+    return { kind: "state", state: "attention", label: describeEvent(event.type).label };
   }
 
-  return { kind: "fact", label: EVENT_TYPES[event.type].label };
+  return { kind: "fact", label: describeEvent(event.type).label };
 }
 
 /** Why a sign-in was refused (Clavia's `SignInRefusal`), in a few words. */
@@ -146,7 +146,7 @@ export function whatHappened(event: Pick<AuditEvent, "type" | "details" | "actor
       return connection !== null ? `${connection} account unlinked` : "Linked account unlinked";
     }
     default:
-      return EVENT_TYPES[event.type].label;
+      return describeEvent(event.type).label;
   }
 }
 

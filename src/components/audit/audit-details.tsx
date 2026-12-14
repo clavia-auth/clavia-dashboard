@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { AuditEvent } from "@/core/management/schemas";
 
-import { detailLabel, detailValue, EVENT_TYPES } from "./describe";
+import { describeEvent, detailLabel, detailValue } from "./describe";
 
 /** An event's details, its origin and its id, behind a small button. */
 export function AuditDetails({ event }: { event: AuditEvent }) {
@@ -19,7 +19,7 @@ export function AuditDetails({ event }: { event: AuditEvent }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="xs" aria-label={`Details of ${EVENT_TYPES[event.type].label}`}>
+        <Button variant="ghost" size="xs" aria-label={`Details of ${describeEvent(event.type).label}`}>
           {details.length > 0 ? `${details.length} detail${details.length === 1 ? "" : "s"}` : "More"}
         </Button>
       </PopoverTrigger>

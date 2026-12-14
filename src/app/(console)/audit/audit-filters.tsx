@@ -5,7 +5,7 @@ import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 
-import { ALL_EVENT_TYPES, EVENT_TYPES, PERIODS, TARGET_TYPES } from "@/components/audit/describe";
+import { ALL_EVENT_TYPES, describeEvent, PERIODS, targetLabel } from "@/components/audit/describe";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,11 +18,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import type { AuditTargetType } from "@/core/management/schemas";
 
 const ALL = "all";
 
-const GROUPS = Map.groupBy(ALL_EVENT_TYPES, (type) => EVENT_TYPES[type].group);
+const GROUPS = Map.groupBy(ALL_EVENT_TYPES, (type) => describeEvent(type).group);
 
 /** The audit log's filters, kept in the URL so a filtered view can be shared or bookmarked. */
 export function AuditFilters() {
@@ -45,7 +44,7 @@ export function AuditFilters() {
     startTransition(() => router.replace((qs === "" ? pathname : `${pathname}?${qs}`) as Route, { scroll: false }));
   };
 
-  const targetType = params.get("target_type") as AuditTargetType | null;
+  const targetType = params.get("target_type");
   const targetId = params.get("target_id");
   const actor = params.get("actor_user_id");
   const client = params.get("client_id");
@@ -63,7 +62,7 @@ export function AuditFilters() {
               <SelectLabel>{group}</SelectLabel>
               {types.map((type) => (
                 <SelectItem key={type} value={type}>
-                  {EVENT_TYPES[type].label}
+                  {describeEvent(type).label}
                 </SelectItem>
               ))}
             </SelectGroup>
@@ -95,7 +94,7 @@ export function AuditFilters() {
       </Select>
       {targetType !== null && targetId !== null ? (
         <Chip onClear={() => set({ target_type: null, target_id: null })}>
-          {TARGET_TYPES[targetType] ?? targetType} {targetId.slice(0, 12)}
+          {targetLabel(targetType)} {targetId.slice(0, 12)}
         </Chip>
       ) : null}
       {actor !== null ? <Chip onClear={() => set({ actor_user_id: null })}>By user {actor.slice(0, 12)}</Chip> : null}
