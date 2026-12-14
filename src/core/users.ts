@@ -55,3 +55,20 @@ export function invitationNotSent(kind: ManagementErrorKind): string {
 
   return `The account was made, but no invitation was sent: ${reason}. It has no password, so nobody can sign in with one until a link is sent from the user's page.`;
 }
+
+/**
+ * A password as Clavia's Management API takes it (`UserCreate.password`, `UserUpdate.password`): 8 characters at
+ * least, 256 at most. Characters are counted as code points, as the contract counts them, not as UTF-16 units: a
+ * passphrase with emoji is not cut short. 256 characters are at most 1,024 bytes in UTF-8, Clavia's own bound.
+ */
+export const PASSWORD_LENGTH = { min: 8, max: 256 } as const;
+
+export const PASSWORD_HELP = `${PASSWORD_LENGTH.min} to ${PASSWORD_LENGTH.max} characters.`;
+
+/** Why a password cannot be given to Clavia, or null when it can. */
+export function passwordProblem(password: string): string | null {
+  const length = [...password].length;
+  if (length < PASSWORD_LENGTH.min) return `At least ${PASSWORD_LENGTH.min} characters.`;
+  if (length > PASSWORD_LENGTH.max) return `At most ${PASSWORD_LENGTH.max} characters.`;
+  return null;
+}

@@ -9,6 +9,7 @@ import { Button, Field, Modal, Notice, Switch } from "@/components/clavia";
 import { IDLE } from "@/server/action-state";
 
 import { createUser, type CreateUserState } from "./actions";
+import { PASSWORD_HELP, PASSWORD_LENGTH } from "@/core/users";
 
 type Pool = Readonly<{ name: string; displayName: string }>;
 type PasswordChoice = "invite" | "set";
@@ -176,15 +177,14 @@ function CreateUserForm({
           />
         </fieldset>
         {choice === "set" ? (
-          <Field label="Password" help="8 to 72 characters." error={errors.password}>
+          <Field label="Password" help={PASSWORD_HELP} error={errors.password}>
             <input
               className="cl-input"
               type="password"
               name="password"
               autoComplete="new-password"
               required
-              minLength={8}
-              maxLength={72}
+              minLength={PASSWORD_LENGTH.min}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />

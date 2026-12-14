@@ -9,6 +9,7 @@ import type { User } from "@/core/management/schemas";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { setPassword, updateProfile } from "../actions";
+import { PASSWORD_HELP, PASSWORD_LENGTH } from "@/core/users";
 
 /**
  * The account's address and profile claims: what userinfo releases to applications. The address carries its
@@ -171,13 +172,12 @@ export function PasswordForm({ userId, hasPassword }: { userId: string; hasPassw
           </Button>
         }
       >
-        <Field label="New password" help="8 to 72 characters." error={fieldError(state, "password")}>
+        <Field label="New password" help={PASSWORD_HELP} error={fieldError(state, "password")}>
           <input
             name="password"
             type="password"
             autoComplete="new-password"
-            minLength={8}
-            maxLength={72}
+            minLength={PASSWORD_LENGTH.min}
             required
             className="cl-input cl-narrow"
           />
