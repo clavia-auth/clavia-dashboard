@@ -47,7 +47,14 @@ export function CommandMenu({ sections }: { sections: readonly Section[] }) {
 
   return (
     <>
-      <button type="button" className="cl-find" aria-keyshortcuts="Meta+K Control+K" onClick={() => setOpen(true)}>
+      {/* Named by its label, the same on a phone, where only the icon shows; the shortcut is in aria-keyshortcuts. */}
+      <button
+        type="button"
+        className="cl-find"
+        aria-label="Find anything"
+        aria-keyshortcuts="Meta+K Control+K"
+        onClick={() => setOpen(true)}
+      >
         <Search size={15} aria-hidden="true" />
         <span>Find anything</span>
         <kbd>⌘K</kbd>

@@ -30,7 +30,8 @@ export type AttentionBySection = Readonly<Partial<Record<string, Attention>>>;
 /**
  * The console's navigation: the brand, Find anything (⌘K), the sections the operator may
  * open in their groups, each with a count where something needs them, and the operator's card. On a narrow screen
- * it is a bar whose sections open behind Menu.
+ * it is a bar of the brand, Find anything as an icon, and Menu, behind which the sections open: Find anything stays
+ * one tap away, and nothing is wider than a phone.
  */
 export function ConsoleNav({
   sections,
@@ -59,6 +60,7 @@ export function ConsoleNav({
           <ClaviaMark />
           <span className="cl-nav-brand-name">Clavia</span>
         </Link>
+        <CommandMenu sections={sections} />
         <button
           type="button"
           className="cl-btn cl-btn-secondary cl-btn-sm cl-nav-toggle"
@@ -71,7 +73,6 @@ export function ConsoleNav({
         </button>
       </div>
       <div id="console-sections" className="cl-nav-body">
-        <CommandMenu sections={sections} />
         <nav aria-label="Sections" className="cl-nav-sections">
           {groupSections(sections).map((group) => (
             <div key={group.label ?? "home"}>

@@ -294,8 +294,9 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   and streamed, so it never holds or fails the page. The top bar always names the deployment beside the issuer's host
   (`DASHBOARD_ENVIRONMENT`, else Development on a host reserved for testing and Production otherwise:
   `core/environment.ts`) and says how long the session has left, in the browser's clock. The operator's card
-  holds the theme (light, dark, system, next-themes) and Sign out. Below 900 px the navigation is a bar whose
-  sections open behind Menu.
+  holds the theme (light, dark, system, next-themes) and Sign out. Below 900 px the navigation is a bar of the
+  brand, Find anything as an icon (named by its `aria-label`) and Menu, behind which the sections open; no page
+  scrolls sideways at 390 px (`e2e/phone-width.spec.ts`).
 - **Accessibility**: landmarks (`<nav aria-label="Sections">`, `main`), `aria-current` on the
   active section, every control labelled, focus visible. The Playwright suite selects by role and
   label, so an inaccessible control fails it.
