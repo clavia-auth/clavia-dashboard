@@ -48,8 +48,9 @@ export async function takeWhatClaviaAsks(page: Page, operator: Operator = OPERAT
       await enrol(page, operator);
     } else {
       // The challenge: a passkey when the sign-in needs one (the browser's authenticator answers), a code otherwise.
-      const usePasskey = page.getByRole("button", { name: "Use a passkey" });
-      const code = page.getByRole("textbox", { name: "Code" });
+      const usePasskey = page.getByRole("button", { name: /^Use (a|my) passkey$/ });
+      // "Six-digit code" on the challenge: a recovery code answers in the same field.
+      const code = page.getByRole("textbox", { name: /code$/i });
       await expect(usePasskey.or(code).first()).toBeVisible();
       if (await usePasskey.isVisible()) {
         const from = page.url();
@@ -79,6 +80,9 @@ async function passkey(page: Page): Promise<void> {
     await expect(create).toBeVisible();
     await create.click();
   } else if ((await goOn.count()) > 0) {
+    // The recovery codes of a first passkey ask for their box to be ticked first; an offer declined has none.
+    const saved = page.locator('form[action="/auth/mfa/enroll/continue"] input[type="checkbox"]');
+    if ((await saved.count()) > 0) await saved.check();
     await goOn.click();
   } else {
     await page.locator('form[action="/auth/passkeys/new"] button').click();
@@ -116,10 +120,13 @@ async function enrol(page: Page, operator: Operator): Promise<void> {
   await page.getByRole("textbox").fill(totp(secret));
   await page.getByRole("button", { name: "Turn on" }).click();
 
-  await expect(page.getByRole("heading", { level: 1, name: "Two-factor authentication is on" })).toBeVisible();
-  const recoveryCodes = await page.getByRole("listitem").allInnerTexts();
+  await expect(page.getByRole("heading", { level: 1, name: "Save your recovery codes" })).toBeVisible();
+  // The codes are the list Clavia's script reads to copy or download them; each item is a code and nothing else.
+  const recoveryCodes = await page.locator("[data-codes] li").allInnerTexts();
   remember(operator.email, { secret, recoveryCodes: recoveryCodes.map((code) => code.trim()) });
-  await page.getByRole("button", { name: "Continue" }).click();
+  // The box is ticked before going on: the browser asks for it (`required`).
+  await page.getByLabel("I have saved them somewhere safe").check();
+  await page.getByRole("button", { name: /^(Continue|Done)/ }).click();
 }
 
 /** Collects what the browser reports as broken while a test runs. */
