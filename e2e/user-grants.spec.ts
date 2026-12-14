@@ -24,7 +24,8 @@ test("an operator lets only a granted application act for people on an API", asy
     expect(await management.authorizationRefusal(other.clientId, reports.identifier, "reports:read")).toBeNull();
 
     await page.goto(`apis/${reports.id}/user-access`);
-    await page.getByRole("radio", { name: "Only granted applications" }).check();
+    // The radio asks first: it stays as it is until the dialog is confirmed, so it is clicked, not checked.
+    await page.getByRole("radio", { name: "Only granted applications" }).click();
     const admitGranted = page.getByRole("dialog", { name: /^Admit only granted applications to / });
     await expect(admitGranted).toContainText(other.name);
     await admitGranted.getByRole("button", { name: "Admit only granted" }).click();
@@ -47,7 +48,7 @@ test("an operator lets only a granted application act for people on an API", asy
     expect(await management.authorizationRefusal(granted.clientId, reports.identifier, "reports:write")).toBeNull();
 
     // Switched back, after saying the grants stop limiting anyone, every application is admitted again.
-    await page.getByRole("radio", { name: "Every application" }).check();
+    await page.getByRole("radio", { name: "Every application" }).click();
     const admitEvery = page.getByRole("dialog", { name: /^Admit every application to / });
     await expect(admitEvery).toContainText("no longer read");
     await admitEvery.getByRole("button", { name: "Admit every application" }).click();
