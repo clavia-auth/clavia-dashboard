@@ -7,7 +7,9 @@ import {
   personItem,
   rankPeople,
   requestedDialog,
+  requestingDialog,
   USER_DIALOGS,
+  withoutRequestedDialog,
 } from "@/core/finder";
 import type { ManagementScope } from "@/core/management/schemas";
 
@@ -102,5 +104,35 @@ describe("the finder's order and matches", () => {
     expect(requestedDialog("reset-mfa", USER_DIALOGS)).toBe("reset-mfa");
     expect(requestedDialog("delete", USER_DIALOGS)).toBeNull();
     expect(requestedDialog(null, USER_DIALOGS)).toBeNull();
+  });
+});
+
+describe("a confirmation requested by the address", () => {
+  const user = "/dashboard/users/3f2a";
+
+  it("is asked for in place, every other parameter and the fragment kept", () => {
+    expect(requestingDialog({ pathname: user, search: "", hash: "" }, "password-link")).toBe(
+      `${user}?do=password-link`,
+    );
+    expect(requestingDialog({ pathname: user, search: "?from=finder", hash: "#password" }, "reset-mfa")).toBe(
+      `${user}?from=finder&do=reset-mfa#password`,
+    );
+    // Asked again, it replaces the request: there is never more than one.
+    expect(requestingDialog({ pathname: user, search: "?do=deactivate", hash: "" }, "reset-mfa")).toBe(
+      `${user}?do=reset-mfa`,
+    );
+  });
+
+  it("leaves the address once closed, every other parameter and the fragment kept", () => {
+    expect(withoutRequestedDialog({ pathname: user, search: "?do=deactivate", hash: "" })).toBe(user);
+    expect(withoutRequestedDialog({ pathname: user, search: "?from=finder&do=reset-mfa&tab=2", hash: "#mfa" })).toBe(
+      `${user}?from=finder&tab=2#mfa`,
+    );
+    expect(withoutRequestedDialog({ pathname: user, search: "?do=", hash: "" })).toBe(user);
+  });
+
+  it("writes nothing when the address asks for none", () => {
+    expect(withoutRequestedDialog({ pathname: user, search: "", hash: "" })).toBeNull();
+    expect(withoutRequestedDialog({ pathname: user, search: "?from=finder", hash: "#mfa" })).toBeNull();
   });
 });

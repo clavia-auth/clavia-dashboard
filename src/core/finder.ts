@@ -118,3 +118,30 @@ export function pagesMatching<T extends Readonly<{ title: string; description: s
 export function requestedDialog<T extends string>(requested: string | null, known: readonly T[]): T | null {
   return requested !== null && (known as readonly string[]).includes(requested) ? (requested as T) : null;
 }
+
+/** Where the browser is: a page's path, its query (`?…` or empty) and its fragment (`#…` or empty). */
+export type PageAddress = Readonly<{ pathname: string; search: string; hash: string }>;
+
+/** The parameter a finder's action, or a button elsewhere on the page, asks a confirmation by. */
+export const DIALOG_PARAMETER = "do";
+
+/** The page's address asking for one of its confirmations (`?do=…`), every other parameter and the fragment kept. */
+export function requestingDialog(address: PageAddress, dialog: string): string {
+  const params = new URLSearchParams(address.search);
+  params.set(DIALOG_PARAMETER, dialog);
+
+  return `${address.pathname}?${params.toString()}${address.hash}`;
+}
+
+/**
+ * The page's address once its confirmation is closed: without `do`, every other parameter and the fragment kept. Null
+ * when it asks for none, so there is nothing to write.
+ */
+export function withoutRequestedDialog(address: PageAddress): string | null {
+  const params = new URLSearchParams(address.search);
+  if (!params.has(DIALOG_PARAMETER)) return null;
+  params.delete(DIALOG_PARAMETER);
+  const query = params.toString();
+
+  return `${address.pathname}${query === "" ? "" : `?${query}`}${address.hash}`;
+}
