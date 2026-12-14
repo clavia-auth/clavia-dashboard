@@ -138,6 +138,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 - **A chosen logo shows in the Branding tab's preview** (#189). The preview was a `blob:` URL, which the console's
   Content-Security-Policy refuses, so the image stayed broken until the logo was saved. It is read as a `data:` URL
   now, which the policy allows.
+- **Find anything stays in reach on a phone** (#86): below 900 px it is an icon beside Menu, named "Find anything",
+  instead of a row hidden behind Menu. A long deployment name or host in the top bar wraps instead of spilling out of
+  its badge. No console page scrolls sideways at 390 px, which the end-to-end suite now checks.
 
 ## [0.13.1] - 2026-12-13
 

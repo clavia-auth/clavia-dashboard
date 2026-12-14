@@ -92,11 +92,13 @@
   color: var(--danger-ink);
 }
 
-/* EnvironmentBadge */
+/* EnvironmentBadge: the host goes under the name when both do not fit, and breaks rather than overflow. */
 .cl-env {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
+  min-width: 0;
   font-size: 13px;
 }
 .cl-env-name {
@@ -109,6 +111,7 @@
   background: var(--env);
   color: var(--on-env);
   font-weight: 600;
+  white-space: nowrap;
 }
 .cl-env-dot {
   width: 7px;
@@ -121,6 +124,8 @@
   background: var(--chart-ok);
 }
 .cl-env-host {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 12.5px;
   color: var(--ink-secondary);

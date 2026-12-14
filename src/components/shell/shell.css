@@ -48,10 +48,12 @@
   border-right: 1px solid var(--line);
   overflow-y: auto;
 }
+/* The brand, with Find anything on a line of its own below it; on a phone, an icon between the brand and Menu. */
 .cl-nav-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 18px var(--space-2);
 }
 .cl-nav-brand {
   flex: 1;
@@ -91,7 +93,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
+  flex: 0 0 100%;
   height: 36px;
   box-sizing: border-box;
   padding: 0 10px;
@@ -307,6 +309,18 @@
   }
   .cl-nav-toggle {
     display: inline-flex;
+  }
+  /* Find anything as an icon the height of Menu, named by its label: the words would not fit beside the brand. */
+  .cl-find {
+    flex: none;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+  }
+  .cl-find span,
+  .cl-find kbd {
+    display: none;
   }
   .cl-nav[data-open="false"] .cl-nav-body {
     display: none;
