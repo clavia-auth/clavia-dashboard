@@ -40,7 +40,6 @@ export default async function ApplicationSignInMethodsPage({ params }: { params:
 
   return (
     <SignInMethodsForm
-      key={client.connections.join(" ")}
       clientId={client.client_id}
       name={client.name}
       connections={connections}

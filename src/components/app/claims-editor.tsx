@@ -4,6 +4,7 @@ import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 
 import { useActionFeedback } from "@/components/app/use-action-feedback";
+import { useStartOver } from "@/components/app/use-start-over";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -57,6 +58,11 @@ export function ClaimsEditor({
   const [state, setState] = useState<ActionState>(IDLE);
   const [saving, startSaving] = useTransition();
   useActionFeedback(state);
+  // What Clavia holds changed (this save, or another's): the rows start again from it, the outcome kept.
+  useStartOver(JSON.stringify(mappings), () => {
+    setRows(initial());
+    setNext(mappings.length);
+  });
 
   const drafts = (): ClaimDraft[] =>
     rows.map((row) => ({ name: row.name, kind: row.kind, detail: row.detail, value: row.value, in: row.in }));

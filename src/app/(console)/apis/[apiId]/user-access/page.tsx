@@ -50,7 +50,6 @@ export default async function ApiUserAccessPage({ params }: { params: Promise<{ 
         </CardHeader>
         <CardContent>
           <UserAccessSwitch
-            key={resourceServer.user_access}
             resourceServerId={resourceServer.id}
             audience={resourceServer.identifier}
             access={resourceServer.user_access}
@@ -88,7 +87,7 @@ export default async function ApiUserAccessPage({ params }: { params: Promise<{ 
 
             return (
               <ClientGrantEditor
-                key={`${client.client_id}:${grant?.updated_at ?? "none"}:${resourceServer.user_access}`}
+                key={client.client_id}
                 clientId={client.client_id}
                 resourceServerId={resourceServer.id}
                 audience={resourceServer.identifier}

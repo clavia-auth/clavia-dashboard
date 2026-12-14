@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useId, useState, useTransition } from "react";
 
 import { useActionFeedback } from "@/components/app/use-action-feedback";
+import { useStartOver } from "@/components/app/use-start-over";
 import { Badge, Button, Card, ConsequenceDialog, Notice } from "@/components/clavia";
 import { grantCommand, lapsedScopes, narrows } from "@/core/client-grants";
 import type { ClientGrant, GrantSubject, Permission } from "@/core/management/schemas";
@@ -67,6 +68,15 @@ export function ClientGrantEditor({
   const [state, setState] = useState<ActionState>(IDLE);
   const [pending, startTransition] = useTransition();
   useActionFeedback(state, () => setConfirming(null));
+  // The grant changed (this save, or another's), or whether the API reads it: the card starts again from it, the
+  // outcome kept.
+  useStartOver(
+    `${grant === null ? "none" : `${grant.updated_at}:${grant.scopes.join(" ")}`}:${String(inEffect)}`,
+    () => {
+      setAuthorized(grant !== null);
+      setChosen(new Set(granted));
+    },
+  );
 
   const next = permissions.map((permission) => permission.value).filter((value) => chosen.has(value));
   const changed = grant === null || next.length !== granted.length || granted.some((scope) => !chosen.has(scope));

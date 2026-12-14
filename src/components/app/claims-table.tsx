@@ -21,6 +21,7 @@ import {
 import { type ActionState, IDLE } from "@/server/action-state";
 
 import { useActionFeedback } from "./use-action-feedback";
+import { useStartOver } from "./use-start-over";
 
 type Row = ClaimDraft & { key: number };
 
@@ -62,6 +63,12 @@ export function ClaimsTable({
   const [state, setState] = useState<ActionState>(IDLE);
   const [saving, startSaving] = useTransition();
   useActionFeedback(state, () => setConfirming(false));
+  // What Clavia holds changed (this save, or another's): the table starts again from it, the outcome kept.
+  useStartOver(JSON.stringify(mappings), () => {
+    setRows(initial());
+    setNext(mappings.length);
+    setEditing(null);
+  });
 
   const drafts = (): ClaimDraft[] =>
     rows.map((row) => ({ name: row.name, kind: row.kind, detail: row.detail, value: row.value, in: row.in }));

@@ -33,7 +33,6 @@ export default async function ApplicationClaimsPage({ params }: { params: Promis
 
   return (
     <ClaimsTable
-      key={JSON.stringify(client.claims)}
       application
       name={client.name}
       mappings={client.claims}

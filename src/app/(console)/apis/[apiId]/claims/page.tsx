@@ -33,7 +33,6 @@ export default async function ApiClaimsPage({ params }: { params: Promise<{ apiI
   return (
     <ClaimsEditor
       // A saved list replaces what the editor holds, whatever was typed since.
-      key={JSON.stringify(resourceServer.claims)}
       application={false}
       mappings={resourceServer.claims}
       editable={operator.can("update:resource_servers")}
