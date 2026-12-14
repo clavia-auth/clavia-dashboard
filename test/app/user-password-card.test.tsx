@@ -133,6 +133,12 @@ describe("the Password card", () => {
     expect(html(<PasswordCard user={GRACE} canSetPassword canSendLink />)).toContain("<dt>Password</dt><dd>Set</dd>");
   });
 
+  it("says only that it is set to a Clavia that sends no date at all (0.13)", () => {
+    const older = Object.fromEntries(Object.entries(GRACE).filter(([key]) => key !== "password_changed_at")) as User;
+
+    expect(html(<PasswordCard user={older} canSetPassword canSendLink />)).toContain("<dt>Password</dt><dd>Set</dd>");
+  });
+
   it("offers a password and an invitation to an account without one", () => {
     const card = html(<PasswordCard user={{ ...GRACE, has_password: false }} canSetPassword canSendLink />);
 
