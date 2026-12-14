@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { ACCOUNT_STATUS_LABELS, accountStatus, invitationNotSent, secondFactor } from "@/core/users";
+import {
+  ACCOUNT_STATUS_LABELS,
+  accountStatus,
+  invitationNotSent,
+  PASSWORD_HELP,
+  passwordProblem,
+  secondFactor,
+} from "@/core/users";
 
 describe("an account's status", () => {
   it("is active once its address is confirmed", () => {
@@ -50,5 +57,22 @@ describe("an invitation not sent", () => {
 
   it("still says the account exists when the reason is unknown", () => {
     expect(invitationNotSent("unavailable")).toContain("The account was made");
+  });
+});
+
+describe("a password", () => {
+  it("is 8 to 256 characters, as Clavia takes it", () => {
+    expect(PASSWORD_HELP).toBe("8 to 256 characters.");
+    expect(passwordProblem("a".repeat(7))).toBe("At least 8 characters.");
+    expect(passwordProblem("a".repeat(8))).toBeNull();
+    expect(passwordProblem("a".repeat(256))).toBeNull();
+    expect(passwordProblem("a".repeat(257))).toBe("At most 256 characters.");
+  });
+
+  it("counts characters, not UTF-16 units: a passphrase with emoji is not cut short", () => {
+    const emoji = "🔑".repeat(256);
+    expect(emoji.length).toBe(512);
+    expect(passwordProblem(emoji)).toBeNull();
+    expect(passwordProblem("🔑".repeat(257))).toBe("At most 256 characters.");
   });
 });

@@ -16,6 +16,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
+- **A password of up to 256 characters** (#169), when creating a user or setting a user's password, as Clavia takes
+  it; it was 72. Characters are counted as Clavia counts them, so a passphrase with emoji is not cut short.
+
 - **The console's frame** (#146), on the Clavia design system:
   - **The navigation** in four groups, People, Apps & APIs, Security and Developers, its sections renamed after what
     an operator looks for: **Sign-in methods** (connections), **Self-registration** (initial access tokens),

@@ -149,6 +149,21 @@ describe("creating a user with a password", () => {
     expect(create).toHaveBeenCalled();
   });
 
+  it("takes a password of 256 characters, and refuses one of 257 under its field", async () => {
+    const { create } = api();
+
+    await createUser(IDLE, form({ email: "ada@example.com", password_choice: "set", password: "a".repeat(256) }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ password: "a".repeat(256) }));
+
+    create.mockClear();
+    const state = await createUser(
+      IDLE,
+      form({ email: "ada@example.com", password_choice: "set", password: "a".repeat(257) }),
+    );
+    expect(state).toMatchObject({ status: "error", fields: { password: "At most 256 characters." } });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("refuses a password too short, under its field, before Clavia is asked", async () => {
     const { create } = api();
 

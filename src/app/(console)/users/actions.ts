@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { parseMetadata } from "@/core/claims/claims";
 import { isManagementError, ManagementError, type ManagementErrorKind } from "@/core/management/errors";
-import { invitationNotSent } from "@/core/users";
+import { passwordProblem, invitationNotSent } from "@/core/users";
 import { type ActionState, parse, perform } from "@/server/actions";
 
 /**
@@ -22,7 +22,11 @@ const optional = z
   .max(255)
   .transform((value) => (value === "" ? null : value));
 
-const password = z.string().min(8, "At least 8 characters.").max(72, "At most 72 characters.");
+/** Clavia's limits on a password (`passwordProblem`), for creating a user and for setting one. */
+const password = z.string().superRefine((value, context) => {
+  const problem = passwordProblem(value);
+  if (problem !== null) context.addIssue({ code: "custom", message: problem });
+});
 
 const newAccount = {
   email: z.email("Enter an email address.").trim().max(254),
@@ -157,7 +161,7 @@ export async function updateAppMetadata(userId: string, _: ActionState, form: Fo
 }
 
 const passwordSchema = z.object({
-  password: z.string().min(8, "At least 8 characters.").max(72, "At most 72 characters."),
+  password,
 });
 
 export async function setPassword(userId: string, _: ActionState, form: FormData): Promise<ActionState> {
