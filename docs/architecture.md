@@ -96,11 +96,11 @@ fail.
 A machine application reaches an API with the client credentials grant, within its **client grant**
 there: which of the API's permissions it may ask for (clavia's `docs/design/client-grants.md`). The
 same grants are shown from both sides: an application's **APIs** tab (machine applications only) and
-an API's **Machine applications** tab, each row a switch and the API's permissions to tick. Reading
+an API's **Machine applications** tab, each pair a card with a switch and the API's permissions to tick. Reading
 needs `read:client_grants`, changing them `update:client_grants`. Clavia writes them for a person
-only, which the operator's token always is, and never on a system API: those rows show the
-`clavia clients:grant` command instead. Narrowing or removing a grant revokes the application's
-tokens on that API, as the row says before it is saved. Both tabs read every page of the lists they
+only, which the operator's token always is, and never on a system API: those cards show the
+`bin/clavia clients:grant` command instead, to copy. Narrowing or removing a grant revokes the application's
+tokens on that API, so either is confirmed first, the dialog saying what is revoked. Both tabs read every page of the lists they
 pair (`everyPage()`, up to five hundred items), since a switch per pair needs both sides whole.
 
 **User grants** are the same rows for applications acting for people, with the code or the device
@@ -110,7 +110,7 @@ application (`all`, the default) or only granted ones (`granted`), and the appli
 Switching to `granted` is confirmed first, naming the applications acting for people there without a
 grant (`losingAccess()`), whose tokens Clavia revokes; on an `all` API the grants are kept but not
 read, and the rows say so, so that they can be prepared before the switch. An application's **APIs**
-tab has two sections, _As itself_ and _For people_, each shown when it uses that kind of grant. The
+tab has two sections, _For people_ and _For itself_, each shown when it uses that kind of grant. The
 port's `userGrants` mirrors `clientGrants` under `/user-grants`; one `ClientGrantEditor` serves both,
 told the `subject`. A system API's policy and user grants show the shell commands
 (`apis:user-access`, `clients:grant --for-people`), and an application that registered itself is

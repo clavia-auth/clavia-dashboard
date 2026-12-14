@@ -4,11 +4,12 @@ import { useState, useTransition } from "react";
 
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { Badge, Button, Card, ConsequenceDialog, Notice, StatusChip } from "@/components/clavia";
+import { KIND_LABELS, METHOD_STATE_LABELS, methodState } from "@/core/connections";
 import type { Connection } from "@/core/management/schemas";
 import { type ActionState, IDLE } from "@/server/action-state";
 
 import { saveSignInMethods } from "./actions";
-import { KIND_LABELS, METHOD_STATE_LABELS, methodsChange, methodState, names } from "./methods";
+import { methodsChange, names } from "./methods";
 
 const CHIPS = { on: "in-place", off: "recommended", "needs-setup": "attention" } as const;
 

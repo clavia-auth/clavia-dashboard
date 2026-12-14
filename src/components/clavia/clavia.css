@@ -1468,3 +1468,16 @@
 .cl-colour-value {
   width: 140px;
 }
+/* A control that cannot be used yet: its help says why. */
+.cl-input:disabled,
+.cl-select:disabled,
+.cl-textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* A file to upload: the browser's own button, at a field's height. */
+.cl-file {
+  height: auto;
+  padding: 7px 12px;
+  font-size: 13.5px;
+}

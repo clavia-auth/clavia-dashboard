@@ -1,39 +1,10 @@
-import type { Connection, ConnectionStrategy } from "@/core/management/schemas";
+import { methodState } from "@/core/connections";
+import type { Connection } from "@/core/management/schemas";
 
 /**
- * What an application's Sign-in methods tab says of each connection, from what Clavia's Management API gives. The
- * kinds and the states are the words of the Sign-in methods section (#152): one word for each state on every page.
+ * What saving an application's sign-in methods changes, by the rule of the Sign-in methods section
+ * (`@/core/connections`): a method offered that is Off or Needs setup signs nobody in.
  */
-
-/** The kinds, as the Sign-in methods section names them. */
-export const KIND_LABELS: Readonly<Record<ConnectionStrategy, string>> = {
-  database: "Password pool",
-  social: "Social",
-  passwordless: "Passwordless",
-  oidc: "OpenID Connect",
-  saml: "SAML",
-};
-
-export type MethodState = "on" | "off" | "needs-setup";
-
-/** The one word for each state of a sign-in method. */
-export const METHOD_STATE_LABELS: Readonly<Record<MethodState, string>> = {
-  on: "On",
-  off: "Off",
-  "needs-setup": "Needs setup",
-};
-
-/**
- * A sign-in method's state. Switched off, it is Off whatever else is true: nobody signs in through it, in any
- * application. Switched on but unable to work (`usable` false: a social provider without the deployment's
- * credentials, the email one without mail, an OpenID Connect one whose secret no longer decrypts), it Needs setup.
- * Otherwise the sign-in pages offer it.
- */
-export function methodState(connection: Pick<Connection, "is_enabled" | "usable">): MethodState {
-  if (!connection.is_enabled) return "off";
-
-  return connection.usable ? "on" : "needs-setup";
-}
 
 /** What saving the switches changes: the methods it starts and stops offering, and what it offers after. */
 export type MethodsChange = Readonly<{

@@ -9,7 +9,7 @@ import {
 } from "@/app/(console)/applications/[clientId]/activity/what-happened";
 import { userGrantExplanation } from "@/app/(console)/applications/[clientId]/apis/words";
 import { SignInLikeness } from "@/app/(console)/applications/[clientId]/branding/sign-in-likeness";
-import { methodsChange, methodState, names } from "@/app/(console)/applications/[clientId]/connections/methods";
+import { methodsChange, names } from "@/app/(console)/applications/[clientId]/connections/methods";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { accentContrast, contrastRatio } from "@/core/branding";
 import { droppedNames } from "@/core/claims/claims";
@@ -194,13 +194,6 @@ beforeEach(() => {
 });
 
 describe("a sign-in method's state, as an application's tab says it", () => {
-  it("is Off when switched off, Needs setup when on but unable to work, On otherwise", () => {
-    expect(methodState({ is_enabled: false, usable: true })).toBe("off");
-    expect(methodState({ is_enabled: false, usable: false })).toBe("off");
-    expect(methodState({ is_enabled: true, usable: false })).toBe("needs-setup");
-    expect(methodState({ is_enabled: true, usable: true })).toBe("on");
-  });
-
   it("says what saving the switches adds and takes away, and when it leaves nothing", () => {
     const change = methodsChange(CONNECTIONS, ["acme-workforce", "google"], new Set(["google", "github"]));
     expect(change.added.map((each) => each.name)).toEqual(["github"]);

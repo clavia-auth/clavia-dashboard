@@ -118,7 +118,7 @@ export function BrandingForm({
                   )}
                 </span>
                 <input
-                  className="cl-input cl-grow"
+                  className="cl-input cl-file cl-grow"
                   type="file"
                   name="logo"
                   aria-label={logoUrl === null ? "Choose a logo" : "Choose another logo"}
@@ -183,7 +183,7 @@ export function BrandingForm({
       )}
       <Card
         title="On the sign-in page"
-        description={changed ? "As it will look once saved." : "As a person sees it, on a page of its sign-in."}
+        description={changed ? "As it will look once saved." : "As a person sees it on its sign-in page."}
       >
         <SignInLikeness name={name} accent={accent} logo={logo} />
       </Card>
