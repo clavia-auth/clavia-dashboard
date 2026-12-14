@@ -4,7 +4,7 @@ import { useActionState, useId, useState } from "react";
 
 import { ConsequenceButton } from "@/components/app/consequence-button";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Button, Card, Notice } from "@/components/clavia";
+import { Button, Card, FilePicker, Notice } from "@/components/clavia";
 import { ACCENT_COLOR, accentContrast, CLAVIA_ACCENT, LOGO_TYPES } from "@/core/branding";
 import { fieldError, IDLE } from "@/server/action-state";
 
@@ -117,13 +117,12 @@ export function BrandingForm({
                     "Clavia's logo"
                   )}
                 </span>
-                <input
-                  className="cl-input cl-file cl-grow"
-                  type="file"
+                <FilePicker
+                  className="cl-grow"
+                  label={logoUrl === null ? "Choose a logo…" : "Choose another logo…"}
                   name="logo"
-                  aria-label={logoUrl === null ? "Choose a logo" : "Choose another logo"}
                   aria-describedby={`${id}-logo`}
-                  aria-invalid={fieldError(state, "logo") !== undefined || undefined}
+                  aria-invalid={fieldError(state, "logo") !== undefined}
                   accept={LOGO_TYPES.join(",")}
                   onChange={(event) => {
                     const file = event.target.files?.[0];

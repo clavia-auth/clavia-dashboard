@@ -99,4 +99,46 @@ test.describe("an application", () => {
       await management.dispose();
     }
   });
+
+  test("names its sign-in methods' tab as everywhere else, and takes a logo through the design system's picker", async ({
+    page,
+  }) => {
+    const errors = watchForErrors(page);
+    const management = await Management.connect();
+    const name = `e2e logo ${Math.random().toString(36).slice(2, 10)}`;
+    let clientId: string | undefined;
+    try {
+      await page.goto("applications/new");
+      await page.getByRole("radio", { name: /^Single-page or native app/ }).check();
+      await page.getByLabel("Name", { exact: true }).fill(name);
+      await page.getByLabel("Redirect URIs").fill("https://app.example/callback");
+      await page.getByRole("button", { name: "Create application" }).click();
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      clientId = decodeURIComponent(new URL(page.url()).pathname.split("/").pop()!);
+
+      // The application's tabs, in the page: the console's own navigation names the section Sign-in methods too.
+      const tabs = page.getByRole("main").getByRole("navigation", { name: "Sections" });
+      await tabs.getByRole("link", { name: "Sign-in methods", exact: true }).click();
+      await expect(page).toHaveURL(/\/connections$/);
+
+      await tabs.getByRole("link", { name: "Branding" }).click();
+      const picker = page.getByLabel("Choose a logo…");
+      await expect(page.getByText("No file chosen")).toBeVisible();
+      await picker.setInputFiles({ name: "acme.png", mimeType: "image/png", buffer: Buffer.from(LOGO, "base64") });
+      await expect(page.getByText("acme.png")).toBeVisible();
+      await page.getByRole("button", { name: "Save look" }).click();
+
+      await expect(page.getByText("Logo saved.")).toBeVisible();
+      await expect(page.getByLabel("Choose another logo…")).toBeAttached();
+      await expect(page.getByText("No file chosen")).toBeVisible();
+      expect(errors).toEqual([]);
+    } finally {
+      if (clientId !== undefined) await management.deleteClient(clientId);
+      await management.dispose();
+    }
+  });
 });
+
+/** A 16 by 16 PNG, the smallest logo Clavia takes. */
+const LOGO =
+  "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGOQ9+shCTGMahjVMHw1AAD0VPkBhp9RHwAAAABJRU5ErkJggg==";

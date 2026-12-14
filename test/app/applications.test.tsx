@@ -233,8 +233,10 @@ describe("an application's header", () => {
     expect(markup).toMatch(/cl-chip-in-place">.*DPoP required<\/span>/);
     expect(markup).toContain('href="/tools/authorization-request?client=acme-reports"');
     expect(markup).toContain('aria-haspopup="menu"');
-    // The tabs stay as they were.
+    // The tabs stay as they were, the sign-in methods named as everywhere else, at the same address.
     expect(markup).toContain(">Settings</a>");
+    expect(markup).toMatch(/href="\/applications\/acme-reports\/connections"[^>]*>Sign-in methods<\/a>/);
+    expect(markup).not.toContain(">Connections</a>");
     expect(markup).toContain(">Activity</a>");
   });
 

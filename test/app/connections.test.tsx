@@ -346,4 +346,15 @@ describe("adding a sign-in method", () => {
     expect(html).not.toContain('value="social"');
     expect(html).not.toContain('value="passwordless"');
   });
+
+  it("takes a SAML metadata document from a file through the design system's picker, not the browser's own", () => {
+    const html = render(<CreateMethodForm initialKind="saml" />);
+
+    expect(html).toMatch(
+      /<input[^>]*type="file"[^>]*class="cl-file-input"[^>]*accept=".xml,application\/xml,text\/xml"/,
+    );
+    expect(html).toContain(">Upload the document…</label>");
+    expect(html).toContain("No file chosen");
+    expect(html).toContain("an XML file of at most 1 MiB");
+  });
 });

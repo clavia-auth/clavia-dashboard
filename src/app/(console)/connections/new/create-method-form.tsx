@@ -4,7 +4,7 @@ import { useActionState, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Button, Card, Field, Switch } from "@/components/clavia";
+import { Button, Card, Field, FilePicker, Switch } from "@/components/clavia";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { createConnection } from "../actions";
@@ -240,12 +240,10 @@ export function CreateMethodForm({ initialKind = "database" }: { initialKind?: C
                 />
               </Field>
               <div className="cl-field">
-                <label htmlFor={`${id}-file`} className="cl-field-label">
-                  Or upload the document
-                </label>
-                <input
+                <FilePicker
                   id={`${id}-file`}
-                  type="file"
+                  label="Upload the document…"
+                  aria-describedby={`${id}-file-help`}
                   accept=".xml,application/xml,text/xml"
                   onChange={async (event) => {
                     const file = event.target.files?.[0];
@@ -260,6 +258,9 @@ export function CreateMethodForm({ initialKind = "database" }: { initialKind?: C
                     setValues((current) => ({ ...current, saml_metadata: document }));
                   }}
                 />
+                <span id={`${id}-file-help`} className="cl-field-help">
+                  Or take the document from a file: an XML file of at most 1 MiB, put in the field above.
+                </span>
               </div>
               <Field
                 label="Person's identifier attribute"

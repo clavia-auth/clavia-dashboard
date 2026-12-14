@@ -92,7 +92,7 @@ src/
     (console)/     the signed-in console: one folder per section
   components/
     clavia/        the Clavia design system: tokens.css, clavia.css and its components (Button, StatusChip, Card,
-                   Tabs, Field, Switch, Notice, ConsequenceDialog, SecretOnce…), what every rebuilt page is made of
+                   Tabs, Field, Switch, FilePicker, Notice, ConsequenceDialog, SecretOnce…), what every rebuilt page is made of
     ui/            shadcn components, until the last section has moved to clavia/
     shell/         the frame: sidebar, operator menu, command menu, providers
     app/           shared pieces: page header, fields, pager, dialogs, badges

@@ -13,6 +13,7 @@ import {
   EmptyState,
   EnvironmentBadge,
   Field,
+  FilePicker,
   Identifier,
   Notice,
   Pager,
@@ -181,6 +182,50 @@ describe("the components", () => {
     expect(html).toContain('name="dpop"');
     expect(html).toContain("checked");
     expect(html).toMatch(/<label for="[^"]+" class="cl-field-label">Require DPoP<\/label>/);
+  });
+
+  it("render a file picker as the browser's file input, hidden from sight only, labelled by its button", () => {
+    const html = render(
+      <FilePicker label="Choose a logo…" name="logo" accept="image/png,image/webp" aria-describedby="logo-help" />,
+    );
+    const input = /<input[^>]*>/.exec(html)?.[0] ?? "";
+    const id = /id="([^"]+)"/.exec(input)?.[1];
+    expect(id).toBeTruthy();
+    // A real file input, sent with its form, taking only what it accepts, and kept in the tab order.
+    expect(input).toContain('type="file"');
+    expect(input).toContain('name="logo"');
+    expect(input).toContain('accept="image/png,image/webp"');
+    expect(input).toContain('class="cl-file-input"');
+    expect(input).not.toContain("tabindex");
+    expect(input).not.toContain("aria-hidden");
+    // Named by the button's words, described by the file chosen and the help.
+    expect(input).toContain(`aria-labelledby="${id}-button"`);
+    expect(input).toContain(`aria-describedby="${id}-chosen logo-help"`);
+    expect(input).not.toContain("aria-invalid");
+    // The button is the input's label, so a click opens the picker; assistive technology hears the input instead.
+    expect(html).toContain(
+      `<label id="${id}-button" for="${id}" class="cl-btn cl-btn-secondary cl-btn-sm cl-file-button" aria-hidden="true">Choose a logo…</label>`,
+    );
+    expect(html).toContain(`<span id="${id}-chosen" class="cl-file-chosen cl-muted">No file chosen</span>`);
+  });
+
+  it("name a file picker by aria-label when given, and mark it invalid after a refusal", () => {
+    const html = render(<FilePicker label="Upload…" aria-label="Upload the metadata document" aria-invalid />);
+    expect(html).toContain('aria-label="Upload the metadata document"');
+    expect(html).not.toContain("aria-labelledby");
+    expect(html).toContain('aria-invalid="true"');
+  });
+
+  it("show a file picker's focus on its button, and keep its input out of sight but not out of reach", () => {
+    const css = read("clavia.css");
+    const rule = (selector: string) => css.split(`${selector} {`)[1]?.split("}")[0] ?? "";
+    expect(rule(".cl-file-input:focus-visible + .cl-file-button")).toContain("outline: 2px solid var(--focus)");
+    const hidden = rule(".cl-file-input");
+    expect(hidden).toContain("position: absolute");
+    expect(hidden).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+    // It wraps at a phone's width rather than overflowing.
+    expect(rule(".cl-file-picker")).toContain("flex-wrap: wrap");
+    expect(rule(".cl-file-chosen")).toContain("overflow-wrap: anywhere");
   });
 
   it("copy an identifier with a button that says what it copies", () => {
