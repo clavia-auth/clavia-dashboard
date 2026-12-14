@@ -25,6 +25,7 @@ const user = (email: string, connection = "acme-workforce") => ({
   email,
   is_active: true,
   has_password: true,
+  password_changed_at: null,
   mfa_enrolled: false,
   connection,
 });

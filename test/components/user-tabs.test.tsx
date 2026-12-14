@@ -44,6 +44,7 @@ const USER: User = {
   email_verified: true,
   is_active: true,
   has_password: true,
+  password_changed_at: null,
   mfa_enrolled: true,
   passkey_count: 1,
   name: "Grace Hopper",

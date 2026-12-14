@@ -128,6 +128,8 @@ test("setting a user's password from the Password card says so", async ({ page }
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("button", { name: "Set a new password…" })).toBeVisible();
     await expect(page.getByText(/ has neither a password nor a passkey\.$/)).toBeHidden();
+    // The card says when it was set (#201), now that Clavia keeps it.
+    await expect(page.locator("dd", { hasText: /^Set / }).locator("time")).toBeVisible();
     expect(await management.user(userId)).toMatchObject({ has_password: true });
     expect(errors).toEqual([]);
   } finally {

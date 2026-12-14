@@ -47,7 +47,7 @@ test("the encryption keys are listed, a next one prepared, and rotated apart fro
   await page.goto("audit");
   await expect(page.getByRole("heading", { level: 1, name: "Audit log" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Encryption key rotated" }).first()).toBeVisible();
-  // A type the contract does not name yet filters the log too: Clavia reads the filter as a string.
+  // An encryption key's events filter the log too.
   await page.goto("audit?type=encryption_key.rotated");
   await expect(page.getByRole("cell", { name: "Encryption key rotated" }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "Signed in" })).toHaveCount(0);

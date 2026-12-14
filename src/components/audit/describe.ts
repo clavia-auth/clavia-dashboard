@@ -2,16 +2,6 @@ import type { Route } from "next";
 
 import type { AuditEvent, AuditEventType, AuditTargetType } from "@/core/management/schemas";
 
-/**
- * The event types Clavia records that the contract the dashboard is built on does not name yet: Clavia 0.13 records an
- * encryption key's creation and rotation, but its Management API document leaves them out of `AuditEvent.type`. They
- * are given their words here; once the contract names them, this union only repeats it.
- */
-type UncontractedEventType = "encryption_key.created" | "encryption_key.rotated";
-
-/** An event type the dashboard has words for: every type of the contract, which the record below must cover. */
-export type KnownEventType = AuditEventType | UncontractedEventType;
-
 /** How an event type is shown: its words, the group the filters list it under, and how much it catches the eye. */
 export type EventDescription = Readonly<{ label: string; group: string; tone: Tone }>;
 
@@ -19,7 +9,7 @@ export type EventDescription = Readonly<{ label: string; group: string; tone: To
 export const OTHER_EVENTS = "Other";
 
 /** The words an operator reads for each kind of event, and how much it should catch the eye. */
-const EVENT_TYPES: Readonly<Record<KnownEventType, EventDescription>> = {
+const EVENT_TYPES: Readonly<Record<AuditEventType, EventDescription>> = {
   "authentication.succeeded": { label: "Signed in", group: "Sign-in", tone: "neutral" },
   "authentication.failed": { label: "Sign-in refused", group: "Sign-in", tone: "warning" },
   "session.ended": { label: "Session ended", group: "Sign-in", tone: "neutral" },
@@ -113,9 +103,9 @@ export type Tone = "neutral" | "positive" | "warning" | "danger";
 export const PERIODS = { "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days" } as const;
 
 /** Every event type the dashboard knows, in the order the filter lists them. */
-export const ALL_EVENT_TYPES = Object.keys(EVENT_TYPES) as KnownEventType[];
+export const ALL_EVENT_TYPES = Object.keys(EVENT_TYPES) as AuditEventType[];
 
-export function isEventType(value: string): value is KnownEventType {
+export function isEventType(value: string): value is AuditEventType {
   return Object.hasOwn(EVENT_TYPES, value);
 }
 
@@ -128,10 +118,7 @@ export function describeEvent(type: string): EventDescription {
   return isEventType(type) ? EVENT_TYPES[type] : { label: type, group: OTHER_EVENTS, tone: "neutral" };
 }
 
-/** A target type Clavia records that the contract does not name yet (see `UncontractedEventType`). */
-type UncontractedTargetType = "encryption_key";
-
-const TARGET_TYPES: Readonly<Record<AuditTargetType | UncontractedTargetType, string>> = {
+const TARGET_TYPES: Readonly<Record<AuditTargetType, string>> = {
   user: "User",
   client: "Application",
   resource_server: "API",

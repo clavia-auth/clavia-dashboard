@@ -1,4 +1,5 @@
-import { ALL_EVENT_TYPES, describeEvent, type KnownEventType } from "@/components/audit/describe";
+import { ALL_EVENT_TYPES, describeEvent } from "@/components/audit/describe";
+import type { AuditEventType } from "@/core/management/schemas";
 
 /** The value that stands for every event type. */
 export const ALL_EVENTS = "*";
@@ -11,7 +12,7 @@ export const ALL_EVENTS = "*";
 export type PickerSection = Readonly<{
   title: string;
   description?: string;
-  groups: readonly Readonly<{ group: string; types: readonly KnownEventType[] }>[];
+  groups: readonly Readonly<{ group: string; types: readonly AuditEventType[] }>[];
 }>;
 
 const CONFIGURATION = [
@@ -31,7 +32,7 @@ const CONFIGURATION = [
 const ACTIVITY = ["Sign-in", "Consent", "Tokens"] as const;
 
 /** `webhook.tested` goes to the endpoint tested and to no other: it is never one to subscribe to. */
-const NOT_SUBSCRIBABLE: readonly KnownEventType[] = ["webhook.tested"];
+const NOT_SUBSCRIBABLE: readonly AuditEventType[] = ["webhook.tested"];
 
 function groupsOf(names: readonly string[]) {
   return names.map((group) => ({
@@ -54,7 +55,7 @@ export const PICKER_SECTIONS: readonly PickerSection[] = [
 ];
 
 /** Every type the picker offers. */
-export const SUBSCRIBABLE: readonly KnownEventType[] = PICKER_SECTIONS.flatMap((section) =>
+export const SUBSCRIBABLE: readonly AuditEventType[] = PICKER_SECTIONS.flatMap((section) =>
   section.groups.flatMap((group) => group.types),
 );
 

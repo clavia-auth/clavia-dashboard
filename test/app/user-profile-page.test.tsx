@@ -38,6 +38,7 @@ const GRACE = {
   id: "8d0f5a52-4a1c-4c4e-9d55-0d1b6a8f0c11",
   connection: "acme-workforce",
   has_password: true,
+  password_changed_at: null,
   app_metadata: {},
 } as unknown as User;
 
