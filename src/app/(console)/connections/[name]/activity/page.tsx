@@ -62,7 +62,7 @@ export default async function ConnectionActivityPage({ params }: { params: Promi
               <tbody>
                 {events.items.map((event) => (
                   <tr key={event.id}>
-                    <td>
+                    <td className="cl-nowrap">
                       <RelativeTime value={event.occurred_at} />
                     </td>
                     <td>

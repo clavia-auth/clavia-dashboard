@@ -145,7 +145,7 @@ function TokensTable({
                   <StatusChip state={TOKEN_CHIPS[state]}>{TOKEN_STATE_LABELS[state]}</StatusChip>
                 </td>
                 <td>
-                  <span className="flex flex-wrap gap-1.5">
+                  <span className="cl-badges">
                     {enterprise ? <Badge mono>{token.subject_attribute}</Badge> : null}
                     {token.addresses_trusted ? <Badge>Addresses trusted</Badge> : null}
                     {token.delete_deactivates ? <Badge>Delete deactivates</Badge> : null}
@@ -157,7 +157,7 @@ function TokensTable({
                     ) : null}
                   </span>
                 </td>
-                <td>
+                <td className="cl-nowrap">
                   {token.state === "revoked" ? (
                     <>
                       <span aria-hidden="true">—</span>
@@ -167,7 +167,7 @@ function TokensTable({
                     <RelativeTime value={token.expires_at} />
                   )}
                 </td>
-                <td>
+                <td className="cl-nowrap">
                   <RelativeTime value={token.created_at} />
                 </td>
                 <td>

@@ -29,12 +29,12 @@ export default async function ConnectionSettingsPage({ params }: { params: Promi
           {applications.items.length === 0 ? (
             <EmptyState title="None of your applications offers it">Open an application to offer it there.</EmptyState>
           ) : (
-            <ul className="flex flex-wrap gap-2">
+            <ul className="cl-badges">
               {applications.items.map((application) => (
                 <li key={application.id}>
                   <Link
                     href={`/applications/${encodeURIComponent(application.id)}/connections` as Route}
-                    className="cl-badge"
+                    className="cl-badge cl-badge-link"
                   >
                     {application.name}
                   </Link>

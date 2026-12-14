@@ -95,9 +95,9 @@ export default async function IdentityProviderPage({ params }: { params: Promise
                     <td>
                       <Identifier value={certificate.sha256} />
                     </td>
-                    <td>
+                    <td className="cl-nowrap">
                       {expiry.kind === "unstated" ? (
-                        <span className="cl-sub">Not stated</span>
+                        <span className="cl-muted">Not stated</span>
                       ) : expiry.kind === "later" ? (
                         expiry.label
                       ) : (
@@ -158,7 +158,7 @@ export default async function IdentityProviderPage({ params }: { params: Promise
 }
 
 function Attribute({ value, fallback = "Not mapped" }: { value: string | null; fallback?: string }) {
-  return value !== null ? <span className="cl-mono">{value}</span> : <span className="cl-sub">{fallback}</span>;
+  return value !== null ? <span className="cl-mono">{value}</span> : <span className="cl-muted">{fallback}</span>;
 }
 
 /** What the method accepts of an assertion, as one phrase. */
