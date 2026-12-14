@@ -84,7 +84,7 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     title: "Self-registration",
-    href: "/initial-access-tokens",
+    href: "/self-registration",
     icon: "tokens",
     needs: "read:initial_access_tokens",
     description: "Let software register itself (initial access tokens)",
@@ -92,7 +92,7 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     title: "Keys",
-    href: "/signing-keys",
+    href: "/keys",
     icon: "keys",
     needs: "read:signing_keys",
     description: "Signing, encryption and SAML keys",

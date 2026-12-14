@@ -20,6 +20,19 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   every application and only granted ones is confirmed both ways, saying what happens. **Claims** is the same table as
   an application's, and a new **Activity** tab lists the API's own events. Nothing to do on upgrading: no new scope, no
   new setting.
+- **Keys and Self-registration on the Clavia design system** (#157). **Keys** is one page at `/keys` with three tabs,
+  Signing keys, Encryption keys and SAML keys, each with its count. The Signing keys tab opens with a posture line
+  ("The next key has been published for 31 days", or what to do when there is no next key or it is under an hour old),
+  then each key's state, what it does and when it leaves the key set, with its certificate or, for a retired key,
+  **Revoke…**. **Rotate…** and **A key may be exposed…** (rotate and revoke, with "revoke" typed) are in the head, and
+  every rotation says first what happens, what stops and what keeps working. The empty states now say what the server
+  does: a signing key is made by `bin/clavia keys:generate`, never on first use, and issuing without one is an error.
+  **Self-registration** (`/self-registration`) says how registration is open: the registration endpoint Clavia
+  publishes, or that it publishes none because registration is off, who may register, how many unvetted applications
+  registered, and how `CLAVIA_CLIENT_REGISTRATION` sets it. Its access tokens show their ID, state, registrations used
+  and expiry; **Issue access token…** shows the new token once, with the registration endpoint to give the partner,
+  and revoking one asks for its description. The old addresses, `/signing-keys` and `/initial-access-tokens`, lead to
+  the new ones. Nothing to do on upgrading: no new scope, no new setting.
 
 ## [0.14.2] - 2026-12-14
 

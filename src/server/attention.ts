@@ -22,6 +22,6 @@ export async function attentionOf(
 
   return {
     ...(webhooks ? { "/webhooks": webhooks } : {}),
-    ...(keys ? { "/signing-keys": keys } : {}),
+    ...(keys ? { "/keys": keys } : {}),
   };
 }
