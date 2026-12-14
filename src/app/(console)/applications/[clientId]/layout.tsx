@@ -38,7 +38,7 @@ export default async function ApplicationLayout({ params, children }: Props) {
   const tabs = [
     { label: "Settings", href: base as Route },
     ...(client.grant_types.includes("authorization_code")
-      ? [{ label: "Connections", href: `${base}/connections` as Route }]
+      ? [{ label: "Sign-in methods", href: `${base}/connections` as Route }]
       : []),
     // A third-party application is shown what it is given, and no consent screen names a claim.
     // What an application may ask each API for, as itself (client credentials) or for people (code, device).

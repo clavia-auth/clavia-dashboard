@@ -16,6 +16,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
+- **An application's Sign-in methods tab** (#184) is called so, as its page, the navigation and the section are; it
+  read Connections. Its address is unchanged.
+- **The file inputs on the design system** (#184): the Branding tab's logo and a new SAML method's metadata document
+  are chosen with a button ("Choose a logo…", "Upload the document…") beside the name of the file chosen, instead of
+  the browser's own "Choose File". The browser's file input is still there, out of sight, for the keyboard and screen
+  readers. The design system gains `FilePicker`.
 - **A user's Profile tab in two columns** (#177), as designed: the profile on the left, the password above the
   application metadata on the right, one column on a phone. The design system gains `.cl-columns` and `.cl-stack`.
 

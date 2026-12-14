@@ -9,6 +9,7 @@ export { ConsequenceDialog } from "./consequence-dialog";
 export { Modal } from "./dialog";
 export { MoreMenu, type MoreMenuItem } from "./more-menu";
 export { Field } from "./field";
+export { FilePicker } from "./file-picker";
 export { Identifier } from "./identifier";
 export { Card, EmptyState, Notice, Tabs, type NoticeTone, type TabItem } from "./layout";
 export { Pager } from "./pager";

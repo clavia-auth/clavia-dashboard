@@ -361,6 +361,10 @@ describe("the Branding tab", () => {
     expect(markup).toContain("background:#1f4e8c;color:#ffffff");
     expect(markup).toContain("Save look");
     expect(markup).not.toContain("Clavia shows none of it");
+    // The logo is chosen through the design system's picker, still sent as the form's logo.
+    expect(markup).toMatch(/<input[^>]*type="file"[^>]*class="cl-file-input"[^>]*name="logo"/);
+    expect(markup).toMatch(/>Choose (?:a|another) logo…<\/label>/);
+    expect(markup).toContain("No file chosen");
   });
 
   it("says Clavia shows none of it for an application nobody checked", async () => {
