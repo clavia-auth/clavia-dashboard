@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SAML_PRESETS, samlPreset } from "@/app/(console)/connections/saml-presets";
+import { SAML_PRESETS, samlPreset } from "@/app/(console)/connections/new/saml-presets";
 
 describe("SAML presets", () => {
   it("offers Entra ID, Okta, ADFS and Google Workspace", () => {

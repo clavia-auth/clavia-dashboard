@@ -1,24 +1,24 @@
 "use client";
 
-import { RefreshCwIcon } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useActionState } from "react";
 
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/clavia";
 import { IDLE } from "@/server/action-state";
 
-import { refreshSamlMetadata } from "../actions";
+import { refreshSamlMetadata } from "../../actions";
 
-/** Read the identity provider's metadata again, after it rolled a certificate over. */
+/** Read the identity provider's metadata again, after it rolled a certificate over; the outcome is toasted. */
 export function RefreshMetadataButton({ name }: { name: string }) {
   const [state, action, pending] = useActionState(refreshSamlMetadata.bind(null, name), IDLE);
   useActionFeedback(state);
 
   return (
     <form action={action}>
-      <Button type="submit" variant="outline" disabled={pending}>
-        {pending ? <Spinner /> : <RefreshCwIcon aria-hidden />} Refresh metadata
+      <Button type="submit" size="sm" disabled={pending} aria-busy={pending}>
+        <RefreshCw size={14} aria-hidden="true" />
+        Refresh metadata
       </Button>
     </form>
   );

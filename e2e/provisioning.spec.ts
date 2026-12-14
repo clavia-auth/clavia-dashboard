@@ -30,7 +30,7 @@ async function scim(page: Page, call: { method: string; url: string; token: stri
 }
 
 // A directory (Entra ID, Okta) creates, updates and removes a connection's accounts through SCIM 2.0 with a
-// token the operator issues from the connection's page. The token and the base URL are shown once; a revoked
+// token the operator issues from the sign-in method's Provisioning tab. The token and the base URL are shown once; a revoked
 // token stops the directory at once, and the accounts it provisioned stay.
 test.describe("provisioning", () => {
   test("a directory provisions an account with the token the dashboard issues, until it is revoked", async ({
@@ -42,19 +42,25 @@ test.describe("provisioning", () => {
     let userId: string | undefined;
 
     try {
-      // The operator issues a token for the password pool.
-      await page.goto("connections/password");
-      await page.getByRole("button", { name: "Issue token" }).click();
-      await page.getByLabel("Description").fill(description);
-      await page.getByRole("dialog").getByRole("button", { name: "Issue token" }).click();
+      // The operator issues a token for the password pool, from its Provisioning tab.
+      await page.goto("connections/password/provisioning");
+      await page.getByRole("button", { name: "Issue token…" }).click();
+      const form = page.getByRole("dialog", { name: "Issue a provisioning token" });
+      await form.getByLabel("Description").fill(description);
+      await form.getByRole("button", { name: "Issue token" }).click();
 
-      // The base URL and the token, once.
-      const shown = page.getByRole("dialog", { name: "Copy the token and the base URL now" });
+      // The base URL and the token, once: masked until shown, and the dialog stays until they are stored.
+      const shown = page.getByRole("dialog", { name: `Token issued for ${description}` });
       await expect(shown).toBeVisible();
-      const [baseUrl, token] = await shown.locator("code").allInnerTexts();
+      const baseUrl = (await shown.locator(".cl-id-value").innerText()).trim();
+      await shown.getByRole("button", { name: "Show" }).click();
+      const token = (await shown.locator(".cl-secret-value").innerText()).trim();
       expect(baseUrl).toMatch(/\/scim\/v2$/);
       expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-      await shown.getByRole("button", { name: "I have copied it" }).click();
+      await expect(shown.getByRole("button", { name: "Done" })).toBeDisabled();
+      await shown.getByLabel("I have stored it somewhere safe").check();
+      await shown.getByRole("button", { name: "Done" }).click();
+      await expect(shown).toBeHidden();
       await expect(page.getByRole("row", { name: new RegExp(description) })).toContainText("Active");
 
       // The directory creates an account.
@@ -80,9 +86,12 @@ test.describe("provisioning", () => {
       await expect(page.getByRole("link", { name: email })).toBeVisible();
 
       // The operator revokes the token: the directory is refused at once, and the account stays.
-      await page.goto("connections/password");
+      await page.goto("connections/password/provisioning");
       await page.getByRole("button", { name: `Revoke ${description}` }).click();
-      await page.getByRole("alertdialog").getByRole("button", { name: "Revoke token" }).click();
+      const revoke = page.getByRole("dialog", { name: `Revoke “${description}”?` });
+      await expect(revoke.getByRole("button", { name: "Revoke token" })).toBeDisabled();
+      await revoke.getByLabel(`Type ${description} to confirm`).fill(description);
+      await revoke.getByRole("button", { name: "Revoke token" }).click();
       await expect(page.getByRole("row", { name: new RegExp(description) })).toContainText("Revoked");
 
       const refused = await scim(page, { method: "GET", url: `${baseUrl}/Users/${userId}`, token });

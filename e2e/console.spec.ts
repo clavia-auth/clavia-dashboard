@@ -76,9 +76,11 @@ test("a password pool offers provisioning tokens", async ({ page }) => {
   const errors = watchForErrors(page);
 
   await page.goto("connections/password");
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Provisioning" }).click();
 
-  await expect(page.getByText("Provisioning", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Issue token" })).toBeVisible();
+  await expect(page).toHaveURL(/\/connections\/password\/provisioning$/);
+  await expect(page.getByRole("heading", { name: "Directory provisioning" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Issue token…" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

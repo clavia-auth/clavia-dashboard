@@ -20,7 +20,7 @@ const CONFIGURATION = [
   "Applications",
   "APIs",
   "Roles",
-  "Connections",
+  "Sign-in methods",
   "Signing keys",
   "SAML keys",
   "Initial access tokens",

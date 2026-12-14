@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { Connection } from "@/core/management/schemas";
 import { type ActionState, parse, perform } from "@/server/actions";
 
-import { PROVISIONING_EXPIRIES } from "./[name]/provisioning-expiries";
+import { PROVISIONING_EXPIRIES } from "./[name]/provisioning/expiries";
 
 const optional = z
   .string()
@@ -41,13 +41,21 @@ const samlSchema = z
     path: ["metadata_url"],
   });
 
+/**
+ * A sign-in method's name: in addresses and the API, never changed. `new` is refused here because `/connections/new`
+ * is the page that adds one, so a method of that name could never be opened.
+ */
+const methodName = (example: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9][a-z0-9-]{0,62}$/, `Lowercase letters, digits and dashes, such as ${example}.`)
+    .refine((name) => name !== "new", "“new” is taken by this dashboard's own page: choose another name.");
+
 const createSchema = z.discriminatedUnion("strategy", [
   z.object({
     strategy: z.literal("database"),
-    name: z
-      .string()
-      .trim()
-      .regex(/^[a-z0-9][a-z0-9-]{0,62}$/, "Lowercase letters, digits and dashes, such as staff."),
+    name: methodName("staff"),
     display_name: z.string().trim().min(1, "Give it a name people read.").max(100),
     is_domain_connection: z.boolean(),
     allow_sign_up: z.boolean(),
@@ -55,10 +63,7 @@ const createSchema = z.discriminatedUnion("strategy", [
   }),
   z.object({
     strategy: z.literal("oidc"),
-    name: z
-      .string()
-      .trim()
-      .regex(/^[a-z0-9][a-z0-9-]{0,62}$/, "Lowercase letters, digits and dashes, such as okta."),
+    name: methodName("okta"),
     display_name: z.string().trim().min(1, "Give it a name people read.").max(100),
     is_domain_connection: z.boolean(),
     oidc_issuer: z.url("The provider's issuer, an https URL.").trim(),
@@ -71,10 +76,7 @@ const createSchema = z.discriminatedUnion("strategy", [
   }),
   z.object({
     strategy: z.literal("saml"),
-    name: z
-      .string()
-      .trim()
-      .regex(/^[a-z0-9][a-z0-9-]{0,62}$/, "Lowercase letters, digits and dashes, such as acme-entra."),
+    name: methodName("acme-entra"),
     display_name: z.string().trim().min(1, "Give it a name people read.").max(100),
     is_domain_connection: z.boolean(),
     saml: samlSchema,
@@ -114,10 +116,10 @@ export async function createConnection(_: ActionState, form: FormData): Promise<
     return parsed.state;
   }
   const state = await perform(async ({ api }) => {
-    // Requiring provisioning is switched on from the connection's SCIM settings, once a directory is set up.
+    // Requiring provisioning is switched on from the method's settings, once a directory is set up.
     await api.connections.create({ ...parsed.data, is_enabled: true, require_provisioning: false });
 
-    return `Created ${parsed.data.display_name}.`;
+    return `Added ${parsed.data.display_name}.`;
   });
   if (state.status === "success") {
     redirect(`/connections/${parsed.data.name}` as Route);
@@ -128,7 +130,6 @@ export async function createConnection(_: ActionState, form: FormData): Promise<
 
 const updateSchema = z.object({
   display_name: z.string().trim().min(1, "Give it a name people read.").max(100),
-  is_enabled: z.boolean(),
   is_domain_connection: z.boolean(),
   allow_sign_up: z.boolean().optional(),
   require_verified_email: z.boolean().optional(),
@@ -144,7 +145,8 @@ const updateSchema = z.object({
 });
 
 /**
- * Saves a connection's settings. `strategy` says which fields its form has: the OpenID Connect
+ * Saves a sign-in method's settings, never whether it is on: switching it off goes through its own confirmation.
+ * `strategy` says which fields its form has: the OpenID Connect
  * settings for a provider, the self-service switches for a pool, the passkey offer for a pool and the `email`
  * connection, and for either kind of enterprise connection whether only the people a directory provisioned may
  * sign in.
@@ -161,7 +163,6 @@ export async function updateConnection(
   const offersPasskeys = pool || strategy === "passwordless";
   const parsed = parse(updateSchema, {
     display_name: form.get("display_name"),
-    is_enabled: form.get("is_enabled") === "on",
     is_domain_connection: form.get("is_domain_connection") === "on",
     allow_sign_up: pool ? form.get("allow_sign_up") === "on" : undefined,
     require_verified_email: pool ? form.get("require_verified_email") === "on" : undefined,
@@ -182,7 +183,7 @@ export async function updateConnection(
     await api.connections.update(name, changes);
     refresh();
 
-    return "Connection saved.";
+    return "Settings saved.";
   });
 }
 
@@ -198,7 +199,7 @@ export async function refreshSamlMetadata(name: string): Promise<ActionState> {
 
 /** An issued token's value and base URL, handed to the form once: Clavia keeps only the token's digest. */
 export type ProvisioningIssuedState = ActionState & {
-  readonly issued?: { token: string; baseUrl: string; description: string };
+  readonly issued?: { token: string; baseUrl: string; description: string; expiresAt: string };
 };
 
 const issueProvisioningSchema = z.object({
@@ -237,7 +238,12 @@ export async function issueProvisioningToken(
   let issued: ProvisioningIssuedState["issued"];
   const state = await perform(async ({ api }) => {
     const created = await api.provisioningTokens.issue({ connection, ...parsed.data });
-    issued = { token: created.token, baseUrl: created.base_url, description: created.description };
+    issued = {
+      token: created.token,
+      baseUrl: created.base_url,
+      description: created.description,
+      expiresAt: created.expires_at,
+    };
     refresh();
 
     return `Issued “${created.description}”.`;
@@ -260,7 +266,7 @@ export async function setConnectionEnabled(name: string, enabled: boolean): Prom
     await api.connections.update(name, { is_enabled: enabled });
     refresh();
 
-    return enabled ? "Connection switched on." : "Connection switched off.";
+    return enabled ? "Sign-in method switched on." : "Sign-in method switched off.";
   });
 }
 
@@ -268,7 +274,7 @@ export async function deleteConnection(name: string): Promise<ActionState> {
   const state = await perform(async ({ api }) => {
     await api.connections.delete(name);
 
-    return "Connection deleted.";
+    return "Sign-in method deleted.";
   });
   if (state.status === "success") {
     redirect("/connections");

@@ -87,8 +87,8 @@ test.describe("step-up", () => {
       await expect(offer).not.toBeChecked();
 
       await offer.click();
-      await page.getByRole("button", { name: "Save connection" }).click();
-      await expect(page.getByText("Connection saved.")).toBeVisible();
+      await page.getByRole("button", { name: "Save settings" }).click();
+      await expect(page.getByText("Settings saved.")).toBeVisible();
       await page.reload();
       await expect(page.getByRole("switch", { name: "Offer a passkey after sign-in" })).toBeChecked();
     } finally {
