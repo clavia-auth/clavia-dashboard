@@ -25,13 +25,14 @@ test.describe("open registration", () => {
       await expect(page.getByRole("row").filter({ hasText: unvetted.name })).toHaveCount(0);
 
       await page.goto(`apis/${apiId}`);
-      const open = page.getByRole("switch", { name: "Applications nobody vetted may get tokens" });
+      const open = page.getByRole("switch", { name: "Accept unvetted applications" });
       await expect(open).not.toBeChecked();
       await open.click();
-      await page.getByRole("button", { name: "Save settings" }).click();
+      // Opening up breaks nothing live: it saves at once.
+      await page.getByRole("button", { name: "Save change", exact: true }).click();
       await expect(page.getByText("Settings saved.")).toBeVisible();
       await page.reload();
-      await expect(page.getByRole("switch", { name: "Applications nobody vetted may get tokens" })).toBeChecked();
+      await expect(page.getByRole("switch", { name: "Accept unvetted applications" })).toBeChecked();
     } finally {
       await management.deleteApi(apiId);
       await management.deleteClient(unvetted.clientId);
@@ -44,8 +45,8 @@ test.describe("open registration", () => {
     try {
       await page.goto(`apis/${await management.managementApiId()}`);
 
-      await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible();
-      await expect(page.getByRole("switch", { name: "Applications nobody vetted may get tokens" })).toHaveCount(0);
+      await expect(page.getByRole("group", { name: "Token format" })).toBeVisible();
+      await expect(page.getByRole("switch", { name: "Accept unvetted applications" })).toHaveCount(0);
     } finally {
       await management.dispose();
     }

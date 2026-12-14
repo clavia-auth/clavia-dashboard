@@ -14,13 +14,18 @@ test.describe("passkey policies", () => {
       await expect(page.getByRole("radio", { name: "Whatever the sign-in asks" })).toBeChecked();
 
       await passkey.click();
-      await page.getByRole("button", { name: "Save settings" }).click();
+      // A stronger sign-in refuses whoever cannot give it: saving asks first.
+      await page.getByRole("button", { name: "Save change…" }).click();
+      await page
+        .getByRole("dialog", { name: /^Save this change to / })
+        .getByRole("button", { name: "Save change", exact: true })
+        .click();
       await expect(page.getByText("Settings saved.")).toBeVisible();
       await page.reload();
       await expect(page.getByRole("radio", { name: "A passkey is required" })).toBeChecked();
 
       await page.getByRole("radio", { name: "Whatever the sign-in asks" }).click();
-      await page.getByRole("button", { name: "Save settings" }).click();
+      await page.getByRole("button", { name: "Save change", exact: true }).click();
       await expect(page.getByText("Settings saved.")).toBeVisible();
       await page.reload();
       await expect(page.getByRole("radio", { name: "Whatever the sign-in asks" })).toBeChecked();

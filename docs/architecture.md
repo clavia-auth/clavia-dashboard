@@ -96,7 +96,7 @@ fail.
 A machine application reaches an API with the client credentials grant, within its **client grant**
 there: which of the API's permissions it may ask for (clavia's `docs/design/client-grants.md`). The
 same grants are shown from both sides: an application's **APIs** tab (machine applications only) and
-an API's **Machine applications** tab, each pair a card with a switch and the API's permissions to tick. Reading
+an API's **Machine access** tab, each pair a card with a switch and the API's permissions to tick. Reading
 needs `read:client_grants`, changing them `update:client_grants`. Clavia writes them for a person
 only, which the operator's token always is, and never on a system API: those cards show the
 `bin/clavia clients:grant` command instead, to copy. Narrowing or removing a grant revokes the application's
@@ -105,17 +105,32 @@ pair (`everyPage()`, up to five hundred items), since a switch per pair needs bo
 
 **User grants** are the same rows for applications acting for people, with the code or the device
 grant (clavia's `docs/design/user-grants.md`): what each may carry on an API for a person, on top of
-their roles and consent. An API's **User access** tab holds its policy, `user_access`: every
+their roles and consent. An API's **Access for people** tab holds its policy, `user_access`: every
 application (`all`, the default) or only granted ones (`granted`), and the applications to grant.
-Switching to `granted` is confirmed first, naming the applications acting for people there without a
-grant (`losingAccess()`), whose tokens Clavia revokes; on an `all` API the grants are kept but not
+Switching is confirmed both ways: to `granted`, naming the applications acting for people there without a
+grant (`losingAccess()`), whose tokens Clavia revokes; back to `all`, saying the grants stop limiting anyone; on an `all` API the grants are kept but not
 read, and the rows say so, so that they can be prepared before the switch. An application's **APIs**
 tab has two sections, _For people_ and _For itself_, each shown when it uses that kind of grant. The
 port's `userGrants` mirrors `clientGrants` under `/user-grants`; one `ClientGrantEditor` serves both,
 told the `subject`. A system API's policy and user grants show the shell commands
 (`apis:user-access`, `clients:grant --for-people`), and an application that registered itself is
-offered only an API that accepts such applications (`mayReach()`). Creating an API offers the policy,
-`all` preselected.
+offered only an API that accepts such applications (`mayReach()`). A new API admits every application
+(Clavia's default); the policy is chosen on its Access for people tab.
+
+## Who reaches an API
+
+Clavia has no query for who holds an API's permissions, so an API's page works it out from what the Management API
+gives (`core/api-access.ts`, read by `apis/[apiId]/data.ts` and `stake.ts`). **Roles**: the role list carries no
+permissions, so every role is read on its own (ten at a time, the first five hundred), and those holding one of the
+API's permissions kept, with their holder counts. **Grants**: the client and user grants on the API, named by their
+applications. The Permissions tab reads both while it shows (a promise its client editor waits for only in the removal
+dialog), and saving a removal lists the roles and grants that lose the permission first. Deleting the API counts who
+loses access when its dialog opens (`accessAtStake`, a server action, so no page pays for it): the applications that can
+get a token for it now (`applicationsWithAccess()`: a machine application with a client grant; an application acting
+for people that the API admits, by its user grant when it admits only granted ones), and the people holding a role on
+it, each counted once across roles, read holder by holder (past five hundred a role, the count is a floor). Where the
+API does not enforce roles a person's roles narrow nothing there, so the dialog says everyone signing in through those
+applications loses it, without a number. A part the operator's scopes cannot read names the scope instead.
 
 ## An API's fine-grained authorization
 

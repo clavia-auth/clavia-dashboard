@@ -24,11 +24,12 @@ test("an operator lets only a granted application act for people on an API", asy
     expect(await management.authorizationRefusal(other.clientId, reports.identifier, "reports:read")).toBeNull();
 
     await page.goto(`apis/${reports.id}/user-access`);
-    await page.getByRole("switch", { name: "Only granted applications" }).click();
-    await expect(page.getByRole("alertdialog")).toContainText(other.name);
-    await page.getByRole("button", { name: "Admit only granted" }).click();
+    await page.getByRole("radio", { name: "Only granted applications" }).check();
+    const admitGranted = page.getByRole("dialog", { name: /^Admit only granted applications to / });
+    await expect(admitGranted).toContainText(other.name);
+    await admitGranted.getByRole("button", { name: "Admit only granted" }).click();
     await expect(page.getByText("Only granted applications may act for people on this API now.")).toBeVisible();
-    await expect(page.getByRole("switch", { name: "Only granted applications" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Only granted applications" })).toBeChecked();
 
     expect(await management.authorizationRefusal(other.clientId, reports.identifier, "reports:read")).toBe(
       "access_denied",
@@ -45,12 +46,15 @@ test("an operator lets only a granted application act for people on an API", asy
     await expect(page.locator("[data-sonner-toast]").first()).toHaveText(/^Access saved\./);
     expect(await management.authorizationRefusal(granted.clientId, reports.identifier, "reports:write")).toBeNull();
 
-    // Switched back, every application is admitted again, and the switch says so.
-    await page.getByRole("switch", { name: "Only granted applications" }).click();
+    // Switched back, after saying the grants stop limiting anyone, every application is admitted again.
+    await page.getByRole("radio", { name: "Every application" }).check();
+    const admitEvery = page.getByRole("dialog", { name: /^Admit every application to / });
+    await expect(admitEvery).toContainText("no longer read");
+    await admitEvery.getByRole("button", { name: "Admit every application" }).click();
     await expect(page.locator("[data-sonner-toast]").first()).toHaveText(
       /^Every application may act for people on this API now\./,
     );
-    await expect(page.getByRole("switch", { name: "Only granted applications" })).not.toBeChecked();
+    await expect(page.getByRole("radio", { name: "Every application" })).toBeChecked();
     expect(await management.authorizationRefusal(other.clientId, reports.identifier, "reports:read")).toBeNull();
     expect(errors).toEqual([]);
   } finally {
