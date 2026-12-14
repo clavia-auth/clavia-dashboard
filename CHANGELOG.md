@@ -9,6 +9,17 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
+- **The overview and the developer pages, on the Clavia design system** (#159). The **overview** opens with the
+  security posture: what needs attention (a provisioning token close to expiring, a failing webhook, the signing keys'
+  rotation), each with its one action, and every check on demand, including whether operators must sign in with a
+  second factor and whether every application uses PKCE. Then the figures, each a link to the page that lists what it
+  counts, with the same period: **Refused sign-ins · 24 h** now opens the audit log on the last 24 hours. Then the week's
+  sign-ins, why sign-ins were refused, and what changed recently. An operator without `read:audit_events` now sees what
+  their other scopes allow, and is told which scope would show the rest. **Endpoints** starts with the issuer. The
+  **Token inspector** (`/tools/token-inspector`) reads a token or builds one; **Try a sign-in** (`/tools/try-sign-in`)
+  builds the request, opens it and redeems the code; **Your session** shows the token only when asked, after saying what
+  anyone holding it can do. The old addresses, `/tools/jwt` and `/tools/authorization-request`, lead to the new ones.
+  Nothing to do on upgrading: no new scope, no new setting.
 - **APIs, on the Clavia design system** (#155): the list ("also called resource servers in OAuth"), with each API's
   audience, permissions and facts; creating one in a dialog (name, audience, roles, token format), which leads to its
   permissions. An API's header names its audience, Roles enforced, its token format and whom it admits, and **Delete

@@ -74,6 +74,7 @@ src/
     operator.ts    Operator: who is signed in, and what their token's scopes let them do
     jwt.ts         decodeToken: a JWS or JWE's parts and claims, unverified, for the Tools
     endpoints.ts   endpointsOverview: the Endpoints page's addresses
+    posture.ts     the overview's security posture: one line per check the Management API can answer
     certificate.ts certificatePem: a signing key's certificate, as the Management API gives it, as PEM
     client-grants.ts which applications may call which APIs, as themselves (client grants) or for people (user
                    grants): the rows of the grant tabs
@@ -98,7 +99,8 @@ src/
     app/           shared pieces: page header, fields, pager, dialogs, badges
     audit/         the audit log's table, details and labels
     webhooks/      the event picker and the types an endpoint can hear
-    tools/         a token encoded and decoded, the JWT debugger, the Session tool's Reveal
+    tools/         the developer pages' pieces: the Token inspector (read, build), a token's parts, Try a sign-in's
+                   builder, Your session's Reveal
 test/            Vitest: core/, adapters/, components/
 e2e/             Playwright suite, run in CI against Clavia's end-to-end stack
 docs/architecture.md
@@ -287,6 +289,22 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   roles and grants that lose it, read while the tab shows (`holdersOnApi`). Machine access and Access for people are
   `ClientGrantEditor` cards; switching whom the API admits is confirmed both ways (`user-access/words.ts`). Claims is
   `ClaimsTable`; Activity the API's own events (grants and tokens are recorded against the application).
+- **The overview** (`app/(console)/page.tsx`, its parts in `app/(console)/_overview/`): the security posture first
+  (`core/posture.ts`: provisioning tokens Clavia flags as expiring, failing webhooks, the signing keys' rotation, the
+  Management API's sign-in strength, applications without PKCE; each check only with its scope, the attention lines
+  shown and every check on demand, a line's one action a link to where it is done), then the figures, then the week's
+  sign-ins, why sign-ins were refused and what changed recently. **A figure opens the set it counts**: each is a link
+  to the list it counts, with the same filters and period (`_overview/figures.ts`; the audit log reads `period=24h` from
+  when it renders, as the figure counts from when the overview did), a test parsing each link with the audit log's own
+  `queryFrom()`. The refusals are read (the latest 500) and grouped by the reason Clavia records on each; the audit API
+  does not aggregate. A part the operator's scopes keep from them is left out and a notice names its scope. Nothing is
+  shown that the Management API does not say (breached-password screening, how many sign-ins had a second factor).
+- **The developer pages**: Endpoints starts with the issuer and discovery (`endpointsOverview()`), then what discovery
+  publishes and what Clavia serves on the Management API's host (SCIM, and the Authorization API only where Clavia
+  registered it); the **Token inspector** (`/tools/token-inspector`, was `/tools/jwt`) reads or builds a token in the
+  browser (`?mode=build`); **Try a sign-in** (`/tools/try-sign-in`, was `/tools/authorization-request`) builds the
+  request, opens it and redeems the code; **Your session** reveals the token only on demand, behind its warning. The old
+  addresses redirect permanently.
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's
@@ -323,8 +341,8 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
 ## Security
 
 - **No token reaches the browser.** Server Components and actions call Clavia from the server;
-  the browser talks to the dashboard only. The one exception is the Session tool's _Reveal_
-  (`revealAccessToken()`), the operator asking for their own access token: only the Session tool calls
+  the browser talks to the dashboard only. The one exception is Your session's _Reveal_
+  (`revealAccessToken()`), the operator asking for their own access token: only Your session calls
   `sessionAccessToken()`, and the page itself renders the token decoded, never compact.
 - **Content-Security-Policy per request**, from `proxy.ts`: a fresh nonce,
   `script-src 'nonce-…' 'strict-dynamic'` (plus `'unsafe-eval'` in development), no inline
