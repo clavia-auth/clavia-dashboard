@@ -29,3 +29,14 @@ export function useRequestedDialog<T extends string>(
 
   return [requested !== null && allowed(requested) ? requested : null, done];
 }
+
+/**
+ * Ask this page's menu to open one of its confirmations, from elsewhere on the page (a card's button opening the
+ * More menu's dialog): the same `?do=` the finder's links carry, written in place, so the menu opens it at once,
+ * with no round trip to the server and no new entry in the history.
+ */
+export function requestDialog(dialog: string): void {
+  const params = new URLSearchParams(window.location.search);
+  params.set("do", dialog);
+  window.history.replaceState(null, "", `?${params.toString()}`);
+}

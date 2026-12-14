@@ -1,8 +1,15 @@
+import { Suspense } from "react";
+
+import { RelativeTime } from "@/components/app/relative-time";
+import { isManagementError } from "@/core/management/errors";
+import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { userById } from "./data";
 import { MetadataForm } from "./metadata-form";
-import { PasswordForm, ProfileForm } from "./profile-form";
+import { PasswordCard } from "./password-card";
+import { ProfileForm } from "./profile-form";
+import { lastSignIn } from "./words";
 
 type Props = { params: Promise<{ userId: string }> };
 
@@ -18,13 +25,23 @@ export default async function UserProfilePage({ params }: Props) {
       ? "update:users_app_metadata"
       : null;
 
-  // As designed: the profile on the left, the password above the metadata on the right; one column on a phone.
+  // As designed: the profile on the left, the password above the metadata on the right; one column on a phone. An
+  // account of the `email` connection signs in with a code and never has a password, so it has no Password card.
   return (
     <div className="cl-columns">
       <ProfileForm user={user} editable={editable} />
       <div className="cl-stack">
-        {editable && user.connection !== "email" ? (
-          <PasswordForm userId={user.id} hasPassword={user.has_password} />
+        {user.connection !== "email" ? (
+          <PasswordCard
+            user={user}
+            canSetPassword={editable}
+            canSendLink={operator.can("create:user_tickets")}
+            lastSignIn={
+              <Suspense fallback={null}>
+                <LastSignIn userId={user.id} />
+              </Suspense>
+            }
+          />
         ) : null}
         <MetadataForm
           version={JSON.stringify(user.app_metadata)}
@@ -34,5 +51,32 @@ export default async function UserProfilePage({ params }: Props) {
         />
       </div>
     </div>
+  );
+}
+
+/**
+ * The Password card's Last sign-in, from the person's open sessions (the Sessions tab's read), streamed so it never
+ * holds the page. With no session open, or when the read fails, the card leaves the fact out rather than guess.
+ */
+async function LastSignIn({ userId }: { userId: string }) {
+  const { api } = await signedIn();
+  let sessions;
+  try {
+    sessions = await load(api.users.sessions(userId));
+  } catch (error) {
+    if (!isManagementError(error)) throw error;
+    return null;
+  }
+  const last = lastSignIn(sessions);
+  if (last === null) return null;
+
+  return (
+    <>
+      <dt>Last sign-in</dt>
+      <dd>
+        <RelativeTime value={last.at} />
+        {last.how !== null ? `, ${last.how}` : null}
+      </dd>
+    </>
   );
 }

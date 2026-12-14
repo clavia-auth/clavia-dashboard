@@ -1,21 +1,27 @@
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { isValidElement, Suspense, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ManagementError } from "@/core/management/errors";
 import type { ManagementScope, User } from "@/core/management/schemas";
 
-const signedIn = vi.hoisted(() => ({ scopes: [] as ManagementScope[] }));
+const signedIn = vi.hoisted(() => ({ scopes: [] as ManagementScope[], sessions: async (): Promise<unknown[]> => [] }));
 const user = vi.hoisted(() => ({ current: {} as User }));
 
 vi.mock("@/server/operator", () => ({
   signedIn: async () => ({
     operator: { can: (scope: ManagementScope) => signedIn.scopes.includes(scope) },
+    api: { users: { sessions: () => signedIn.sessions() } },
   }),
 }));
+vi.mock("@/server/load", () => ({ load: <T,>(read: Promise<T>) => read }));
 vi.mock("@/app/(console)/users/[userId]/data", () => ({ userById: async () => user.current }));
 vi.mock("@/app/(console)/users/[userId]/profile-form", () => ({
   ProfileForm: () => <section>PROFILE</section>,
-  PasswordForm: () => <section>PASSWORD</section>,
+}));
+vi.mock("@/app/(console)/users/[userId]/password-card", () => ({
+  PasswordCard: () => <section>PASSWORD</section>,
 }));
 vi.mock("@/app/(console)/users/[userId]/metadata-form", () => ({
   MetadataForm: () => <section>METADATA</section>,
@@ -23,6 +29,7 @@ vi.mock("@/app/(console)/users/[userId]/metadata-form", () => ({
 
 const { default: Page } = await import("@/app/(console)/users/[userId]/page");
 const { MetadataForm } = await import("@/app/(console)/users/[userId]/metadata-form");
+const { PasswordCard } = await import("@/app/(console)/users/[userId]/password-card");
 
 const GRACE = {
   id: "8d0f5a52-4a1c-4c4e-9d55-0d1b6a8f0c11",
@@ -53,6 +60,7 @@ function find(node: ReactNode, type: unknown): ReactElement<Record<string, unkno
 describe("a user's Profile tab", () => {
   beforeEach(() => {
     signedIn.scopes = ["update:users", "update:users_app_metadata"];
+    signedIn.sessions = async () => [];
     user.current = GRACE;
   });
 
@@ -63,13 +71,54 @@ describe("a user's Profile tab", () => {
     );
   });
 
-  it("keeps the two columns when the password cannot be set here", async () => {
+  it("shows the Password card to an operator who cannot change it, its actions left to the card", async () => {
     signedIn.scopes = [];
+
+    expect(await render()).toBe(
+      '<div class="cl-columns"><section>PROFILE</section>' +
+        '<div class="cl-stack"><section>PASSWORD</section><section>METADATA</section></div></div>',
+    );
+    const card = find(await Page({ params: Promise.resolve({ userId: GRACE.id }) }), PasswordCard);
+    expect(card?.props).toMatchObject({ canSetPassword: false, canSendLink: false });
+  });
+
+  it("hands the card what the operator may do", async () => {
+    signedIn.scopes = ["update:users", "create:user_tickets"];
+
+    const card = find(await Page({ params: Promise.resolve({ userId: GRACE.id }) }), PasswordCard);
+    expect(card?.props).toMatchObject({ canSetPassword: true, canSendLink: true });
+  });
+
+  it("has no Password card for an account that signs in with an emailed code", async () => {
+    user.current = { ...GRACE, connection: "email" } as unknown as User;
 
     expect(await render()).toBe(
       '<div class="cl-columns"><section>PROFILE</section>' +
         '<div class="cl-stack"><section>METADATA</section></div></div>',
     );
+  });
+
+  it("streams the last sign-in from the newest open session, and leaves it out when there is none", async () => {
+    const card = find(await Page({ params: Promise.resolve({ userId: GRACE.id }) }), PasswordCard);
+    const streamed = find(card?.props.lastSignIn as ReactNode, Suspense);
+    const last = streamed?.props.children as ReactElement<{ userId: string }>;
+    const read = () => (last.type as (props: { userId: string }) => Promise<ReactNode>)(last.props);
+
+    signedIn.sessions = async () => [
+      { sid: "a", created_at: "2026-12-14T09:12:00Z", expires_at: "", amr: ["hwk", "user"], connection: "x" },
+    ];
+    const markup = renderToStaticMarkup(<TooltipProvider>{await read()}</TooltipProvider>);
+    expect(markup).toMatch(
+      /^<dt>Last sign-in<\/dt><dd><time dateTime="2026-12-14T09:12:00Z"[^>]*>[^<]+<\/time>, with a passkey<\/dd>$/,
+    );
+
+    signedIn.sessions = async () => [];
+    expect(await read()).toBeNull();
+
+    signedIn.sessions = async () => {
+      throw new ManagementError("unavailable", "Clavia did not answer.");
+    };
+    expect(await read()).toBeNull();
   });
 
   it("hands the metadata form its version rather than keying it, so a save's outcome outlives the refresh", async () => {

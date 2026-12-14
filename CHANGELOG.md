@@ -24,6 +24,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   readers. The design system gains `FilePicker`.
 - **A user's Profile tab in two columns** (#177), as designed: the profile on the left, the password above the
   application metadata on the right, one column on a phone. The design system gains `.cl-columns` and `.cl-stack`.
+- **A user's Password card** (#179), as designed: it says how the person signs in (a password, a passkey, an
+  authenticator app), whether they have a password and, while a session is open, their last sign-in and how. Its foot
+  offers **Send a password reset link…** (the More menu's dialog; an invitation without a password) and **Set a new
+  password…**, a dialog holding the field the card used to. Operators without `update:users` now see the card's
+  facts, without the actions; when a password was set is not in the Management API, so the card does not say it.
 
 - **The deployment is always named** in the top bar, left of its host (#167): `DASHBOARD_ENVIRONMENT` when set;
   otherwise **Development** on a host reserved for testing (`.test`, `localhost`, `.example`, `.invalid`) and

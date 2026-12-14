@@ -102,3 +102,36 @@ test("saving the sign-in methods an application offers says so", async ({ page }
     await management.dispose();
   }
 });
+
+test("setting a user's password from the Password card says so", async ({ page }) => {
+  const errors = watchForErrors(page);
+  const management = await Management.connect();
+  const [userId] = await management.createUsers(1);
+  try {
+    await page.goto(`users/${userId}`);
+    await expect(page.getByText(/ has neither a password nor a passkey\.$/)).toBeVisible();
+
+    // The invitation is the More menu's own dialog, opened from the card.
+    await page.getByRole("button", { name: "Send an invitation…" }).click();
+    const invitation = page.getByRole("dialog", { name: /^Invite .+ to choose a password\?$/ });
+    await expect(invitation).toBeVisible();
+    await invitation.getByRole("button", { name: "Cancel" }).click();
+    await expect(invitation).toBeHidden();
+
+    await page.getByRole("button", { name: "Set a password…" }).click();
+    const dialog = page.getByRole("dialog", { name: /^Set a password for / });
+    await dialog.getByLabel("New password").fill(`e2e-${Math.random().toString(36).slice(2)}-Pw`);
+    await dialog.getByRole("button", { name: "Set password" }).click();
+
+    // Setting it changes what the card offers, in the same render as the outcome: the toast must still come.
+    await confirmed(page, /^Password set\./);
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", { name: "Set a new password…" })).toBeVisible();
+    await expect(page.getByText(/ has neither a password nor a passkey\.$/)).toBeHidden();
+    expect(await management.user(userId)).toMatchObject({ has_password: true });
+    expect(errors).toEqual([]);
+  } finally {
+    await management.deleteUsers([userId]);
+    await management.dispose();
+  }
+});

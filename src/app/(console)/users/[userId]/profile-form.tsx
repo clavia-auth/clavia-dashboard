@@ -1,15 +1,14 @@
 "use client";
 
 import { Info } from "lucide-react";
-import { useActionState, useId, useRef, useState } from "react";
+import { useActionState, useId, useState } from "react";
 
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { Button, Card, Field, Notice, Switch } from "@/components/clavia";
 import type { User } from "@/core/management/schemas";
 import { fieldError, IDLE } from "@/server/action-state";
 
-import { setPassword, updateProfile } from "../actions";
-import { PASSWORD_HELP, PASSWORD_LENGTH } from "@/core/users";
+import { updateProfile } from "../actions";
 
 /**
  * The account's address and profile claims: what userinfo releases to applications. The address carries its
@@ -148,41 +147,5 @@ function PictureField({ user, error }: { user: User; error: string | undefined }
         </Field>
       </div>
     </div>
-  );
-}
-
-/** A new password, for an account in a pool. Never shown, never sent back, never emailed. */
-export function PasswordForm({ userId, hasPassword }: { userId: string; hasPassword: boolean }) {
-  const form = useRef<HTMLFormElement>(null);
-  const [state, action, pending] = useActionState(setPassword.bind(null, userId), IDLE);
-  useActionFeedback(state, () => form.current?.reset());
-
-  return (
-    <form ref={form} action={action}>
-      <Card
-        title={hasPassword ? "Password" : "Set a password"}
-        description={
-          hasPassword
-            ? "Replace their password. Tell them the new one another way: it is not emailed. Sending a reset link from More is usually better."
-            : "This account signs in another way. A password lets it use the sign-in form too."
-        }
-        footer={
-          <Button type="submit" disabled={pending} aria-busy={pending}>
-            Set password
-          </Button>
-        }
-      >
-        <Field label="New password" help={PASSWORD_HELP} error={fieldError(state, "password")}>
-          <input
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            minLength={PASSWORD_LENGTH.min}
-            required
-            className="cl-input cl-narrow"
-          />
-        </Field>
-      </Card>
-    </form>
   );
 }
