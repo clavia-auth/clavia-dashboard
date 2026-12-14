@@ -188,22 +188,6 @@ export function targetHref(type: string, id: string, details: AuditEvent["detail
   }
 }
 
-/** Who acted, in a few words. */
-export function actorLabel(actor: AuditEvent["actor"]): string {
-  switch (actor.kind) {
-    case "person":
-      return "User";
-    case "application":
-      return "Application";
-    case "provisioning":
-      return "Directory";
-    case "system":
-      return "System";
-    case "anonymous":
-      return "Anonymous";
-  }
-}
-
 /** A detail's name as a phrase: `grant_type` → "Grant type". */
 export function detailLabel(name: string): string {
   const words = name.replace(/_/g, " ");

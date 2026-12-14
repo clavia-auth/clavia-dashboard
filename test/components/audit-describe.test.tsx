@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { whatHappened as whatHappenedToApplication } from "@/app/(console)/applications/[clientId]/activity/what-happened";
 import { eventMark, whatHappened } from "@/app/(console)/users/[userId]/activity/what-happened";
-import { AuditTable } from "@/components/audit/audit-table";
+import { AuditLogTable } from "@/components/audit/audit-log";
 import {
   ALL_EVENT_TYPES,
   describeEvent,
@@ -12,6 +12,8 @@ import {
   targetHref,
   targetLabel,
 } from "@/components/audit/describe";
+import { NO_NAMES } from "@/components/audit/names";
+import { auditRow } from "@/components/audit/rows";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { eventsSummary } from "@/components/webhooks/events";
 import type { AuditEvent } from "@/core/management/schemas";
@@ -19,7 +21,7 @@ import type { AuditEvent } from "@/core/management/schemas";
 function rendered(event: AuditEvent): string {
   return renderToStaticMarkup(
     <TooltipProvider>
-      <AuditTable events={[event]} />
+      <AuditLogTable rows={[auditRow(event, NO_NAMES)]} caption="Events" />
     </TooltipProvider>,
   );
 }
