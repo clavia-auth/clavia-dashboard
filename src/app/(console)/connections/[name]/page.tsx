@@ -1,72 +1,52 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
+import type { Route } from "next";
+import Link from "next/link";
 
-import { PageHeader } from "@/components/app/page-header";
-import { Restricted } from "@/components/app/restricted";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { find } from "@/server/load";
+import { Card, EmptyState } from "@/components/clavia";
 import { signedIn } from "@/server/operator";
 
-import { STRATEGIES } from "../strategy";
-import { ConnectionForm, DeleteConnectionButton } from "./connection-form";
-import { ProvisioningPanel } from "./provisioning-panel";
-import { SamlPanel } from "./saml-panel";
+import { applicationsOf, connectionByName } from "./data";
+import { SettingsForm } from "./settings-form";
 
-type Props = { params: Promise<{ name: string }> };
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+/** A sign-in method's settings, and the applications that offer it. */
+export default async function ConnectionSettingsPage({ params }: { params: Promise<{ name: string }> }) {
+  const { operator } = await signedIn();
   const { name } = await params;
-  const { api } = await signedIn();
-
-  return { title: (await find(api.connections.get(name))).display_name };
-}
-
-export default async function ConnectionPage({ params }: Props) {
-  const { operator, api } = await signedIn();
-  if (!operator.can("read:connections")) {
-    return <Restricted scope="read:connections" what="connections" />;
-  }
-  const { name } = await params;
-  const connection = await find(api.connections.get(name));
-  const enterprise = connection.strategy === "oidc" || connection.strategy === "saml";
-  // A directory provisions a pool's accounts or an enterprise connection's; the other kinds have none.
-  const provisionable = enterprise || connection.strategy === "database";
-  const builtIn =
-    connection.strategy === "social" || connection.strategy === "passwordless" || connection.name === "password";
+  const [connection, applications] = await Promise.all([connectionByName(name), applicationsOf(name)]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={connection.display_name}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <code className="font-mono text-xs">{connection.name}</code>
-            <Badge variant="secondary">{STRATEGIES[connection.strategy].label}</Badge>
-            {builtIn ? <Badge variant="outline">Built in</Badge> : null}
-            {!connection.usable && connection.is_enabled ? (
-              <Badge variant="outline" className="border-gold/50 text-gold-foreground">
-                On, but cannot work yet
-              </Badge>
-            ) : null}
-          </span>
-        }
-        crumbs={[{ label: "Sign-in methods", href: "/connections" }, { label: connection.display_name }]}
-        actions={
-          operator.can("delete:connections") && !builtIn ? (
-            <DeleteConnectionButton name={connection.name} displayName={connection.display_name} />
-          ) : undefined
-        }
-      />
-      <ConnectionForm connection={connection} editable={operator.can("update:connections")} />
-      {connection.saml !== null ? (
-        <SamlPanel name={connection.name} saml={connection.saml} canRefresh={operator.can("update:connections")} />
+    <>
+      <SettingsForm connection={connection} editable={operator.can("update:connections")} />
+      {applications !== null ? (
+        <Card
+          title="Applications that offer it"
+          description={
+            connection.is_domain_connection
+              ? "Each of your applications chooses it on its own page. Every third-party application offers it too, as a domain sign-in method."
+              : "Each of your applications chooses it on its own page."
+          }
+          flush={applications.items.length === 0}
+        >
+          {applications.items.length === 0 ? (
+            <EmptyState title="None of your applications offers it">Open an application to offer it there.</EmptyState>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {applications.items.map((application) => (
+                <li key={application.id}>
+                  <Link
+                    href={`/applications/${encodeURIComponent(application.id)}/connections` as Route}
+                    className="cl-badge"
+                  >
+                    {application.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!applications.complete ? (
+            <p className="cl-card-desc">Only the first five hundred applications were read.</p>
+          ) : null}
+        </Card>
       ) : null}
-      {provisionable ? (
-        <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
-          <ProvisioningPanel name={connection.name} enterprise={enterprise} />
-        </Suspense>
-      ) : null}
-    </div>
+    </>
   );
 }

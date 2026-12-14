@@ -56,6 +56,20 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   beside them the authenticator app with **Reset two-factor…**, in place of a text that sent operators to a menu;
   **Linked accounts** (**Unlink…**); **Activity** (what happened in a sentence, from where, and the audit log
   filtered on the person). Where the operator's roles do not allow an action, the tab names the scope it needs.
+- **Sign-in methods** (#152), on the Clavia design system:
+  - **The list**: each method's kind, its state in one word (**On**, **Off**, or **Needs setup** when it is switched
+    on but cannot work yet, in place of "Not configured" and "On, but cannot work yet"), and how many applications
+    offer it; a search by name and a filter by kind. Nothing is switched from the list any more.
+  - **A method's page**, in tabs: **Settings** (and the applications that offer it), **Identity provider** for SAML
+    (what to give the provider, what its metadata said, each certificate's expiry, flagged within 30 days),
+    **Provisioning** and **Activity**. **More** holds **Refresh the provider's metadata**, **Switch off…**, which names
+    the applications that stop offering it and what keeps working, **Switch on…**, and **Delete sign-in method…**,
+    which asks for the name to be typed.
+  - **Provisioning** warns when an active token expires within 30 days, with **Issue a new token…**; a token is shown
+    once, masked until asked, with the SCIM base URL and its expiry, and the dialog closes once the operator says it
+    is stored. Revoking a token asks for its description to be typed.
+  - **Adding one** is a page, the kind first (password pool, OpenID Connect, SAML), then its fields, the SAML provider
+    preset filling the attribute names. A method cannot be called `new`, the name of that page.
 
 ## [0.13.1] - 2026-12-13
 

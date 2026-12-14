@@ -683,6 +683,11 @@
   padding: 12px 22px;
   border-bottom: 1px solid var(--line-soft);
 }
+/* A filter of the toolbar beside its search: as wide as its words. */
+.cl-toolbar > .cl-select {
+  width: auto;
+  min-width: 160px;
+}
 .cl-search {
   position: relative;
   flex: 1 1 280px;
@@ -981,6 +986,16 @@
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* At phone width a fact's value goes under its name, so a long one (a URL) keeps the width it needs. */
+@media (max-width: 600px) {
+  .cl-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .cl-facts dd + dt {
+    margin-top: 10px;
+  }
 }
 
 /* Code: a command or a document the operator copies. */

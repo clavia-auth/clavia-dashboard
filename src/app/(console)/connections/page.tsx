@@ -1,102 +1,91 @@
-import { ChevronRightIcon, PlugIcon } from "lucide-react";
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import { Plus } from "lucide-react";
+import type { Metadata } from "next";
 
-import { EmptyState } from "@/components/app/empty-state";
-import { PageHeader } from "@/components/app/page-header";
 import { Restricted } from "@/components/app/restricted";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button, Card, Notice, SearchField } from "@/components/clavia";
+import { applicationsOffering, isKind, methodState } from "@/core/connections";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
+import { everyPage } from "@/server/pages";
 
-import { CreateConnectionDialog } from "./create-connection-dialog";
-import { EnabledSwitch } from "./enabled-switch";
-import { STRATEGIES } from "./strategy";
+import { ConnectionsList, type MethodRow } from "./connections-list";
+import { KindFilter } from "./kind-filter";
 
 export const metadata: Metadata = { title: "Sign-in methods" };
 
-export default async function ConnectionsPage() {
+/**
+ * Every sign-in method there is. Clavia gives the whole list at once, never paged, so the search by name and the
+ * filter by kind run here, over all of it. How many applications offer each is read once from the applications,
+ * with `read:clients`; how many people belong to each the API does not say without a call per method, so it is left
+ * out.
+ */
+export default async function ConnectionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; kind?: string }>;
+}) {
   const { operator, api } = await signedIn();
   if (!operator.can("read:connections")) {
-    return <Restricted scope="read:connections" what="connections" />;
+    return <Restricted scope="read:connections" what="sign-in methods" />;
   }
-  const connections = await load(api.connections.list());
-  const editable = operator.can("update:connections");
+  const { q, kind } = await searchParams;
+  const search = q?.trim().toLowerCase() || undefined;
+  const filter = kind !== undefined && isKind(kind) ? kind : undefined;
+  const [connections, clients] = await Promise.all([
+    load(api.connections.list()),
+    operator.can("read:clients") ? everyPage((page, perPage) => api.clients.list({ page, perPage })) : null,
+  ]);
+  const rows: MethodRow[] = connections
+    .filter((connection) => filter === undefined || connection.strategy === filter)
+    .filter(
+      (connection) =>
+        search === undefined ||
+        connection.name.includes(search) ||
+        connection.display_name.toLowerCase().includes(search),
+    )
+    .map((connection) => ({
+      connection,
+      applications: clients === null ? null : applicationsOffering(clients.items, connection.name).length,
+    }));
+  const needsSetup = connections.some((connection) => methodState(connection) === "needs-setup");
 
   return (
     <>
-      <PageHeader
-        title="Sign-in methods"
-        description="The ways people sign in. Every account belongs to one; each application offers the ones it enables."
-        actions={operator.can("create:connections") ? <CreateConnectionDialog /> : undefined}
-      />
-      <Card className="gap-0 py-0">
-        {connections.length === 0 ? (
-          <EmptyState
-            icon={PlugIcon}
-            title="No connections"
-            description="Create a pool of password accounts to start."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-4">Connection</TableHead>
-                <TableHead>Kind</TableHead>
-                <TableHead>State</TableHead>
-                <TableHead className="w-20">On</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {connections.map((connection) => (
-                <TableRow key={connection.name} className="group">
-                  <TableCell className="pl-4">
-                    <Link href={`/connections/${connection.name}` as Route} className="hover:underline">
-                      <span className="block font-medium">{connection.display_name}</span>
-                      <span className="block font-mono text-xs text-muted-foreground">{connection.name}</span>
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{STRATEGIES[connection.strategy].label}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <span className="flex flex-wrap gap-1.5">
-                      {connection.is_domain_connection ? <Badge variant="outline">Domain</Badge> : null}
-                      {connection.configured ? null : (
-                        <Badge variant="outline" className="border-gold/50 text-gold-foreground">
-                          Not configured
-                        </Badge>
-                      )}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <EnabledSwitch
-                      name={connection.name}
-                      label={connection.display_name}
-                      enabled={connection.is_enabled}
-                      editable={editable}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Link
-                      href={`/connections/${connection.name}` as Route}
-                      aria-label={`Open ${connection.display_name}`}
-                    >
-                      <ChevronRightIcon
-                        className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                        aria-hidden
-                      />
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+      <div className="cl-head">
+        <div className="cl-head-text">
+          <h1 className="cl-head-title">Sign-in methods</h1>
+          <p className="cl-head-desc">
+            The ways people sign in. Every account belongs to one; each application offers the ones you switch on for
+            it.
+          </p>
+        </div>
+        {operator.can("create:connections") ? (
+          <div className="cl-head-actions">
+            <Button variant="primary" href="/connections/new">
+              <Plus size={15} aria-hidden="true" />
+              Add sign-in method
+            </Button>
+          </div>
+        ) : null}
+      </div>
+      <Card flush>
+        <div className="cl-toolbar">
+          <SearchField label="Search by name" />
+          <KindFilter value={filter} />
+        </div>
+        <ConnectionsList
+          rows={rows}
+          total={connections.length}
+          filtered={search !== undefined || filter !== undefined}
+        />
       </Card>
+      {needsSetup ? (
+        <Notice title="“Needs setup”">
+          means switched on but unable to work yet: a social provider without its credentials on the server, email codes
+          without mail, an OpenID Connect provider whose secret no longer reads. Nobody signs in through it until it is
+          completed.
+        </Notice>
+      ) : null}
     </>
   );
 }

@@ -257,6 +257,11 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   its `SearchField` (debounced, drives `?q=`, follows the address when a link clears it), a `cl-table` in a
   `cl-table-wrap` whose name cell is the link (the chevron repeats it, hidden from assistive technology), and its
   `Pager`. A filter appears only where the Management API filters: never one page filtered in the browser.
+- **Sign-in methods** (connections, `app/(console)/connections/`): the whole list comes at once, so its search and
+  kind filter run on the server over all of it; the state's one word (On, Off, Needs setup), a token's and a
+  certificate's expiry are rules in `core/connections.ts`. A method's page is a layout with tabs (Settings, Identity
+  provider for SAML, Provisioning, Activity); switching it on or off is More's, never a settings field. The SCIM base
+  URL is `/scim/v2` on the Management API's host, as Clavia hands it out with each token.
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's
