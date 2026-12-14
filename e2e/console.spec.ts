@@ -128,6 +128,25 @@ test("the command menu jumps to a section", async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard\/audit$/);
 });
 
+test("the finder finds the operator by their address, and opens their page", async ({ page }) => {
+  const errors = watchForErrors(page);
+  await page.goto("./");
+  await page.keyboard.press("ControlOrMeta+k");
+
+  const finder = page.getByRole("combobox", { name: /Find a person/ });
+  await expect(finder).toBeFocused();
+  await finder.fill(EMAIL);
+  // The person with exactly this address comes first, so Enter opens them.
+  await expect(
+    page.getByRole("option", { name: new RegExp(EMAIL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first(),
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(/\/dashboard\/users\/[^/?]+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("an unknown page says so", async ({ page }) => {
   await page.goto("users/no-such-user");
 

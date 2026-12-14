@@ -12,11 +12,14 @@ export function Modal({
   open,
   onDismiss,
   labelledBy,
+  className,
   children,
 }: {
   open: boolean;
   onDismiss?: () => void;
   labelledBy?: string;
+  /** A modifier of the frame, such as the finder's, which sits higher and wider. */
+  className?: string;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -35,7 +38,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className="cl-modal"
+      className={className ? `cl-modal ${className}` : "cl-modal"}
       aria-labelledby={labelledBy}
       onCancel={(event) => {
         // Escape. The dialog stays open until the page says otherwise.

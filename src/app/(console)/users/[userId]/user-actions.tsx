@@ -3,7 +3,9 @@
 import { useState } from "react";
 
 import { ConsequenceAction } from "@/components/app/consequence-action";
+import { useRequestedDialog } from "@/components/app/use-requested-dialog";
 import { MoreMenu, type MoreMenuItem } from "@/components/clavia";
+import { USER_DIALOGS } from "@/core/finder";
 
 import { deleteUser, resetMfa, sendPasswordLink, setActive } from "../actions";
 
@@ -11,7 +13,8 @@ type Dialog = "deactivate" | "reactivate" | "reset-mfa" | "password-link" | "del
 
 /**
  * What can be done to the account as a whole: the More menu, the destructive actions last, each through its
- * confirmation, weighted by what it does. Deleting cannot be undone, so it asks for the address to be typed.
+ * confirmation, weighted by what it does. Deleting cannot be undone, so it asks for the address to be typed. The
+ * finder's actions open the same confirmations, by the page's address (`?do=`).
  */
 export function UserActions({
   userId,
@@ -37,7 +40,21 @@ export function UserActions({
   isSelf: boolean;
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const opened = (which: Dialog) => ({ open: dialog === which, onClose: () => setDialog(null) });
+  const [requested, done] = useRequestedDialog(USER_DIALOGS, (asked) =>
+    asked === "password-link"
+      ? canSendPasswordLink && active
+      : asked === "reset-mfa"
+        ? canUpdate && mfaEnrolled
+        : canUpdate && active && !isSelf,
+  );
+  const shown = dialog ?? requested;
+  const opened = (which: Dialog) => ({
+    open: shown === which,
+    onClose: () => {
+      setDialog(null);
+      done();
+    },
+  });
   const yourself = isSelf ? "Not your own account: another administrator can." : undefined;
 
   const items: MoreMenuItem[] = [

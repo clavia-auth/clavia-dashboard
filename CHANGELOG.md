@@ -26,6 +26,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
     theme, and **Sign out** in sight.
   - **On a phone**, the navigation is a bar whose sections open behind **Menu**.
   - **No access, not found, an error and signed out** say what happened in two sentences, and the way on.
+- **Find anything** (#147), ⌘K or Ctrl+K: one field finds people by their address, applications by name or client
+  ID, APIs by name or audience, roles and pages, each kind only where the operator's roles reach. A person or an
+  application comes with the actions the operator may take on it, such as sending a password reset link or rotating
+  a client secret; each opens its confirmation on the item's page, and nothing is done from the finder.
 - **A user's page** (#149): their address, state, second factor and sign-in method at the top; the account's
   actions in **More**, the destructive ones last, each confirmation saying what stops and what keeps working, and
   deleting asking for the address to be typed; the tabs in one order, **Linked accounts** for what was

@@ -266,7 +266,11 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   `StatusBadges`, `UserAvatar`.
 - **The shell** (`components/shell/`, on the Clavia design system, `shell.css`): `navigation.ts` lists the sections,
   in their groups (People, Apps & APIs, Security, Developers), with the scope each needs; the navigation and the
-  command menu (⌘K) read it, and a section's title is its page's heading. A section with something needing the
+  finder read it, and a section's title is its page's heading. **Find anything** (⌘K, `command-menu.tsx`) searches
+  people, applications, APIs and roles through one server action (`app/(console)/find.ts`: each kind only with its
+  scope, five of each, a failed kind said and the others kept; the rules in `core/finder.ts`) and the pages in the
+  browser. A result's actions are links asking the item's page to open a confirmation (`?do=`, read by
+  `useRequestedDialog`); nothing is done from the finder. A section with something needing the
   operator shows a count (`core/attention.ts`: webhooks failing, no next signing key), read by `server/attention.ts`
   and streamed, so it never holds or fails the page. The top bar names the deployment (`DASHBOARD_ENVIRONMENT`)
   beside the issuer's host and says how long the session has left, in the browser's clock. The operator's card
