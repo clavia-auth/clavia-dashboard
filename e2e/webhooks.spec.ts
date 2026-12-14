@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { Management, SEED } from "./clavia";
-import { DELIVERY_URL, RECEIVER, waitForDeliveries } from "./receiver";
+import { DELIVERY_URL, RECEIVER, waitForDelivery, type WebhookEvent } from "./receiver";
 import { verifies } from "./standard-webhooks";
 
 // Clavia sends the audit events an operator subscribes a webhook to, signed as Standard Webhooks, to the
@@ -40,26 +40,29 @@ test.describe("webhooks", () => {
       await page.getByRole("link", { name: description }).click();
       webhookId = /\/webhooks\/([^/]+)/.exec(page.url())?.[1];
       await page.getByRole("button", { name: "Send a test" }).click();
-      const [test1] = await waitForDeliveries(path, 1);
-      expect(test1?.method).toBe("POST");
-      expect(verifies(secret, test1!.headers, test1!.body)).toBe(true);
-      expect(JSON.parse(test1!.body)).toMatchObject({ type: "webhook.tested" });
+      // Other scenarios create people meanwhile, and their user.created reaches this endpoint too: each delivery
+      // is found by what it is.
+      const tested = await waitForDelivery(path, (event) => event.type === "webhook.tested");
+      expect(tested.method).toBe("POST");
+      expect(verifies(secret, tested.headers, tested.body)).toBe(true);
 
       // An event it subscribed to goes to it, signed with the same secret, under the id of the audit event.
       userId = (await management.createUsers(1))[0];
-      const [, created] = await waitForDeliveries(path, 2);
-      expect(verifies(secret, created!.headers, created!.body)).toBe(true);
-      const event = JSON.parse(created!.body) as { type: string; data: { id: string; target: { id: string } } };
-      expect(event.type).toBe("user.created");
-      expect(event.data.target.id).toBe(userId);
-      expect(created!.headers["webhook-id"]).toBe(event.data.id);
+      const created = await waitForDelivery(
+        path,
+        (event) => event.type === "user.created" && event.data.target?.id === userId,
+      );
+      expect(verifies(secret, created.headers, created.body)).toBe(true);
+      const event = JSON.parse(created.body) as WebhookEvent;
+      expect(created.headers["webhook-id"]).toBe(event.data.id);
 
       // The delivery log says both went through.
       await page.getByRole("link", { name: "Deliveries" }).click();
       await expect(page).toHaveURL(/\/deliveries$/);
       const log = page.getByRole("table");
       await expect(log.getByRole("row", { name: /webhook\.tested.*Delivered/ })).toBeVisible();
-      await expect(log.getByRole("row", { name: /user\.created.*Delivered/ })).toBeVisible();
+      // Other scenarios' users may be listed too: one delivered is enough here, its own was checked above.
+      await expect(log.getByRole("row", { name: /user\.created.*Delivered/ }).first()).toBeVisible();
     } finally {
       // The stack is shared, and an operator may have twenty webhooks: this one goes, and the person made.
       if (webhookId !== undefined) await management.deleteWebhook(webhookId).catch(() => undefined);

@@ -74,8 +74,11 @@ test.describe("an API's authorization", () => {
     await page.getByRole("textbox", { name: "Model" }).fill(MODEL);
     await page.getByRole("button", { name: "Save and turn on" }).click();
     // Turning it on the first time creates the API's store in OpenFGA and writes the model: seconds on a stack just
-    // started, more than the usual wait.
-    await expect(page.getByText("On", { exact: true })).toBeVisible({ timeout: 15_000 });
+    // started, more than the usual wait. The save's outcome is read first, so a refusal fails with Clavia's words.
+    const outcome = page.locator("[data-sonner-toast]").first();
+    await expect(outcome).toBeVisible({ timeout: 15_000 });
+    await expect(outcome).toHaveText(/^Authorization saved\./);
+    await expect(page.getByText("On", { exact: true })).toBeVisible();
 
     await page.getByRole("navigation", { name: "Authorization" }).getByRole("link", { name: "Versions" }).click();
     await expect(page.getByText("In force", { exact: true })).toBeVisible();
