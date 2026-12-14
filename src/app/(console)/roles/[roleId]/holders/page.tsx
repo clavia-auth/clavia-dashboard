@@ -1,14 +1,9 @@
-import { UsersIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
-import { ConfirmAction } from "@/components/app/confirm-action";
-import { EmptyState } from "@/components/app/empty-state";
-import { Pager, pageFrom } from "@/components/app/pager";
-import { UserAvatar } from "@/components/app/user-avatar";
-import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ConsequenceButton } from "@/components/app/consequence-button";
+import { pageFrom } from "@/components/app/pager";
+import { Card, EmptyState, Pager } from "@/components/clavia";
 import { find } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
@@ -20,6 +15,14 @@ export const metadata: Metadata = { title: "Holders" };
 
 const PER_PAGE = 25;
 
+/** What taking the role from one person does: contained, and giving it back undoes it. */
+const TAKING =
+  "Their next token carries none of its permissions, unless another of their roles grants them. Tokens issued before keep their scopes until they expire.";
+
+/**
+ * Everyone the role is given to, a page at a time. Clavia's list gives the people only: neither when they came to
+ * hold it nor whether an operator or a directory's group gave it, so neither is shown.
+ */
 export default async function RoleHoldersPage({
   params,
   searchParams,
@@ -34,69 +37,69 @@ export default async function RoleHoldersPage({
     find(api.roles.holders(roleId, { page: pageFrom(page), perPage: PER_PAGE })),
   ]);
   const canChange = operator.can("update:roles");
+  const canAdd = canChange && operator.can("read:users");
 
   return (
-    <Card className="gap-0 py-0">
-      <CardHeader className="py-4">
-        <CardTitle>Holders</CardTitle>
-        <CardDescription>Everybody this role is given to.</CardDescription>
-        {canChange && operator.can("read:users") ? (
-          <CardAction>
-            <AddHoldersDialog roleId={role.id} roleName={role.name} />
-          </CardAction>
-        ) : null}
-      </CardHeader>
+    <Card
+      title="Holders"
+      description={`Everyone this role is given to. On every API that enforces roles, their tokens carry what ${role.name} grants.`}
+      actions={canAdd ? <AddHoldersDialog roleId={role.id} roleName={role.name} /> : undefined}
+      flush
+    >
       {holders.total === 0 ? (
-        <div className="pb-6">
-          <EmptyState
-            icon={UsersIcon}
-            title="Nobody holds it"
-            description="Add holders to give them its permissions."
-          />
-        </div>
+        <EmptyState title="Nobody holds it">
+          {canAdd
+            ? "Add holders to give them its permissions."
+            : canChange
+              ? "Give it from a user's Roles tab."
+              : "An operator who can change roles gives it, from here or from a user's page."}
+          {role.provisionable ? ` A directory group named “${role.name}” gives it to its members too.` : null}
+        </EmptyState>
       ) : (
         <>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-6">User</TableHead>
-                <TableHead className="w-32" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {holders.items.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="pl-6">
-                    <Link href={`/users/${user.id}` as Route} className="flex items-center gap-3 hover:underline">
-                      <UserAvatar user={user} />
-                      <span>
-                        <span className="block font-medium">{user.name ?? user.email}</span>
-                        {user.name !== null ? (
-                          <span className="block text-xs text-muted-foreground">{user.email}</span>
-                        ) : null}
-                      </span>
-                    </Link>
-                  </TableCell>
-                  <TableCell className="pr-6 text-right">
+          <div className="cl-table-wrap">
+            <table className="cl-table">
+              <caption className="cl-sr-only">Holders of {role.name}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Person</th>
+                  {canChange ? (
+                    <th scope="col">
+                      <span className="cl-sr-only">Actions</span>
+                    </th>
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody>
+                {holders.items.map((user) => (
+                  <tr key={user.id}>
+                    <td>
+                      <Link href={`/users/${user.id}` as Route}>
+                        {user.name ?? user.email}
+                        {user.name !== null ? <span className="cl-sub">{user.email}</span> : null}
+                      </Link>
+                    </td>
                     {canChange ? (
-                      <ConfirmAction
-                        trigger={
-                          <Button variant="ghost" size="sm">
-                            Take away
-                          </Button>
-                        }
-                        title={`Take ${role.name} from ${user.email}?`}
-                        description="Their next tokens carry none of its permissions, unless another role grants them."
-                        confirm="Take away"
-                        destructive
-                        action={takeRole.bind(null, role.id, user.id)}
-                      />
+                      <td className="cl-row-actions">
+                        <ConsequenceButton
+                          label="Take away…"
+                          accessibleName={`Take ${role.name} from ${user.name ?? user.email}…`}
+                          title={`Take ${role.name} from ${user.name ?? user.email}?`}
+                          confirmLabel="Take away"
+                          action={takeRole.bind(null, role.id, user.id)}
+                        >
+                          {TAKING}
+                          {role.provisionable
+                            ? ` If a directory group named “${role.name}” gave it, the group gives it back at its next change.`
+                            : null}
+                        </ConsequenceButton>
+                      </td>
                     ) : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Pager
             path={`/roles/${role.id}/holders`}
             query={{}}

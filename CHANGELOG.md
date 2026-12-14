@@ -70,6 +70,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
     is stored. Revoking a token asks for its description to be typed.
   - **Adding one** is a page, the kind first (password pool, OpenID Connect, SAML), then its fields, the SAML provider
     preset filling the attribute names. A method cannot be called `new`, the name of that page.
+- **Roles** (#151), on the Clavia design system: the list notes a role a directory may grant, and searches names and
+  descriptions. A role's page names it, its ID and what it is for, with **Delete role…** in **More**, which says what
+  its holders lose and asks for the name to be typed; then **Settings**, **Permissions**, **Holders** (with how many)
+  and **Activity**. **Permissions** shows one card per API, its audience and whether it enforces roles, and saves
+  through the change bar, which says what the role's holders get or lose in their next token; taking permissions
+  from people who hold the role is confirmed first, naming them. A role a directory may grant says why it cannot hold
+  a Management API permission. **Create role** asks a name and a description, then leads to the permissions.
 
 ## [0.13.1] - 2026-12-13
 

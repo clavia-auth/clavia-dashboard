@@ -1,76 +1,99 @@
 "use client";
 
-import { PlusIcon } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 
-import { TextField } from "@/components/app/form-fields";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { FieldGroup } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
+import { Button, type ButtonVariant, Field, Modal } from "@/components/clavia";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { createRole } from "./actions";
 
-/** A new role; its permissions are chosen on the next screen. */
-export function CreateRoleDialog() {
+/**
+ * A new role: its name and what it is for. Its permissions are chosen next, on its Permissions tab, where creating
+ * it leads; until then it grants nothing. The head's button is the page's primary one; an empty list's, `secondary`.
+ */
+export function CreateRoleDialog({ variant = "primary" }: { variant?: ButtonVariant }) {
+  const titleId = useId();
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(createRole, IDLE);
-  useActionFeedback(state);
+  const [busy, setBusy] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusIcon aria-hidden /> Create role
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <form action={action}>
-          <DialogHeader>
-            <DialogTitle>Create a role</DialogTitle>
-            <DialogDescription>A set of permissions, possibly across APIs, given to people.</DialogDescription>
-          </DialogHeader>
-          <FieldGroup className="py-6">
-            <TextField
-              name="name"
-              label="Name"
-              required
-              maxLength={100}
-              placeholder="Support agent"
-              error={fieldError(state, "name")}
-            />
-            <TextField
-              name="description"
-              label="Description"
-              maxLength={500}
-              placeholder="Reads accounts to help their owners"
-              error={fieldError(state, "description")}
-            />
-          </FieldGroup>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline" type="button">
-                Cancel
-              </Button>
-            </DialogClose>
-            <Button type="submit" disabled={pending}>
-              {pending ? <Spinner /> : null}
-              Create role
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Button variant={variant} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        Create role
+      </Button>
+      <Modal open={open} onDismiss={busy ? undefined : () => setOpen(false)} labelledBy={titleId}>
+        <CreateRoleForm titleId={titleId} onBusy={setBusy} onCancel={() => setOpen(false)} />
+      </Modal>
+    </>
+  );
+}
+
+/** The form, mounted with each opening, so what was typed last time is gone. */
+function CreateRoleForm({
+  titleId,
+  onBusy,
+  onCancel,
+}: {
+  titleId: string;
+  onBusy: (busy: boolean) => void;
+  onCancel: () => void;
+}) {
+  const [state, action, pending] = useActionState(createRole, IDLE);
+  useActionFeedback(state);
+  useEffect(() => onBusy(pending), [pending, onBusy]);
+  // Controlled, so a refusal keeps what was typed: a form action resets its uncontrolled fields.
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+
+  return (
+    <form action={action} className="cl-dialog">
+      <div className="cl-dialog-head">
+        <h2 id={titleId} className="cl-dialog-title">
+          Create a role
+        </h2>
+        <p className="cl-dialog-intro">
+          A set of permissions, possibly across APIs, that you give to people. It grants nothing until you choose its
+          permissions, next.
+        </p>
+      </div>
+      <div className="cl-dialog-body">
+        <Field label="Name" help="What operators and the audit log call it." error={fieldError(state, "name")}>
+          <input
+            className="cl-input"
+            name="name"
+            autoComplete="off"
+            placeholder="Support agent"
+            required
+            maxLength={100}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            data-autofocus
+          />
+        </Field>
+        <Field label="Description" optional error={fieldError(state, "description")}>
+          <input
+            className="cl-input"
+            name="description"
+            autoComplete="off"
+            placeholder="Reads accounts to help their owners"
+            maxLength={500}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </Field>
+      </div>
+      <div className="cl-dialog-foot">
+        <span>Recorded in the audit log under your name.</span>
+        <div className="cl-dialog-actions">
+          <Button disabled={pending} onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={pending} aria-busy={pending}>
+            Create and choose permissions
+          </Button>
+        </div>
+      </div>
+    </form>
   );
 }
