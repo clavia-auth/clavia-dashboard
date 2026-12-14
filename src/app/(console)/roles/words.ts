@@ -56,14 +56,21 @@ export function changeBarText(
   if (holders === 0) {
     return { title, body: `Nobody holds ${role} yet, so saving changes no one's token.` };
   }
-  const who = holders === null ? `${role}'s holders` : `${role}'s ${holdersPhrase(holders)}`;
-  const unless = "unless another of their roles grants them";
+  const one = holders === 1;
+  const who =
+    holders === null
+      ? `${role}'s holders`
+      : one
+        ? `The one person holding ${role}`
+        : `${role}'s ${holdersPhrase(holders)}`;
+  const [get, lose] = one ? ["gets", "loses"] : ["get", "lose"];
+  const them = (keys: readonly string[]) => (keys.length === 1 ? "it" : "them");
   const what =
     removed.length === 0
-      ? `${who} get ${added.length === 1 ? "it" : "them"} in their next token.`
+      ? `${who} ${get} ${them(added)} in their next token.`
       : added.length === 0
-        ? `${who} lose ${removed.length === 1 ? "it" : "them"} from their next token, ${unless}.`
-        : `${who} get the new ones and lose the others from their next token, ${unless}.`;
+        ? `${who} ${lose} ${them(removed)} from their next token, unless another of their roles grants ${them(removed)}.`
+        : `${who} ${get} the new ones and ${lose} the others from their next token, unless another of their roles grants them.`;
 
   return { title, body: `${what} ${TOKENS_BEFORE}` };
 }

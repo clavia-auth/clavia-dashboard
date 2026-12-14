@@ -188,7 +188,13 @@ describe("what the change bar says", () => {
 
   it("says who loses a removal, unless another role grants it", () => {
     expect(changeBarText("Support agent", 1, { added: [], removed: ["a", "b"] }).body).toBe(
-      "Support agent's 1 holder lose them from their next token, unless another of their roles grants them. Tokens issued before keep their scopes until they expire.",
+      "The one person holding Support agent loses them from their next token, unless another of their roles grants them. Tokens issued before keep their scopes until they expire.",
+    );
+  });
+
+  it("speaks of one permission as it", () => {
+    expect(changeBarText("Support agent", 4, { added: [], removed: ["a"] }).body).toMatch(
+      /^Support agent's 4 holders lose it from their next token, unless another of their roles grants it\./,
     );
   });
 

@@ -99,7 +99,7 @@ export function PermissionsEditor({
         onClose={() => setConfirming(false)}
         title={`Take ${changes.removed.length === 1 ? "a permission" : `${changes.removed.length} permissions`} from ${roleName}?`}
         steps={[
-          `${holders === null ? "Its holders lose" : `Its ${holdersPhrase(holders)} ${holders === 1 ? "loses" : "lose"}`} ${changes.removed.length === 1 ? "it" : "them"} from their next token, unless another of their roles grants ${changes.removed.length === 1 ? "it" : "them"}.`,
+          `${holders === null ? "Its holders lose" : holders === 1 ? "The one person holding it loses" : `Its ${holdersPhrase(holders)} lose`} ${changes.removed.length === 1 ? "it" : "them"} from their next token, unless another of their roles grants ${changes.removed.length === 1 ? "it" : "them"}.`,
           ...(changes.added.length > 0
             ? [
                 `They get the ${changes.added.length === 1 ? "permission" : `${changes.added.length} permissions`} you added.`,
