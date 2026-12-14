@@ -243,6 +243,11 @@ export class Management {
     return { clientId: created.client_id, name };
   }
 
+  /** Replaces the sign-in methods an application offers, by their names. */
+  async setConnections(clientId: string, connections: readonly string[]): Promise<void> {
+    await this.call("PUT", `/clients/${encodeURIComponent(clientId)}/connections`, [...connections]);
+  }
+
   /** What Clavia keeps of an application's keys and signed requests. */
   async keysOf(clientId: string): Promise<{
     jwks: { keys: { kid?: string }[] } | null;
