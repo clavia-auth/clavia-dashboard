@@ -18,13 +18,16 @@ vi.mock("@/server/operator", () => ({
 vi.mock("@/server/load", () => ({ load: <T,>(read: Promise<T>) => read }));
 vi.mock("@/app/(console)/users/[userId]/data", () => ({
   userById: async () => user.current,
-  connectionStrategy: async () => user.strategy,
+  accountConnection: async () => (user.strategy === null ? null : { strategy: user.strategy, display_name: "Acme" }),
 }));
 vi.mock("@/app/(console)/users/[userId]/profile-form", () => ({
   ProfileForm: () => <section>PROFILE</section>,
 }));
 vi.mock("@/app/(console)/users/[userId]/password-card", () => ({
   PasswordCard: () => <section>PASSWORD</section>,
+}));
+vi.mock("@/app/(console)/users/[userId]/sign-in-card", () => ({
+  SignInCard: () => <section>SIGN-IN</section>,
 }));
 vi.mock("@/app/(console)/users/[userId]/metadata-form", () => ({
   MetadataForm: () => <section>METADATA</section>,
@@ -33,6 +36,7 @@ vi.mock("@/app/(console)/users/[userId]/metadata-form", () => ({
 const { default: Page } = await import("@/app/(console)/users/[userId]/page");
 const { MetadataForm } = await import("@/app/(console)/users/[userId]/metadata-form");
 const { PasswordCard } = await import("@/app/(console)/users/[userId]/password-card");
+const { SignInCard } = await import("@/app/(console)/users/[userId]/sign-in-card");
 
 const GRACE = {
   id: "8d0f5a52-4a1c-4c4e-9d55-0d1b6a8f0c11",
@@ -95,12 +99,13 @@ describe("a user's Profile tab", () => {
   });
 
   const WITHOUT_CARD =
-    '<div class="cl-columns"><section>PROFILE</section><div class="cl-stack"><section>METADATA</section></div></div>';
+    '<div class="cl-columns"><section>PROFILE</section>' +
+    '<div class="cl-stack"><section>SIGN-IN</section><section>METADATA</section></div></div>';
   const WITH_CARD =
     '<div class="cl-columns"><section>PROFILE</section>' +
     '<div class="cl-stack"><section>PASSWORD</section><section>METADATA</section></div></div>';
 
-  it("has no Password card for an account that signs in with an emailed code", async () => {
+  it("has a Sign-in card, no Password card, for an account that signs in with an emailed code", async () => {
     user.current = { ...GRACE, connection: "email" } as unknown as User;
     user.strategy = "passwordless";
 
@@ -111,13 +116,24 @@ describe("a user's Profile tab", () => {
     expect(await render()).toBe(WITHOUT_CARD);
   });
 
-  it("has no Password card for an account another provider signs in, neither its link nor a password to set", async () => {
+  it("has a Sign-in card, no Password card, for an account another provider signs in", async () => {
     for (const strategy of ["social", "oidc", "saml"] as const) {
       user.current = { ...GRACE, connection: `acme-${strategy}` } as unknown as User;
       user.strategy = strategy;
 
       expect(await render()).toBe(WITHOUT_CARD);
     }
+  });
+
+  it("hands the Sign-in card the connection and the same streamed last sign-in", async () => {
+    user.current = { ...GRACE, connection: "google" } as unknown as User;
+    user.strategy = "social";
+
+    const card = find(await Page({ params: Promise.resolve({ userId: GRACE.id }) }), SignInCard);
+
+    expect(card?.props.connection).toEqual({ strategy: "social", display_name: "Acme" });
+    const streamed = find(card?.props.lastSignIn as ReactNode, Suspense);
+    expect((streamed?.props.children as ReactElement<{ userId: string }>).props.userId).toBe(GRACE.id);
   });
 
   it("keeps the Password card when the connection's kind is unknown, and Clavia's refusal answers", async () => {

@@ -7,6 +7,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **A Sign-in card for an account outside a password pool** (#206), on its Profile tab, where a pool account has its
+  Password card: how the person gets in, through their sign-in method ("Grace signs in through Google") or with a code
+  or link emailed to them, with a passkey or an authenticator app beside it; the sign-in method and its kind; and the
+  last sign-in while a session is open. Since 0.14.0 such an account had no card, so the tab said nothing of it.
+
 ## [0.14.1] - 2026-12-14
 
 When a password was set, on a user's Password card, from Clavia 0.14.0. Nothing to do on upgrading: no new scope, no
