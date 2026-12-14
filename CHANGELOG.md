@@ -16,6 +16,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
+- **Closing a confirmation the address asked for** (#197), from the finder or the Password card (`?do=…`), no longer
+  asks the server for the page again: the address loses `do` in place, without a new history entry or a scroll. The
+  other parameters and the fragment of the address are kept, opening one as closing one.
 - **An application's Sign-in methods tab** (#184) is called so, as its page, the navigation and the section are; it
   read Connections. Its address is unchanged.
 - **The file inputs on the design system** (#184): the Branding tab's logo and a new SAML method's metadata document

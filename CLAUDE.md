@@ -289,7 +289,9 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   people, applications, APIs and roles through one server action (`app/(console)/find.ts`: each kind only with its
   scope, five of each, a failed kind said and the others kept; the rules in `core/finder.ts`) and the pages in the
   browser. A result's actions are links asking the item's page to open a confirmation (`?do=`, read by
-  `useRequestedDialog`); nothing is done from the finder. A section with something needing the
+  `useRequestedDialog`; a button on the page asks the same with `requestDialog()`); nothing is done from the finder.
+  Closing one takes `do` out of the address with `history.replaceState`, which Next's router follows: no request, no
+  history entry. A section with something needing the
   operator shows a count (`core/attention.ts`: webhooks failing, no next signing key), read by `server/attention.ts`
   and streamed, so it never holds or fails the page. The top bar always names the deployment beside the issuer's host
   (`DASHBOARD_ENVIRONMENT`, else Development on a host reserved for testing and Production otherwise:
