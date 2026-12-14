@@ -14,7 +14,8 @@ type Dialog = "deactivate" | "reactivate" | "reset-mfa" | "password-link" | "del
 /**
  * What can be done to the account as a whole: the More menu, the destructive actions last, each through its
  * confirmation, weighted by what it does. Deleting cannot be undone, so it asks for the address to be typed. The
- * finder's actions open the same confirmations, by the page's address (`?do=`).
+ * finder's actions open the same confirmations, by the page's address (`?do=`). The password link is the layout's to
+ * allow (`canSendPasswordLink`): the scope, and an account whose password counts (`takesPassword`).
  */
 export function UserActions({
   userId,

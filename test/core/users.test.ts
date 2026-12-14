@@ -6,6 +6,7 @@ import {
   invitationNotSent,
   PASSWORD_HELP,
   passwordProblem,
+  takesPassword,
   secondFactor,
 } from "@/core/users";
 
@@ -74,5 +75,25 @@ describe("a password", () => {
     expect(emoji.length).toBe(512);
     expect(passwordProblem(emoji)).toBeNull();
     expect(passwordProblem("🔑".repeat(257))).toBe("At most 256 characters.");
+  });
+});
+
+describe("whether an account's password is offered", () => {
+  it("is, for an account in a pool", () => {
+    expect(takesPassword("password", "database")).toBe(true);
+    expect(takesPassword("acme-workforce", "database")).toBe(true);
+  });
+
+  it("is not, for an account another provider or an emailed code signs in", () => {
+    expect(takesPassword("google", "social")).toBe(false);
+    expect(takesPassword("acme-okta", "oidc")).toBe(false);
+    expect(takesPassword("acme-entra", "saml")).toBe(false);
+    expect(takesPassword("email", "passwordless")).toBe(false);
+  });
+
+  it("is, when the kind is unknown, and Clavia's refusal answers; but never for the email connection", () => {
+    expect(takesPassword("acme-workforce", null)).toBe(true);
+    expect(takesPassword("google", null)).toBe(true);
+    expect(takesPassword("email", null)).toBe(false);
   });
 });

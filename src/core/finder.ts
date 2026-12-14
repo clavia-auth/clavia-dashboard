@@ -1,4 +1,12 @@
-import type { Client, ManagementScope, ResourceServer, Role, User } from "@/core/management/schemas";
+import type {
+  Client,
+  ConnectionStrategy,
+  ManagementScope,
+  ResourceServer,
+  Role,
+  User,
+} from "@/core/management/schemas";
+import { takesPassword } from "@/core/users";
 
 /**
  * Find anything (⌘K): the rules behind the finder, apart from React and from the Management API.
@@ -33,16 +41,20 @@ export const APPLICATION_DIALOGS = ["rotate"] as const;
 /** What the finder needs to know of the operator: what their token reaches, and who they are. */
 export type Finder = Readonly<{ can: (scope: ManagementScope) => boolean; subject: string }>;
 
-/** A person, with the actions the operator may take on their account now. */
+/**
+ * A person, with the actions the operator may take on their account now. `strategy` is the kind of their connection,
+ * null when unknown: the password link is offered as their page's More menu offers it (`takesPassword`).
+ */
 export function personItem(
   user: Pick<User, "id" | "name" | "email" | "is_active" | "has_password" | "mfa_enrolled" | "connection">,
   finder: Finder,
+  strategy: ConnectionStrategy | null = null,
 ): FinderItem {
   const name = user.name ?? user.email;
   const page = `/users/${encodeURIComponent(user.id)}`;
   const self = user.id === finder.subject;
   const actions: FinderAction[] = [];
-  if (finder.can("create:user_tickets") && user.is_active) {
+  if (finder.can("create:user_tickets") && user.is_active && takesPassword(user.connection, strategy)) {
     actions.push({
       label: user.has_password ? `Send ${name} a password reset link` : `Invite ${name} to choose a password`,
       href: `${page}?do=password-link`,

@@ -1,5 +1,5 @@
 import type { ManagementErrorKind } from "@/core/management/errors";
-import type { User } from "@/core/management/schemas";
+import type { ConnectionStrategy, User } from "@/core/management/schemas";
 
 /**
  * What the users list says of an account, from what Clavia's `GET /api/v1/users` gives for each: one status, and the
@@ -71,4 +71,20 @@ export function passwordProblem(password: string): string | null {
   if (length < PASSWORD_LENGTH.min) return `At least ${PASSWORD_LENGTH.min} characters.`;
   if (length > PASSWORD_LENGTH.max) return `At most ${PASSWORD_LENGTH.max} characters.`;
   return null;
+}
+
+/**
+ * Whether an account's password is worth offering to act on: sending it a link to choose one, or setting one. Only an
+ * account in a pool (`database`) has a password that counts: Clavia's password sign-in looks in pools alone, and
+ * `POST /api/v1/users/{id}/password-reset` refuses any other account (422). Another kind (social, OpenID Connect,
+ * SAML, the passwordless one) signs in through its provider or an emailed code, so it is not offered.
+ *
+ * The kind comes from the account's connection (`strategy`, null when the operator cannot read connections or the read
+ * failed). Unknown, the link and the password stay offered and Clavia's refusal answers, but for the `email` connection:
+ * it is the built-in passwordless one, whose name no other connection can have.
+ */
+export function takesPassword(connection: string, strategy: ConnectionStrategy | null): boolean {
+  if (strategy !== null) return strategy === "database";
+
+  return connection !== "email";
 }

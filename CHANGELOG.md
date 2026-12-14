@@ -151,6 +151,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   the dashboard still does not know, one a newer Clavia records, is shown under its own name with a neutral mark, in
   the audit log, every Activity tab and a webhook's deliveries, and a target of a kind it does not know by its own
   name, linking nowhere.
+- **A password link only for an account in a password pool** (#196). The Password card, the user's More menu and Find
+  anything offered **Send a password reset link…** (or an invitation) to accounts of a social, OpenID Connect or SAML
+  connection, and the More menu to the email one's too, though Clavia sends it to an account in a pool only. They are
+  offered now only where the account's connection is a pool, read from the sign-in methods. An account in another
+  connection has no Password card, as the email connection's had none: its password would never be asked for, since
+  Clavia signs people in with a password in its pools alone. An operator whose roles do not grant `read:connections`
+  is still offered the link, but on the email connection's accounts, and Clavia's refusal answers.
 
 ## [0.13.1] - 2026-12-13
 

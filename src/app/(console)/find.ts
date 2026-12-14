@@ -12,6 +12,7 @@ import {
   rankPeople,
   roleItem,
 } from "@/core/finder";
+import type { ConnectionStrategy } from "@/core/management/schemas";
 import { signedIn } from "@/server/operator";
 
 /** At most this many of each kind: the finder is a way in, the section's own list is the way through. */
@@ -44,10 +45,23 @@ export async function findAnything(text: unknown): Promise<FinderGroup[]> {
     }
   };
 
+  // The kind of each connection, for the people's password link: none known when the operator cannot read them or
+  // the read fails, and the link is then offered as on the person's page, Clavia's refusal answering.
+  const connectionKinds = async (): Promise<ReadonlyMap<string, ConnectionStrategy>> => {
+    if (!operator.can("read:connections")) return new Map();
+    try {
+      return new Map((await api.connections.list()).map((connection) => [connection.name, connection.strategy]));
+    } catch {
+      return new Map();
+    }
+  };
+
   const groups = await Promise.all([
     group("People", operator.can("read:users"), async () => {
-      const page = await api.users.list({ search, perPage: EACH });
-      return rankPeople(page.items, search).map((user) => personItem(user, finder));
+      const [page, strategies] = await Promise.all([api.users.list({ search, perPage: EACH }), connectionKinds()]);
+      return rankPeople(page.items, search).map((user) =>
+        personItem(user, finder, strategies.get(user.connection) ?? null),
+      );
     }),
     group("Applications", operator.can("read:clients"), async () => {
       const page = await api.clients.list({ search, perPage: EACH });
