@@ -1,3 +1,4 @@
+import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +22,7 @@ vi.mock("@/app/(console)/users/[userId]/metadata-form", () => ({
 }));
 
 const { default: Page } = await import("@/app/(console)/users/[userId]/page");
+const { MetadataForm } = await import("@/app/(console)/users/[userId]/metadata-form");
 
 const GRACE = {
   id: "8d0f5a52-4a1c-4c4e-9d55-0d1b6a8f0c11",
@@ -31,6 +33,21 @@ const GRACE = {
 
 async function render(): Promise<string> {
   return renderToStaticMarkup(await Page({ params: Promise.resolve({ userId: GRACE.id }) }));
+}
+
+/** The first element of this type in the tree the page returns, as the page wrote it. */
+function find(node: ReactNode, type: unknown): ReactElement<Record<string, unknown>> | null {
+  if (Array.isArray(node)) {
+    for (const child of node as ReactNode[]) {
+      const found = find(child, type);
+      if (found !== null) return found;
+    }
+    return null;
+  }
+  if (!isValidElement<{ children?: ReactNode }>(node)) return null;
+  if (node.type === type) return node as ReactElement<Record<string, unknown>>;
+
+  return find(node.props.children, type);
 }
 
 describe("a user's Profile tab", () => {
@@ -53,5 +70,15 @@ describe("a user's Profile tab", () => {
       '<div class="cl-columns"><section>PROFILE</section>' +
         '<div class="cl-stack"><section>METADATA</section></div></div>',
     );
+  });
+
+  it("hands the metadata form its version rather than keying it, so a save's outcome outlives the refresh", async () => {
+    user.current = { ...GRACE, app_metadata: { plan: "gold" } } as unknown as User;
+
+    const form = find(await Page({ params: Promise.resolve({ userId: GRACE.id }) }), MetadataForm);
+
+    expect(form).not.toBeNull();
+    expect(form?.key).toBeNull();
+    expect(form?.props.version).toBe('{"plan":"gold"}');
   });
 });
