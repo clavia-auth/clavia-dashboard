@@ -16,6 +16,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
+- **A user's Profile tab in two columns** (#177), as designed: the profile on the left, the password above the
+  application metadata on the right, one column on a phone. The design system gains `.cl-columns` and `.cl-stack`.
+
 - **The deployment is always named** in the top bar, left of its host (#167): `DASHBOARD_ENVIRONMENT` when set;
   otherwise **Development** on a host reserved for testing (`.test`, `localhost`, `.example`, `.invalid`) and
   **Production** anywhere else, the cautious reading. The navigation shows the brand alone, without the host.
