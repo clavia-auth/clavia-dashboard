@@ -1,55 +1,112 @@
-import { ActivityIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
-import { EmptyState } from "@/components/app/empty-state";
+import { RelativeTime } from "@/components/app/relative-time";
 import { Restricted } from "@/components/app/restricted";
-import { AuditTable } from "@/components/audit/audit-table";
-import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge, Button, Card, EmptyState, StatusChip } from "@/components/clavia";
 import { auditNames } from "@/server/audit-names";
 import { find } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
+import { applicationById } from "../data";
+import { byWhom, eventMark, whatHappened } from "./what-happened";
+
 export const metadata: Metadata = { title: "Activity" };
 
+const LATEST = 25;
+
+/**
+ * The latest events about the application, newest first: what happened through it (tokens it was issued, what people
+ * allowed it) and what was done to it (its changes, its secret, its grants). The audit log, filtered on it, holds the
+ * rest.
+ */
 export default async function ApplicationActivityPage({ params }: { params: Promise<{ clientId: string }> }) {
   const { operator, api } = await signedIn();
   if (!operator.can("read:audit_events")) {
     return <Restricted scope="read:audit_events" what="the audit trail" />;
   }
   const { clientId } = await params;
-  // What it did (tokens, through it) and what was done to it.
-  const [events, changes] = await Promise.all([
-    find(api.auditEvents.list({ perPage: 25, clientId })),
-    find(api.auditEvents.list({ perPage: 25, target: { type: "client", id: clientId } })),
+  const [client, through, changes] = await Promise.all([
+    applicationById(clientId),
+    find(api.auditEvents.list({ perPage: LATEST, clientId })),
+    find(api.auditEvents.list({ perPage: LATEST, target: { type: "client", id: clientId } })),
   ]);
-  const merged = [...new Map([...events.items, ...changes.items].map((event) => [event.id, event])).values()]
+  const events = [...new Map([...through.items, ...changes.items].map((event) => [event.id, event])).values()]
     .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at))
-    .slice(0, 25);
-  const names = await auditNames(merged, api, operator);
+    .slice(0, LATEST);
+  const more = through.total + changes.total > events.length;
+  const names = await auditNames(events, api, operator);
+  const id = encodeURIComponent(clientId);
 
   return (
-    <Card className="gap-0 pb-0">
-      <CardHeader className="pb-4">
-        <CardTitle>Activity</CardTitle>
-        <CardDescription>Tokens it was issued, sign-ins through it, and changes to it — newest first.</CardDescription>
-        <CardAction>
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/audit?client_id=${encodeURIComponent(clientId)}` as Route}>Open in the audit log</Link>
-          </Button>
-        </CardAction>
-      </CardHeader>
-      {merged.length === 0 ? (
-        <div className="pb-6">
-          <EmptyState
-            icon={ActivityIcon}
-            title="Nothing recorded"
-            description="Nothing has happened through this application yet."
-          />
-        </div>
+    <Card
+      title="Activity"
+      description={`Tokens issued to ${client.name}, what people allowed it, and the changes made to it, newest first.`}
+      actions={
+        <Button variant="quiet" size="sm" href={`/audit?client_id=${id}` as Route}>
+          Open in the audit log
+        </Button>
+      }
+      flush
+    >
+      {events.length === 0 ? (
+        <EmptyState title="Nothing recorded">{`Nothing about ${client.name} is in the audit log yet.`}</EmptyState>
       ) : (
-        <AuditTable events={merged} names={names} />
+        <>
+          <div className="cl-table-wrap">
+            <table className="cl-table">
+              <thead>
+                <tr>
+                  <th scope="col">When</th>
+                  <th scope="col">Event</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">From</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((event) => {
+                  const mark = eventMark(event);
+                  const by = byWhom(event, clientId, names);
+
+                  return (
+                    <tr key={event.id}>
+                      <td className="cl-nowrap">
+                        <RelativeTime value={event.occurred_at} />
+                      </td>
+                      <td>
+                        {mark.kind === "state" ? (
+                          <StatusChip state={mark.state}>{mark.label}</StatusChip>
+                        ) : (
+                          <Badge>{mark.label}</Badge>
+                        )}
+                      </td>
+                      <td>
+                        {whatHappened(event, names)}
+                        {by !== null ? <span className="cl-sub">{by}</span> : null}
+                      </td>
+                      <td>
+                        {event.client_address !== null ? (
+                          <span className="cl-mono">{event.client_address}</span>
+                        ) : (
+                          <span className="cl-muted">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="cl-pager">
+            <span>
+              {more ? `The latest ${events.length} events. ` : null}
+              The audit log has them all: <Link href={`/audit?client_id=${id}` as Route}>
+                what happened through it
+              </Link>{" "}
+              and <Link href={`/audit?target_type=client&target_id=${id}` as Route}>the changes made to it</Link>.
+            </span>
+          </div>
+        </>
       )}
     </Card>
   );

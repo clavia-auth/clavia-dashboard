@@ -27,6 +27,27 @@ export function accentTextColor(hex: string): string {
   return onWhite >= onDark ? LIGHT_TEXT : DARK_TEXT;
 }
 
+/** The contrast ratio of two colours (WCAG 2.2): 1 for the same colour, 21 for black on white. */
+export function contrastRatio(one: string, other: string): number {
+  const [light, dark] = [relativeLuminance(one), relativeLuminance(other)].sort((a, b) => b - a) as [number, number];
+
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** What the text on an accent is called, and how well it reads there: "White, 7.4:1". */
+export function accentContrast(hex: string): { text: string; name: "White" | "Dark"; ratio: string } {
+  const text = accentTextColor(hex);
+
+  return {
+    text,
+    name: text === LIGHT_TEXT ? "White" : "Dark",
+    ratio: `${(Math.floor(contrastRatio(hex, text) * 10) / 10).toFixed(1)}:1`,
+  };
+}
+
+/** Clavia's own accent on its sign-in pages, which an application without a colour keeps. */
+export const CLAVIA_ACCENT = "#2d6a4f";
+
 function relativeLuminance(hex: string): number {
   const channel = (offset: number) => {
     const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;

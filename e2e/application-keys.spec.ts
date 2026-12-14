@@ -19,11 +19,11 @@ test("an operator registers an application's key, requires signed requests, and 
   const management = await Management.connect();
   const app = await management.createWebClient();
   try {
-    await page.goto(`applications/${encodeURIComponent(app.clientId)}/keys`);
+    await page.goto(`applications/${encodeURIComponent(app.clientId)}/signed-requests`);
     await expect(page.getByRole("switch", { name: "Require signed requests" })).toBeDisabled();
 
     // A new application has none: its keys are registered here.
-    await page.getByLabel("Registered here").check();
+    await page.getByRole("radio", { name: /^Registered here/ }).check();
     // A private key is refused before it leaves the browser.
     await page.getByLabel("Its keys").fill(JSON.stringify({ ...KEY, d: "not-sent" }));
     await expect(page.getByText(/This is a private key/)).toBeVisible();
@@ -35,8 +35,10 @@ test("an operator registers an application's key, requires signed requests, and 
     await expect(page.getByRole("cell", { name: "e2e-1" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "EC P-256" })).toBeVisible();
 
+    // Requiring it refuses everything else the application sends: it is confirmed first.
     await page.getByRole("switch", { name: "Require signed requests" }).click();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: "Save requests" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Require signed requests" }).click();
     await expect(page.getByText("It must sign every authorization request now.")).toBeVisible();
     expect(await management.keysOf(app.clientId)).toMatchObject({
       jwks: { keys: [{ kid: "e2e-1" }] },
@@ -44,8 +46,9 @@ test("an operator registers an application's key, requires signed requests, and 
     });
 
     // Clavia refuses to take the keys of a client that must sign; the refusal is shown.
-    await page.getByLabel("None").check();
+    await page.getByRole("radio", { name: /^None/ }).check();
     await page.getByRole("button", { name: "Remove its keys" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Remove its keys" }).click();
     await expect(page.getByText(/registers the keys that verify them/)).toBeVisible();
     expect((await management.keysOf(app.clientId)).jwks).not.toBeNull();
     expect(errors).toEqual([]);

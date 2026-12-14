@@ -48,8 +48,8 @@ export default async function ApplicationLayout({ params, children }: Props) {
     ...(client.grant_types.includes("authorization_code")
       ? [
           client.jwks === null
-            ? { label: "Keys", href: `${base}/keys` as Route }
-            : { label: "Keys", href: `${base}/keys` as Route, count: client.jwks.keys.length },
+            ? { label: "Signed requests", href: `${base}/signed-requests` as Route }
+            : { label: "Signed requests", href: `${base}/signed-requests` as Route, count: client.jwks.keys.length },
         ]
       : []),
     ...(operator.can("read:audit_events") ? [{ label: "Activity", href: `${base}/activity` as Route }] : []),

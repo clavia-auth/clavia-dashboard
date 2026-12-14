@@ -24,6 +24,42 @@ export const SOURCE_KINDS: readonly SourceKind[] = [
   "constant",
 ];
 
+/** How a destination is named on the page. */
+export const DESTINATION_LABELS: Readonly<Record<ClaimDestination, string>> = {
+  id_token: "ID token",
+  userinfo: "Userinfo",
+};
+
+/** How a kind of source is named on the page. An application reads all of a person's roles; an API, its own. */
+export function sourceLabel(kind: SourceKind, application: boolean): string {
+  switch (kind) {
+    case "email":
+      return "Email address";
+    case "email_verified":
+      return "Email verified";
+    case "connection":
+      return "Connection";
+    case "profile":
+      return "Profile field";
+    case "app_metadata":
+      return "Application metadata";
+    case "roles":
+      return application ? "All their roles" : "Their roles on this API";
+    case "constant":
+      return "A fixed value";
+  }
+}
+
+/** The names a change of mappings takes away: what tokens no longer carry once it is saved. */
+export function droppedNames(
+  saved: readonly Pick<ClaimDraft, "name">[],
+  next: readonly Pick<ClaimDraft, "name">[],
+): string[] {
+  const kept = new Set(next.map((draft) => draft.name.trim()));
+
+  return [...new Set(saved.map((draft) => draft.name.trim()))].filter((name) => name !== "" && !kept.has(name));
+}
+
 /** A source as the API writes it, taken apart: `profile.name` is the kind `profile` and the detail `name`. */
 export function splitSource(source: string): { kind: SourceKind; detail: string } {
   for (const kind of ["profile", "app_metadata"] as const) {

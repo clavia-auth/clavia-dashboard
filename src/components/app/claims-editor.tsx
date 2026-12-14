@@ -13,39 +13,19 @@ import { Spinner } from "@/components/ui/spinner";
 import type { ApplicationClaimMapping, ClaimMapping } from "@/core/management/schemas";
 import {
   CLAIM_DESTINATIONS,
-  type ClaimDestination,
   type ClaimDraft,
   type ClaimsPreview,
+  DESTINATION_LABELS,
   draftOf,
   MAX_MAPPINGS,
   PROFILE_FIELDS,
   SOURCE_KINDS,
+  sourceLabel,
   type SourceKind,
 } from "@/core/claims/claims";
 import { type ActionState, IDLE } from "@/server/action-state";
 
 type Row = ClaimDraft & { key: number };
-
-const DESTINATION_LABELS: Record<ClaimDestination, string> = { id_token: "ID token", userinfo: "Userinfo" };
-
-function sourceLabel(kind: SourceKind, application: boolean): string {
-  switch (kind) {
-    case "email":
-      return "Email address";
-    case "email_verified":
-      return "Email verified";
-    case "connection":
-      return "Connection";
-    case "profile":
-      return "Profile field";
-    case "app_metadata":
-      return "Application metadata";
-    case "roles":
-      return application ? "All their roles" : "Their roles on this API";
-    case "constant":
-      return "A fixed value";
-  }
-}
 
 /**
  * The custom claims of an API or an application, edited as rows and saved whole. Clavia holds
