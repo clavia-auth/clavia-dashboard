@@ -2,8 +2,24 @@ import type { Route } from "next";
 
 import type { AuditEvent, AuditEventType, AuditTargetType } from "@/core/management/schemas";
 
+/**
+ * The event types Clavia records that the contract the dashboard is built on does not name yet: Clavia 0.13 records an
+ * encryption key's creation and rotation, but its Management API document leaves them out of `AuditEvent.type`. They
+ * are given their words here; once the contract names them, this union only repeats it.
+ */
+type UncontractedEventType = "encryption_key.created" | "encryption_key.rotated";
+
+/** An event type the dashboard has words for: every type of the contract, which the record below must cover. */
+export type KnownEventType = AuditEventType | UncontractedEventType;
+
+/** How an event type is shown: its words, the group the filters list it under, and how much it catches the eye. */
+export type EventDescription = Readonly<{ label: string; group: string; tone: Tone }>;
+
+/** The group of a type the dashboard does not know. */
+export const OTHER_EVENTS = "Other";
+
 /** The words an operator reads for each kind of event, and how much it should catch the eye. */
-export const EVENT_TYPES: Readonly<Record<AuditEventType, { label: string; group: string; tone: Tone }>> = {
+const EVENT_TYPES: Readonly<Record<KnownEventType, EventDescription>> = {
   "authentication.succeeded": { label: "Signed in", group: "Sign-in", tone: "neutral" },
   "authentication.failed": { label: "Sign-in refused", group: "Sign-in", tone: "warning" },
   "session.ended": { label: "Session ended", group: "Sign-in", tone: "neutral" },
@@ -59,6 +75,8 @@ export const EVENT_TYPES: Readonly<Record<AuditEventType, { label: string; group
   "signing_key.created": { label: "Signing key created", group: "Signing keys", tone: "positive" },
   "signing_key.rotated": { label: "Signing key rotated", group: "Signing keys", tone: "warning" },
   "signing_key.revoked": { label: "Signing key revoked", group: "Signing keys", tone: "danger" },
+  "encryption_key.created": { label: "Encryption key created", group: "Encryption keys", tone: "positive" },
+  "encryption_key.rotated": { label: "Encryption key rotated", group: "Encryption keys", tone: "warning" },
   "saml_key.generated": { label: "SAML keys generated", group: "SAML keys", tone: "positive" },
   "saml_key.rotated": { label: "SAML keys rotated", group: "SAML keys", tone: "warning" },
   "initial_access_token.issued": {
@@ -94,46 +112,62 @@ export type Tone = "neutral" | "positive" | "warning" | "danger";
 /** The periods the audit log offers, by their value in the URL. */
 export const PERIODS = { "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days" } as const;
 
-/** Every event type, in the order the filter lists them. */
-export const ALL_EVENT_TYPES = Object.keys(EVENT_TYPES) as AuditEventType[];
+/** Every event type the dashboard knows, in the order the filter lists them. */
+export const ALL_EVENT_TYPES = Object.keys(EVENT_TYPES) as KnownEventType[];
 
-export function isEventType(value: string): value is AuditEventType {
+export function isEventType(value: string): value is KnownEventType {
   return Object.hasOwn(EVENT_TYPES, value);
 }
 
 /**
- * Where an event's target lives in the dashboard; null for what has no page (a signing key, an
- * initial access token, a provisioning token).
+ * How an event of this type is shown. A type the dashboard does not know, one a newer Clavia records before the
+ * contract names it, is shown under its own name, among Other, with a neutral tone: the event is still worth reading,
+ * and a page that lists it must not break.
  */
-export function targetHref(type: AuditTargetType, id: string): Route | null {
-  const path = {
-    user: "/users",
-    client: "/applications",
-    resource_server: "/apis",
-    role: "/roles",
-    connection: "/connections",
-    signing_key: null,
-    saml_key: null,
-    initial_access_token: null,
-    provisioning_token: null,
-    webhook: "/webhooks",
-  }[type];
-
-  return path === null ? null : (`${path}/${encodeURIComponent(id)}` as Route);
+export function describeEvent(type: string): EventDescription {
+  return isEventType(type) ? EVENT_TYPES[type] : { label: type, group: OTHER_EVENTS, tone: "neutral" };
 }
 
-export const TARGET_TYPES: Readonly<Record<AuditTargetType, string>> = {
+/** A target type Clavia records that the contract does not name yet (see `UncontractedEventType`). */
+type UncontractedTargetType = "encryption_key";
+
+const TARGET_TYPES: Readonly<Record<AuditTargetType | UncontractedTargetType, string>> = {
   user: "User",
   client: "Application",
   resource_server: "API",
   role: "Role",
   connection: "Sign-in method",
   signing_key: "Signing key",
+  encryption_key: "Encryption key",
   saml_key: "SAML key",
   initial_access_token: "Initial access token",
   provisioning_token: "Provisioning token",
   webhook: "Webhook",
 };
+
+/** What kind of thing an event's target is, in a word or two; a kind the dashboard does not know by its own name. */
+export function targetLabel(type: string): string {
+  return Object.hasOwn(TARGET_TYPES, type) ? TARGET_TYPES[type as keyof typeof TARGET_TYPES] : type;
+}
+
+const TARGET_PATHS: Readonly<Partial<Record<AuditTargetType, string>>> = {
+  user: "/users",
+  client: "/applications",
+  resource_server: "/apis",
+  role: "/roles",
+  connection: "/connections",
+  webhook: "/webhooks",
+};
+
+/**
+ * Where an event's target lives in the dashboard; null for what has no page (a key, an initial access token, a
+ * provisioning token) and for a kind the dashboard does not know.
+ */
+export function targetHref(type: string, id: string): Route | null {
+  const path = Object.hasOwn(TARGET_PATHS, type) ? TARGET_PATHS[type as AuditTargetType] : undefined;
+
+  return path === undefined ? null : (`${path}/${encodeURIComponent(id)}` as Route);
+}
 
 /** Who acted, in a few words. */
 export function actorLabel(actor: AuditEvent["actor"]): string {

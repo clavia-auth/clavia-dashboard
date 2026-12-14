@@ -302,11 +302,14 @@ export interface ConnectionsApi {
   refreshMetadata(name: string): Promise<Connection>;
 }
 
-/** Filters on the audit trail; they combine. `types` are matched as any of them. */
+/**
+ * Filters on the audit trail; they combine. `types` are matched as any of them: the contract's types, or one Clavia
+ * records before its contract names it (the API takes the filter as a string).
+ */
 export type AuditQuery = Readonly<{
   page?: number;
   perPage?: number;
-  types?: readonly AuditEvent["type"][];
+  types?: readonly (AuditEvent["type"] | (string & {}))[];
   actorUserId?: string;
   clientId?: string;
   target?: Readonly<{ type: AuditTargetType; id: string }>;

@@ -144,6 +144,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 - **Find anything stays in reach on a phone** (#86): below 900 px it is an icon beside Menu, named "Find anything",
   instead of a row hidden behind Menu. A long deployment name or host in the top bar wraps instead of spilling out of
   its badge. No console page scrolls sideways at 390 px, which the end-to-end suite now checks.
+- **The audit log no longer breaks on an event type it does not know** (#195). Clavia 0.13 records
+  `encryption_key.created` and `encryption_key.rotated`, which the dashboard had no words for: a page of the audit log
+  holding one said "This page could not be loaded". They read **Encryption key created** and **Encryption key
+  rotated** now, under Encryption keys in the filter and the webhooks' event picker, and their target is named. A type
+  the dashboard still does not know, one a newer Clavia records, is shown under its own name with a neutral mark, in
+  the audit log, every Activity tab and a webhook's deliveries, and a target of a kind it does not know by its own
+  name, linking nowhere.
 
 ## [0.13.1] - 2026-12-13
 

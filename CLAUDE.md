@@ -390,6 +390,10 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
   external URLs include it. `typedRoutes` is on, so a path built at runtime needs `as Route`.
 - **A Server Component cannot import a value from a `"use client"` module**: shared constants go
   in a plain module (as `components/audit/describe.ts` does).
+- **An audit event's type, or its target's, may be one the dashboard does not know**: Clavia can
+  record a type before the contract names it. Read them through `describeEvent()`, `targetLabel()`
+  and `targetHref()` (`components/audit/describe.ts`), which show an unknown one under its own name,
+  never by indexing a table of the known ones.
 - **A dialog opened from a dropdown item** is rendered outside the menu and controlled (see
   `ConfirmAction`), or it unmounts when the menu closes.
 - **Never key the component that holds a save's outcome on what it saves.** `refresh()` brings the

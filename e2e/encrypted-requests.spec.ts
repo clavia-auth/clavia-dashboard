@@ -42,6 +42,15 @@ test("the encryption keys are listed, a next one prepared, and rotated apart fro
   await expect(page.getByText("Retired").first()).toBeVisible();
   // The page is redrawn after the rotation: wait for the table, never read it once.
   await expect(signingKeyActions).toHaveCount(signingKeys);
+
+  // The audit log lists what was just done, among whatever else is on its first page.
+  await page.goto("audit");
+  await expect(page.getByRole("heading", { level: 1, name: "Audit log" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Encryption key rotated" }).first()).toBeVisible();
+  // A type the contract does not name yet filters the log too: Clavia reads the filter as a string.
+  await page.goto("audit?type=encryption_key.rotated");
+  await expect(page.getByRole("cell", { name: "Encryption key rotated" }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Signed in" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

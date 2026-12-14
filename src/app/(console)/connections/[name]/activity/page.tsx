@@ -2,7 +2,7 @@ import type { Metadata, Route } from "next";
 
 import { RelativeTime } from "@/components/app/relative-time";
 import { Restricted } from "@/components/app/restricted";
-import { EVENT_TYPES } from "@/components/audit/describe";
+import { describeEvent } from "@/components/audit/describe";
 import { Badge, Button, Card, EmptyState, StatusChip } from "@/components/clavia";
 import { isKind, KIND_LABELS } from "@/core/connections";
 import type { AuditEvent } from "@/core/management/schemas";
@@ -67,9 +67,9 @@ export default async function ConnectionActivityPage({ params }: { params: Promi
                     </td>
                     <td>
                       {event.outcome === "failure" ? (
-                        <StatusChip state="attention">{EVENT_TYPES[event.type].label}: refused</StatusChip>
+                        <StatusChip state="attention">{describeEvent(event.type).label}: refused</StatusChip>
                       ) : (
-                        <Badge>{EVENT_TYPES[event.type].label}</Badge>
+                        <Badge>{describeEvent(event.type).label}</Badge>
                       )}
                     </td>
                     <td>{byWhom(event, names)}</td>

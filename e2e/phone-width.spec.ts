@@ -14,8 +14,7 @@ const PAGES = [
   "roles",
   "connections",
   "signing-keys",
-  // Filtered to a type the dashboard knows: an unknown one breaks the page whatever its width (#195).
-  "audit?type=authentication.succeeded",
+  "audit",
   "webhooks",
   "endpoints",
   "tools/jwt",
