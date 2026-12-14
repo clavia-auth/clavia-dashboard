@@ -4,9 +4,10 @@ import Link from "next/link";
 import { PageTabs } from "@/components/app/page-tabs";
 import { Restricted } from "@/components/app/restricted";
 import { Badge, Identifier, StatusChip } from "@/components/clavia";
+import { takesPassword } from "@/core/users";
 import { signedIn } from "@/server/operator";
 
-import { userById } from "./data";
+import { connectionStrategy, userById } from "./data";
 import { UserActions } from "./user-actions";
 
 export async function generateMetadata({ params }: { params: Promise<{ userId: string }> }): Promise<Metadata> {
@@ -35,6 +36,7 @@ export default async function UserLayout({
   }
   const { userId } = await params;
   const user = await userById(userId);
+  const password = takesPassword(user.connection, await connectionStrategy(user.connection));
   const name = user.name ?? user.email;
   const base = `/users/${user.id}`;
   const tabs = [
@@ -86,7 +88,7 @@ export default async function UserLayout({
             mfaEnrolled={user.mfa_enrolled}
             hasPassword={user.has_password}
             canUpdate={operator.can("update:users")}
-            canSendPasswordLink={operator.can("create:user_tickets")}
+            canSendPasswordLink={operator.can("create:user_tickets") && password}
             canDelete={operator.can("delete:users")}
             isSelf={user.id === operator.identity.subject}
           />

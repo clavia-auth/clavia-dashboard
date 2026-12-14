@@ -2,10 +2,11 @@ import { Suspense } from "react";
 
 import { RelativeTime } from "@/components/app/relative-time";
 import { isManagementError } from "@/core/management/errors";
+import { takesPassword } from "@/core/users";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
-import { userById } from "./data";
+import { connectionStrategy, userById } from "./data";
 import { MetadataForm } from "./metadata-form";
 import { PasswordCard } from "./password-card";
 import { ProfileForm } from "./profile-form";
@@ -17,6 +18,7 @@ export default async function UserProfilePage({ params }: Props) {
   const { operator } = await signedIn();
   const { userId } = await params;
   const user = await userById(userId);
+  const password = takesPassword(user.connection, await connectionStrategy(user.connection));
   const editable = operator.can("update:users");
   // Writing it is granting access, so it takes its own scope beside update:users.
   const missing = !operator.can("update:users")
@@ -25,13 +27,14 @@ export default async function UserProfilePage({ params }: Props) {
       ? "update:users_app_metadata"
       : null;
 
-  // As designed: the profile on the left, the password above the metadata on the right; one column on a phone. An
-  // account of the `email` connection signs in with a code and never has a password, so it has no Password card.
+  // As designed: the profile on the left, the password above the metadata on the right; one column on a phone. Only an
+  // account in a pool has a password that counts: one in another connection (social, enterprise, the `email` one)
+  // signs in through it, so it has no Password card, neither its link nor a password to set.
   return (
     <div className="cl-columns">
       <ProfileForm user={user} editable={editable} />
       <div className="cl-stack">
-        {user.connection !== "email" ? (
+        {password ? (
           <PasswordCard
             user={user}
             canSetPassword={editable}

@@ -56,6 +56,18 @@ describe("a person in the finder", () => {
     expect(invited.actions[0]?.label).toBe("Invite Grace Hopper to choose a password");
   });
 
+  it("offers the password link only where the account's password counts", () => {
+    const labels = (item: { actions: readonly { label: string }[] }) => item.actions.map((action) => action.label);
+    const link = "Send Grace Hopper a password reset link";
+
+    expect(labels(personItem(grace, every, "database"))).toContain(link);
+    expect(labels(personItem({ ...grace, connection: "google" }, every, "social"))).not.toContain(link);
+    expect(labels(personItem({ ...grace, connection: "acme-okta" }, every, "oidc"))).not.toContain(link);
+    // Unknown, as on the person's page: offered, and Clavia's refusal answers; but never to the email connection.
+    expect(labels(personItem({ ...grace, connection: "acme-okta" }, every))).toContain(link);
+    expect(labels(personItem({ ...grace, connection: "email" }, every))).not.toContain(link);
+  });
+
   it("never offers operators to deactivate themselves", () => {
     expect(personItem(grace, { ...every, subject: "3f2a" }).actions.map((a) => a.label)).not.toContain(
       "Deactivate Grace Hopper",

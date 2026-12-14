@@ -8,6 +8,7 @@ const api = {
   clients: { list: vi.fn() },
   resourceServers: { list: vi.fn() },
   roles: { list: vi.fn() },
+  connections: { list: vi.fn() },
 };
 vi.mock("@/server/operator", () => ({
   signedIn: async () => ({
@@ -18,14 +19,14 @@ vi.mock("@/server/operator", () => ({
 
 const { findAnything } = await import("@/app/(console)/find");
 
-const user = (email: string) => ({
+const user = (email: string, connection = "acme-workforce") => ({
   id: email,
   name: null,
   email,
   is_active: true,
   has_password: true,
   mfa_enrolled: false,
-  connection: "acme-workforce",
+  connection,
 });
 
 describe("finding anything", () => {
@@ -37,6 +38,10 @@ describe("finding anything", () => {
     });
     api.resourceServers.list.mockResolvedValue({ items: [] });
     api.roles.list.mockResolvedValue({ items: [] });
+    api.connections.list.mockResolvedValue([
+      { name: "acme-workforce", strategy: "database" },
+      { name: "google", strategy: "social" },
+    ]);
   });
 
   it("searches only what the operator's token can read", async () => {
@@ -81,5 +86,33 @@ describe("finding anything", () => {
     held.add("read:users").add("read:roles");
 
     expect((await findAnything("grace")).map((group) => group.label)).toEqual(["People"]);
+  });
+
+  describe("the password link", () => {
+    const link = (email: string) => `Send ${email} a password reset link`;
+    const actions = async () => {
+      const [people] = await findAnything("acme.example");
+      return people?.items.flatMap((item) => item.actions.map((action) => action.label)) ?? [];
+    };
+
+    beforeEach(() => {
+      held.add("read:users").add("create:user_tickets");
+      api.users.list.mockResolvedValue({ items: [user("grace@acme.example"), user("ada@acme.example", "google")] });
+    });
+
+    it("is offered to an account in a pool only, the kinds read from the connections", async () => {
+      held.add("read:connections");
+
+      expect(await actions()).toEqual([link("grace@acme.example")]);
+    });
+
+    it("is offered to every account when the connections cannot be read, and Clavia's refusal answers", async () => {
+      expect(await actions()).toEqual([link("grace@acme.example"), link("ada@acme.example")]);
+      expect(api.connections.list).not.toHaveBeenCalled();
+
+      held.add("read:connections");
+      api.connections.list.mockRejectedValue(new Error("Clavia did not answer"));
+      expect(await actions()).toEqual([link("grace@acme.example"), link("ada@acme.example")]);
+    });
   });
 });

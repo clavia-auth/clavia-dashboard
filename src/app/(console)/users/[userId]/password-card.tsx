@@ -10,7 +10,8 @@ import { callName, signInDescription } from "./words";
  * the fact's `<dt>` and `<dd>`, or nothing), then in its foot the reset link (the More menu's dialog) and a new
  * password (a dialog of its own). When the password was set is not in the Management API, so the card does not say it.
  * Without `update:users` no password can be set here, and a Notice says why; the link needs `create:user_tickets` and
- * an active account, as in the More menu.
+ * an active account, as in the More menu. The page shows it only for an account whose password counts, one in a pool
+ * (`takesPassword`).
  */
 export function PasswordCard({
   user,

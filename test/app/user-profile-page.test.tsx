@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ManagementError } from "@/core/management/errors";
-import type { ManagementScope, User } from "@/core/management/schemas";
+import type { ConnectionStrategy, ManagementScope, User } from "@/core/management/schemas";
 
 const signedIn = vi.hoisted(() => ({ scopes: [] as ManagementScope[], sessions: async (): Promise<unknown[]> => [] }));
-const user = vi.hoisted(() => ({ current: {} as User }));
+const user = vi.hoisted(() => ({ current: {} as User, strategy: null as ConnectionStrategy | null }));
 
 vi.mock("@/server/operator", () => ({
   signedIn: async () => ({
@@ -16,7 +16,10 @@ vi.mock("@/server/operator", () => ({
   }),
 }));
 vi.mock("@/server/load", () => ({ load: <T,>(read: Promise<T>) => read }));
-vi.mock("@/app/(console)/users/[userId]/data", () => ({ userById: async () => user.current }));
+vi.mock("@/app/(console)/users/[userId]/data", () => ({
+  userById: async () => user.current,
+  connectionStrategy: async () => user.strategy,
+}));
 vi.mock("@/app/(console)/users/[userId]/profile-form", () => ({
   ProfileForm: () => <section>PROFILE</section>,
 }));
@@ -62,6 +65,7 @@ describe("a user's Profile tab", () => {
     signedIn.scopes = ["update:users", "update:users_app_metadata"];
     signedIn.sessions = async () => [];
     user.current = GRACE;
+    user.strategy = "database";
   });
 
   it("puts the profile in one column, the password above the metadata in the other", async () => {
@@ -89,13 +93,37 @@ describe("a user's Profile tab", () => {
     expect(card?.props).toMatchObject({ canSetPassword: true, canSendLink: true });
   });
 
+  const WITHOUT_CARD =
+    '<div class="cl-columns"><section>PROFILE</section><div class="cl-stack"><section>METADATA</section></div></div>';
+  const WITH_CARD =
+    '<div class="cl-columns"><section>PROFILE</section>' +
+    '<div class="cl-stack"><section>PASSWORD</section><section>METADATA</section></div></div>';
+
   it("has no Password card for an account that signs in with an emailed code", async () => {
     user.current = { ...GRACE, connection: "email" } as unknown as User;
+    user.strategy = "passwordless";
 
-    expect(await render()).toBe(
-      '<div class="cl-columns"><section>PROFILE</section>' +
-        '<div class="cl-stack"><section>METADATA</section></div></div>',
-    );
+    expect(await render()).toBe(WITHOUT_CARD);
+
+    // Its name says what it is, even to an operator who cannot read connections.
+    user.strategy = null;
+    expect(await render()).toBe(WITHOUT_CARD);
+  });
+
+  it("has no Password card for an account another provider signs in, neither its link nor a password to set", async () => {
+    for (const strategy of ["social", "oidc", "saml"] as const) {
+      user.current = { ...GRACE, connection: `acme-${strategy}` } as unknown as User;
+      user.strategy = strategy;
+
+      expect(await render()).toBe(WITHOUT_CARD);
+    }
+  });
+
+  it("keeps the Password card when the connection's kind is unknown, and Clavia's refusal answers", async () => {
+    user.current = { ...GRACE, connection: "google" } as unknown as User;
+    user.strategy = null;
+
+    expect(await render()).toBe(WITH_CARD);
   });
 
   it("streams the last sign-in from the newest open session, and leaves it out when there is none", async () => {
