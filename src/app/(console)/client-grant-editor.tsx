@@ -310,7 +310,7 @@ export function ClientGrantEditor({
 }
 
 /** A command the operator runs at Clavia's shell, with a button that copies it. */
-function ShellCommand({ command }: { command: string }) {
+export function ShellCommand({ command }: { command: string }) {
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
 
   useEffect(() => {

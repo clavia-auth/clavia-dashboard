@@ -1570,3 +1570,24 @@
   font-weight: 400;
   overflow-wrap: anywhere;
 }
+
+/* Who loses something a confirmation takes away (an API's permission): one line each, inside its "Stops working". */
+.cl-losers {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.cl-losers li {
+  list-style: disc;
+}
+/* A number's column heading sits over its numbers. */
+.cl-table th.cl-num {
+  text-align: right;
+}
+/* A table of fields (an API's permissions): wide enough to type in, scrolling sideways on a phone. */
+.cl-table-fields {
+  min-width: 560px;
+}

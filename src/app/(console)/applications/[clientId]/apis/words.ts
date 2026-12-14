@@ -17,5 +17,5 @@ export function userGrantExplanation(
 
   return api.user_access === "granted"
     ? `${api.name} admits only granted applications: a token ${application} gets there for a person carries at most what is ticked, and only what their roles and consent allow.`
-    : `${api.name} admits every application acting for people, so it does not read this grant yet. It is kept, and read once the API admits only granted applications (its User access tab).`;
+    : `${api.name} admits every application acting for people, so it does not read this grant yet. It is kept, and read once the API admits only granted applications (its Access for people tab).`;
 }

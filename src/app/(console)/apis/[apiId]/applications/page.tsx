@@ -1,10 +1,7 @@
-import { BotIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 
-import { EmptyState } from "@/components/app/empty-state";
 import { Restricted } from "@/components/app/restricted";
-import { Badge } from "@/components/clavia";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge, Card, EmptyState, Notice } from "@/components/clavia";
 import { applicationGrantRows, usesClientCredentials } from "@/core/client-grants";
 import { signedIn } from "@/server/operator";
 import { everyPage } from "@/server/pages";
@@ -12,9 +9,14 @@ import { everyPage } from "@/server/pages";
 import { ClientGrantEditor } from "../../../client-grant-editor";
 import { apiById } from "../data";
 
-export const metadata: Metadata = { title: "Machine applications" };
+export const metadata: Metadata = { title: "Machine access" };
 
-export default async function ApiApplicationsPage({ params }: { params: Promise<{ apiId: string }> }) {
+/**
+ * The applications that call the API as themselves, with the client credentials grant, and what each may ask it for:
+ * one card per machine application (its client grant), the same card as on the application's APIs tab. A system API's
+ * grants are written at the shell, and each card gives the command.
+ */
+export default async function ApiMachineAccessPage({ params }: { params: Promise<{ apiId: string }> }) {
   const { operator, api } = await signedIn();
   const { apiId } = await params;
   const resourceServer = await apiById(apiId);
@@ -37,28 +39,29 @@ export default async function ApiApplicationsPage({ params }: { params: Promise<
 
   return (
     <>
-      <Card className="gap-0 pb-0">
-        <CardHeader className="pb-4">
-          <CardTitle>Machine applications</CardTitle>
-          <CardDescription>
-            {resourceServer.is_system
-              ? "Which applications may ask the server's own API for what, as themselves. These grants are written at the shell: each card gives the command."
-              : "Which applications may ask this API for what, as themselves, with the client credentials grant: a token request naming it in audience gets the permissions ticked, or fewer if it asks for fewer."}
-            {canUpdate || resourceServer.is_system
-              ? null
-              : " Your roles do not grant update:client_grants, so this is read-only."}
-            {clients.complete ? null : " Only the first 500 applications are looked at."}
-          </CardDescription>
-        </CardHeader>
-        {rows.length === 0 ? (
-          <EmptyState
-            icon={BotIcon}
-            title="No machine application"
-            description="An application that uses the client credentials grant appears here, to be authorized. Create one on the Applications page, as a machine-to-machine application."
-          />
-        ) : null}
-      </Card>
-      {rows.length > 0 ? (
+      <div className="cl-section-head">
+        <h2 className="cl-section-title">Machine access</h2>
+        <p className="cl-section-desc">
+          {resourceServer.is_system
+            ? `Applications that call ${resourceServer.name} as themselves, and what each may do. These grants are written at the shell: each card gives the command.`
+            : `Applications that call ${resourceServer.name} as themselves, with the client credentials grant, and what each may do: a token request naming it as its audience gets the permissions ticked, or fewer if it asks for fewer.`}
+        </p>
+      </div>
+      {!canUpdate && !resourceServer.is_system ? (
+        <Notice title="Read only">
+          Your roles do not grant <code className="cl-word">update:client_grants</code>, which changing what an
+          application may ask an API for needs.
+        </Notice>
+      ) : null}
+      {!clients.complete ? <Notice title="Only the first 500 applications are looked at" /> : null}
+      {rows.length === 0 ? (
+        <Card>
+          <EmptyState title="No machine application">
+            An application that uses the client credentials grant appears here, to be authorized. Create one on the
+            Applications page, as a machine-to-machine application.
+          </EmptyState>
+        </Card>
+      ) : (
         <ul className="cl-stack">
           {rows.map(({ client, grant }) => (
             <ClientGrantEditor
@@ -85,7 +88,7 @@ export default async function ApiApplicationsPage({ params }: { params: Promise<
             />
           ))}
         </ul>
-      ) : null}
+      )}
     </>
   );
 }
