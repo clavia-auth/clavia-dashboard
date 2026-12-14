@@ -3,8 +3,24 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
-/** A value a machine reads (an ID, a URL, a key ID), in mono, with a button that copies it. */
-export function Identifier({ value, label, copyable = true }: { value: string; label?: string; copyable?: boolean }) {
+/**
+ * A value a machine reads (an ID, a URL, a key ID), in mono, with a button that copies it. `shown` is what is printed
+ * when that is shorter than what is copied (a key ID's first and last characters, in a table); `name` is what the copy
+ * button says it copies when no `label` is printed beside the value (a row's key, a fingerprint under its heading).
+ */
+export function Identifier({
+  value,
+  label,
+  shown,
+  name,
+  copyable = true,
+}: {
+  value: string;
+  label?: string;
+  shown?: string;
+  name?: string;
+  copyable?: boolean;
+}) {
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
 
   useEffect(() => {
@@ -25,12 +41,14 @@ export function Identifier({ value, label, copyable = true }: { value: string; l
   return (
     <span className="cl-id">
       {label ? <span>{label}</span> : null}
-      <span className="cl-id-value">{value}</span>
+      <span className="cl-id-value" title={shown !== undefined && shown !== value ? value : undefined}>
+        {shown ?? value}
+      </span>
       {copyable ? (
         <button
           type="button"
           className="cl-copy"
-          aria-label={copied === "copied" ? "Copied" : `Copy ${label ?? "the value"}`}
+          aria-label={copied === "copied" ? "Copied" : `Copy ${name ?? label ?? "the value"}`}
           onClick={copy}
         >
           {copied === "copied" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}

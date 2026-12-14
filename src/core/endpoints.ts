@@ -156,6 +156,11 @@ export function endpointsOverview(
   return { groups, capabilities, discovered: metadata !== null };
 }
 
+/** One address the discovery document publishes, as an http(s) URL, or null when it names none or the document is unread. */
+export function publishedUrl(metadata: ProviderMetadata | null, key: string): string | null {
+  return metadata === null ? null : httpUrl(metadata[key]);
+}
+
 function httpUrl(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;

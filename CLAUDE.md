@@ -262,6 +262,13 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   certificate's expiry are rules in `core/connections.ts`. A method's page is a layout with tabs (Settings, Identity
   provider for SAML, Provisioning, Activity); switching it on or off is More's, never a settings field. The SCIM base
   URL is `/scim/v2` on the Management API's host, as Clavia hands it out with each token.
+- **Keys** (`app/(console)/keys/`): one page, a tab per kind of key (`/keys`, `/keys/encryption`, `/keys/saml`), each
+  page wrapping itself in `KeysFrame` with the three lists' counts (`keyCounts()`, each list read once per request); a
+  list a key management service holds (`409`) is said in place of the table. The signing keys' posture line is
+  `signingPosture()` in `core/keys.ts`: a next key published for longer than relying parties keep the key set (an hour)
+  is in place. Each dialog's words are built in `keys/words.ts` and handed to a `ConsequenceButton`. **Self-registration**
+  (`app/(console)/self-registration/`) reads whether registration is on from the `registration_endpoint` discovery
+  publishes (`server/discovery.ts`): the Management API does not say whether the server is set to `token` or `open`.
 - **A settings page saving as a whole** (a role's Permissions first): the editor keeps the choice in the browser, and
   the `ChangeBar`, placed last in the page's column, appears with the first change; its words say what saving does to
   the people concerned (`roles/words.ts`, `changeBarText`). A save that takes something live away from people goes

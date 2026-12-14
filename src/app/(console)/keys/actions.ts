@@ -7,11 +7,9 @@ import { z } from "zod";
 
 import { SIGNING_KEY_REVOKED } from "@/components/app/signed-out-messages";
 import type { ManagementApi } from "@/core/management/management-api";
+import { shortKid } from "@/core/keys";
 import { isManagementError } from "@/core/management/errors";
 import { type ActionState, parse, perform } from "@/server/actions";
-
-/** The first characters of a key's id, enough to tell keys apart in a sentence. */
-const short = (kid: string) => `${kid.slice(0, 8)}…`;
 
 /**
  * Whether the operator's own token still works after a revocation. When the Management API issues JWT access tokens,
@@ -49,7 +47,7 @@ export async function rotateSigningKey(): Promise<ActionState> {
     const { active, next } = await api.signingKeys.rotate();
     refresh();
 
-    return `Key rotated. ${short(active.kid)} signs from now on; ${short(next.kid)} is the next key.`;
+    return `Key rotated. ${shortKid(active.kid)} signs from now on; ${shortKid(next.kid)} is the next key.`;
   });
 }
 
@@ -66,8 +64,8 @@ export async function rotateAndRevokeSigningKey(): Promise<ActionState> {
       refresh();
     }
 
-    const names = revoked.map((key) => short(key.kid)).join(" and ");
-    return `${revoked.length === 1 ? "Key" : "Keys"} ${names} revoked. ${short(active.kid)} signs from now on.`;
+    const names = revoked.map((key) => shortKid(key.kid)).join(" and ");
+    return `${revoked.length === 1 ? "Key" : "Keys"} ${names} revoked. ${shortKid(active.kid)} signs from now on.`;
   });
 
   return afterRevocation(outcome, signedOut);
@@ -79,7 +77,7 @@ export async function prepareNextSigningKey(): Promise<ActionState> {
     const next = await api.signingKeys.prepareNext();
     refresh();
 
-    return `Next key ${short(next.kid)} published. The next rotation promotes it.`;
+    return `Next key ${shortKid(next.kid)} published. The next rotation promotes it.`;
   });
 }
 
@@ -96,7 +94,7 @@ export async function revokeSigningKey(kid: string): Promise<ActionState> {
       refresh();
     }
 
-    return `Key ${short(parsed.data)} revoked. It has left the key set.`;
+    return `Key ${shortKid(parsed.data)} revoked. It has left the key set.`;
   });
 
   return afterRevocation(outcome, signedOut);
@@ -130,7 +128,7 @@ export async function rotateEncryptionKey(): Promise<ActionState> {
     const { active, next } = await api.encryptionKeys.rotate();
     refresh();
 
-    return `Encryption key rotated. Clients encrypt to ${short(active.kid)} from now on; ${short(next.kid)} is the next key.`;
+    return `Encryption key rotated. Clients encrypt to ${shortKid(active.kid)} from now on; ${shortKid(next.kid)} is the next key.`;
   });
 }
 
@@ -140,6 +138,6 @@ export async function prepareNextEncryptionKey(): Promise<ActionState> {
     const next = await api.encryptionKeys.prepareNext();
     refresh();
 
-    return `Next encryption key ${short(next.kid)} published. The next rotation promotes it.`;
+    return `Next encryption key ${shortKid(next.kid)} published. The next rotation promotes it.`;
   });
 }

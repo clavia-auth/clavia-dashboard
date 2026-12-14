@@ -8,8 +8,8 @@ const SECTIONS = [
   { path: "apis", heading: "APIs" },
   { path: "roles", heading: "Roles" },
   { path: "connections", heading: "Sign-in methods" },
-  { path: "initial-access-tokens", heading: "Self-registration" },
-  { path: "signing-keys", heading: "Keys" },
+  { path: "self-registration", heading: "Self-registration" },
+  { path: "keys", heading: "Keys" },
   { path: "audit", heading: "Audit log" },
   { path: "webhooks", heading: "Webhooks" },
   { path: "endpoints", heading: "Endpoints" },
@@ -86,14 +86,13 @@ test("a password pool offers provisioning tokens", async ({ page }) => {
 
 test("a signing key's certificate is shown, with its fingerprints, and downloads as PEM", async ({ page }) => {
   const errors = watchForErrors(page);
-  await page.goto("signing-keys");
+  await page.goto("keys");
 
-  // Every published key is certified; the first row's will do.
+  // Every published key but a retired one an operator may revoke offers its certificate; the first will do.
   await page
-    .getByRole("button", { name: /^Actions for key / })
+    .getByRole("button", { name: /^Certificate of key / })
     .first()
     .click();
-  await page.getByRole("menuitem", { name: "View certificate" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Signing certificate" });
   await expect(dialog.getByRole("region", { name: "Certificate (PEM)" })).toContainText("-----BEGIN CERTIFICATE-----");
@@ -104,28 +103,40 @@ test("a signing key's certificate is shown, with its fingerprints, and downloads
     dialog.getByRole("button", { name: "Download the certificate" }).click(),
   ]);
   expect(file.suggestedFilename()).toMatch(/^[A-Za-z0-9_-]{43}\.pem$/);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
   expect(errors).toEqual([]);
 });
 
 test("a next signing key is published before it signs", async ({ page }) => {
   const errors = watchForErrors(page);
-  await page.goto("signing-keys");
+  await page.goto("keys");
 
   // The shared stack is kept between runs: it may have a next key already, from an earlier run or a rotation. Wait for
-  // the keys first: the notice and its button render with them, and isVisible() answers at once, without waiting.
+  // the keys first: the posture line and its button render with them, and isVisible() answers at once, without waiting.
   await expect(page.getByRole("cell", { name: "Active", exact: true })).toBeVisible();
-  const prepare = page.getByRole("button", { name: "Prepare next key" });
+  const prepare = page.getByRole("button", { name: "Prepare next key…" });
   if (await prepare.isVisible()) {
     await prepare.click();
     await page
-      .getByRole("alertdialog", { name: "Prepare a next key?" })
+      .getByRole("dialog", { name: "Prepare a next key?" })
       .getByRole("button", { name: "Prepare next key" })
       .click();
   }
 
-  await expect(page.getByText("Next, signs nothing yet")).toBeVisible();
-  await expect(page.getByText("No next key")).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "Next", exact: true })).toBeVisible();
+  await expect(page.getByText(/^The next key (has been|was) published/)).toBeVisible();
+  await expect(page.getByText("There is no next key")).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("the old addresses of the keys and of self-registration lead to the new ones", async ({ page }) => {
+  await page.goto("signing-keys");
+  await expect(page).toHaveURL(/\/dashboard\/keys$/);
+
+  await page.goto("initial-access-tokens");
+  await expect(page).toHaveURL(/\/dashboard\/self-registration$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Self-registration" })).toBeVisible();
 });
 
 test("the audit log exports as CSV", async ({ page }) => {

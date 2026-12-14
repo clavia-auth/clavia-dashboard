@@ -1591,3 +1591,41 @@
 .cl-table-fields {
   min-width: 560px;
 }
+/* Keys and self-registration. */
+/* A posture line standing on its own, above the card it is about, rather than one row of a list of checks. */
+.cl-posture {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.cl-posture > .cl-check {
+  border-bottom: 0;
+}
+/* Tables of keys and tokens: wide enough that a row reads on one line, scrolled on a phone rather than squeezed. */
+.cl-keys-table,
+.cl-tokens-table {
+  min-width: 760px;
+}
+/* A certificate in a dialog: its name and actions above it, the PEM in a box that scrolls rather than grows. */
+.cl-pem-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.cl-pem-actions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+.cl-pem {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+/* A shortened ID in a table reads as one word: never broken across lines. */
+.cl-keys-table .cl-id-value,
+.cl-tokens-table .cl-id-value {
+  white-space: nowrap;
+}

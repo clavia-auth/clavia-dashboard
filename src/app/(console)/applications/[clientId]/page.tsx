@@ -36,7 +36,7 @@ export default async function ApplicationSettingsPage({ params }: { params: Prom
               with the initial access token <code className="cl-word">{registration.initial_access_token_id}</code>
               {operator.can("read:initial_access_tokens") ? (
                 <>
-                  , listed under <Link href="/initial-access-tokens">Self-registration</Link>
+                  , listed under <Link href="/self-registration">Self-registration</Link>
                 </>
               ) : null}
               .
