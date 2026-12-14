@@ -7,6 +7,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **When a password was set** (#201), on a user's Password card: "Set 3 weeks ago", the exact time on hover, from
+  Clavia 0.14.0's `password_changed_at`. When Clavia does not know (a password set before 0.14.0 whose audit trail did
+  not say), the card says only "Set".
+
+### Changed
+
+- **`@clavia-auth/core` 0.16 and `@clavia-auth/next` 0.14**, generated from and tested against Clavia 0.14.0. The audit
+  log's words for an encryption key's events now come from the contract, which names them, rather than from the
+  dashboard's own list.
+
 ## [0.14.0] - 2026-12-14
 
 **The dashboard on the Clavia design system.** The console's frame, Find anything, and every section people use most

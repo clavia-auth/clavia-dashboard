@@ -116,6 +116,7 @@ const ADA: User = {
   email_verified: true,
   is_active: true,
   has_password: true,
+  password_changed_at: null,
   mfa_enrolled: false,
   passkey_count: 0,
   name: "Ada Lovelace",

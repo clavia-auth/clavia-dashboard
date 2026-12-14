@@ -24,6 +24,7 @@ const grace = {
   email: "grace@acme.example",
   is_active: true,
   has_password: true,
+  password_changed_at: null,
   mfa_enrolled: true,
   connection: "acme-workforce",
 };

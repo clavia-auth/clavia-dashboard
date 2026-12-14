@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PasswordCard } from "@/app/(console)/users/[userId]/password-card";
 import { lastSignIn, signInDescription } from "@/app/(console)/users/[userId]/words";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { User, UserSession } from "@/core/management/schemas";
 import { IDLE } from "@/server/action-state";
 
@@ -15,6 +16,7 @@ const GRACE: User = {
   email_verified: true,
   is_active: true,
   has_password: true,
+  password_changed_at: null,
   mfa_enrolled: true,
   passkey_count: 1,
   name: "Grace Hopper",
@@ -115,6 +117,20 @@ describe("the Password card", () => {
     expect(card).toContain("Send a password reset link…");
     expect(card).toContain("Set a new password…");
     expect(card).not.toContain("Read only");
+  });
+
+  it("says when the password was set, the exact time on hover", () => {
+    const card = html(
+      <TooltipProvider>
+        <PasswordCard user={{ ...GRACE, password_changed_at: "2026-11-02T08:30:00Z" }} canSetPassword canSendLink />
+      </TooltipProvider>,
+    );
+
+    expect(card).toMatch(/<dt>Password<\/dt><dd>Set <time[^>]* datetime="2026-11-02T08:30:00Z"/i);
+  });
+
+  it("says only that it is set when Clavia does not know when", () => {
+    expect(html(<PasswordCard user={GRACE} canSetPassword canSendLink />)).toContain("<dt>Password</dt><dd>Set</dd>");
   });
 
   it("offers a password and an invitation to an account without one", () => {
