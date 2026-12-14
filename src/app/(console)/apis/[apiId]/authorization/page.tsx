@@ -41,8 +41,7 @@ export default async function AuthorizationModelPage({ params }: { params: Promi
         editable={editable}
       />
       <AuthorizationForm
-        // A saved model replaces what the editor holds.
-        key={authorization?.model_id ?? "none"}
+        version={authorization?.model_id ?? "none"}
         apiId={resourceServer.id}
         enabled={authorization?.enabled ?? false}
         model={written ?? ""}

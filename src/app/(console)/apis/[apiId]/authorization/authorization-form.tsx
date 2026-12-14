@@ -21,6 +21,7 @@ import { saveAuthorization } from "./actions";
  */
 export function AuthorizationForm({
   apiId,
+  version,
   enabled,
   model,
   unwritable,
@@ -30,6 +31,12 @@ export function AuthorizationForm({
   editable,
 }: {
   apiId: string;
+  /**
+   * The model in force, by id: a saved model replaces what the fields hold. Only the fields are remounted for it,
+   * never the form: the save's own outcome comes back in the same render as the refreshed page, and a remounted
+   * form would forget it, so the operator would never be told the save went through.
+   */
+  version: string;
   enabled: boolean;
   model: string;
   /** The model in force could not be written in the language: it is shown as JSON in the Versions tab. */
@@ -77,7 +84,7 @@ export function AuthorizationForm({
             through a parameter <code className="font-mono text-xs">clavia: map&lt;any&gt;</code>.
           </CardDescription>
         </CardHeader>
-        <CardContent className="py-6">
+        <CardContent key={version} className="py-6">
           <FieldGroup>
             {unwritable ? (
               <Alert>

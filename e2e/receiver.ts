@@ -31,16 +31,21 @@ export async function deliveriesTo(path: string): Promise<Delivery[]> {
   }
 }
 
+/** The envelope Clavia sends (Standard Webhooks): the event's type, and the audit event it carries. */
+export type WebhookEvent = { type: string; data: { id: string; target?: { id?: string } } };
+
 /**
- * The deliveries to `path` once there are `count` of them: Clavia sends after its answer, in a worker, so what
- * a scenario provoked arrives a moment later.
+ * The first delivery to `path` whose event `matches`, once it has arrived: Clavia sends after its answer, in a
+ * worker, so what a scenario provoked arrives a moment later. Other scenarios run beside this one, and their
+ * events reach every endpoint subscribed to them, so a scenario finds its deliveries by what they are, never by
+ * their order or their number.
  */
-export async function waitForDeliveries(path: string, count: number): Promise<Delivery[]> {
-  let found: Delivery[] = [];
+export async function waitForDelivery(path: string, matches: (event: WebhookEvent) => boolean): Promise<Delivery> {
+  let found: Delivery | undefined;
   await expect(async () => {
-    found = await deliveriesTo(path);
-    expect(found.length).toBeGreaterThanOrEqual(count);
+    found = (await deliveriesTo(path)).find((delivery) => matches(JSON.parse(delivery.body) as WebhookEvent));
+    expect(found, `a delivery to ${path} matching what the scenario provoked`).toBeDefined();
   }).toPass({ timeout: 30_000 });
 
-  return found;
+  return found!;
 }

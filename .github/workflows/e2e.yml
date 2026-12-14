@@ -103,8 +103,16 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: npm run e2e
 
+      # A test that failed once keeps its trace (trace: retain-on-failure), even when its retry passed: a flaky
+      # test then leaves the evidence of what happened, not only a run that failed.
+      - name: Retried or failed tests
+        id: traces
+        if: always() && steps.changes.outputs.code == 'true'
+        run: |
+          if compgen -G "test-results/*/trace.zip" > /dev/null; then echo "kept=true" >> "$GITHUB_OUTPUT"; fi
+
       - name: Traces
-        if: failure() && steps.changes.outputs.code == 'true'
+        if: always() && steps.traces.outputs.kept == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: playwright
@@ -112,7 +120,7 @@ jobs:
           retention-days: 7
 
       - name: Server logs
-        if: failure() && steps.changes.outputs.code == 'true'
+        if: always() && (failure() || steps.traces.outputs.kept == 'true') && steps.changes.outputs.code == 'true'
         run: docker compose -f clavia/test/e2e/compose.yaml --profile dashboard logs --no-color
 
       - name: Stop the stack
