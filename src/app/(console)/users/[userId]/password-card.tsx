@@ -10,7 +10,8 @@ import { callName, signInDescription } from "./words";
  * their passkeys and second factor), the last sign-in while a session is open (`lastSignIn`, streamed by the page as
  * the fact's `<dt>` and `<dd>`, or nothing), then in its foot the reset link (the More menu's dialog) and a new
  * password (a dialog of its own). A password says when it was set (`password_changed_at`), or only that it is set
- * when Clavia does not know: one set before Clavia 0.14 kept the date, unless its audit trail said when.
+ * when Clavia does not know: one set before Clavia 0.14 kept the date, unless its audit trail said when, and Clavia
+ * 0.13 sends no such member at all, which the type does not allow for but the card must survive.
  * Without `update:users` no password can be set here, and a Notice says why; the link needs `create:user_tickets` and
  * an active account, as in the More menu. The page shows it only for an account whose password counts, one in a pool
  * (`takesPassword`).
@@ -27,6 +28,7 @@ export function PasswordCard({
   lastSignIn?: React.ReactNode;
 }) {
   const linkable = canSendLink && user.is_active;
+  const setAt = user.password_changed_at ?? null;
 
   return (
     <Card
@@ -54,9 +56,9 @@ export function PasswordCard({
         <dd>
           {!user.has_password ? (
             "None"
-          ) : user.password_changed_at !== null ? (
+          ) : setAt !== null ? (
             <>
-              Set <RelativeTime value={user.password_changed_at} />
+              Set <RelativeTime value={setAt} />
             </>
           ) : (
             "Set"
