@@ -1,21 +1,23 @@
-import { UsersIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 
-import { EmptyState } from "@/components/app/empty-state";
 import { Restricted } from "@/components/app/restricted";
-import { Badge } from "@/components/clavia";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { actsForPeople, applicationGrantRows, losingAccess, mayReach } from "@/core/client-grants";
+import { Badge, Card, EmptyState, Notice } from "@/components/clavia";
+import { actsForPeople, applicationGrantRows, losingAccess, mayReach, userAccessCommand } from "@/core/client-grants";
 import { signedIn } from "@/server/operator";
 import { everyPage } from "@/server/pages";
 
-import { ClientGrantEditor } from "../../../client-grant-editor";
-import { UserAccessSwitch } from "../../../user-access-switch";
+import { ClientGrantEditor, ShellCommand } from "../../../client-grant-editor";
 import { apiById } from "../data";
+import { UserAccessChoice } from "./user-access-choice";
 
-export const metadata: Metadata = { title: "User access" };
+export const metadata: Metadata = { title: "Access for people" };
 
-export default async function ApiUserAccessPage({ params }: { params: Promise<{ apiId: string }> }) {
+/**
+ * Which applications may act for people on the API (every one, or only granted ones), then one card per application
+ * acting for people with what it may carry there (its user grant), the same card as on the application's APIs tab. A
+ * system API's choice and grants are made at the shell, and the page gives the commands.
+ */
+export default async function ApiAccessForPeoplePage({ params }: { params: Promise<{ apiId: string }> }) {
   const { operator, api } = await signedIn();
   const { apiId } = await params;
   const resourceServer = await apiById(apiId);
@@ -35,52 +37,59 @@ export default async function ApiUserAccessPage({ params }: { params: Promise<{ 
     grants.items,
     "user",
   );
-  const inEffect = resourceServer.user_access === "granted";
+  const system = resourceServer.is_system;
+  const granted = resourceServer.user_access === "granted";
   const canUpdate = operator.can("update:client_grants");
+  const command = userAccessCommand(resourceServer.identifier, granted ? "all" : "granted");
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Who may act for people</CardTitle>
-          <CardDescription>
-            Roles say what a person may do at this API. This says which applications may ask for their token here, and
-            the grants below how much of it each carries, on top of their roles and consent.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <UserAccessSwitch
+      <Card
+        title="Who may act for people"
+        description="Roles say what a person may do here. This says which applications may ask for a person's token here."
+      >
+        {system ? (
+          <div className="cl-form">
+            <p className="cl-text">
+              {granted
+                ? `Only the applications granted below may act for operators on ${resourceServer.name}.`
+                : `Every first-party application may act for operators on ${resourceServer.name}.`}{" "}
+              It is chosen at the shell, never here: grant the applications that need it first, then run
+            </p>
+            <ShellCommand command={command} />
+          </div>
+        ) : (
+          <UserAccessChoice
             resourceServerId={resourceServer.id}
-            audience={resourceServer.identifier}
+            name={resourceServer.name}
             access={resourceServer.user_access}
-            losing={losingAccess(rows).map((client) => client.name)}
-            system={resourceServer.is_system}
+            jwt={resourceServer.access_token_format === "jwt"}
+            losing={losingAccess(rows.filter(({ client }) => mayReach(client, resourceServer))).map(
+              (client) => client.name,
+            )}
             editable={operator.can("update:resource_servers")}
           />
-        </CardContent>
+        )}
       </Card>
-      <Card className="gap-0 pb-0">
-        <CardHeader className="pb-4">
-          <CardTitle>Applications</CardTitle>
-          <CardDescription>
-            {inEffect
-              ? "What each application may carry on this API when it acts for a person, with the code or the device grant. One without a grant is refused before anyone signs in."
-              : "What each application may carry on this API when it acts for a person, once only granted applications are admitted. Until then the grants are kept, but not read: prepare them, then switch."}
-            {canUpdate || resourceServer.is_system
-              ? null
-              : " Your roles do not grant update:client_grants, so this is read-only."}
-            {clients.complete ? null : " Only the first 500 applications are looked at."}
-          </CardDescription>
-        </CardHeader>
-        {rows.length === 0 ? (
-          <EmptyState
-            icon={UsersIcon}
-            title="No application acts for people"
-            description="An application that uses the authorization code or the device grant appears here, to be granted."
-          />
-        ) : null}
-      </Card>
-      {rows.length > 0 ? (
+      {!granted && !system && rows.length > 0 ? (
+        <Notice title="These grants are kept, not read">
+          {`${resourceServer.name} admits every application acting for people: prepare the grants below, then choose “Only granted applications”.`}
+        </Notice>
+      ) : null}
+      {!canUpdate && !system ? (
+        <Notice title="Read only">
+          Your roles do not grant <code className="cl-word">update:client_grants</code>, which changing what an
+          application may carry for people needs.
+        </Notice>
+      ) : null}
+      {!clients.complete ? <Notice title="Only the first 500 applications are looked at" /> : null}
+      {rows.length === 0 ? (
+        <Card>
+          <EmptyState title="No application acts for people">
+            An application that uses the authorization code or the device grant appears here, to be granted.
+          </EmptyState>
+        </Card>
+      ) : (
         <ul className="cl-stack">
           {rows.map(({ client, grant }) => {
             const reachable = mayReach(client, resourceServer);
@@ -99,22 +108,22 @@ export default async function ApiUserAccessPage({ params }: { params: Promise<{ 
                     <>
                       {client.is_first_party ? null : <Badge>Third-party</Badge>}
                       {actsForPeople(client) ? null : <Badge>Acts for nobody</Badge>}
-                      {reachable ? null : <Badge>Registered itself</Badge>}
+                      {reachable ? null : <Badge>Unvetted: not accepted here</Badge>}
                     </>
                   )
                 }
                 permissions={resourceServer.permissions}
                 grant={grant}
-                system={resourceServer.is_system}
+                system={system}
                 jwt={resourceServer.access_token_format === "jwt"}
                 editable={canUpdate && actsForPeople(client) && reachable}
                 subject="user"
-                inEffect={inEffect}
+                inEffect={granted}
               />
             );
           })}
         </ul>
-      ) : null}
+      )}
     </>
   );
 }

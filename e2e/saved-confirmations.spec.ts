@@ -42,13 +42,15 @@ test("saving an API's custom claims says so", async ({ page }) => {
   const apiId = await management.createApi();
   try {
     await page.goto(`apis/${apiId}/claims`);
-    await page.getByRole("button", { name: "Add a claim", exact: true }).click();
-    await page.getByRole("textbox", { name: "Claim 1 name" }).fill("tenant");
-    await page.getByRole("textbox", { name: "Claim 1 metadata path" }).fill("tenant");
+    await page.getByRole("button", { name: /^Add a claim/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name", { exact: true }).fill("tenant");
+    await dialog.getByLabel("Key in the application metadata").fill("tenant");
+    await dialog.getByRole("button", { name: "Add the claim" }).click();
     await page.getByRole("button", { name: "Save claims" }).click();
 
     await confirmed(page, /^Claims saved\./);
-    await expect(page.getByRole("textbox", { name: "Claim 1 name" })).toHaveValue("tenant");
+    await expect(page.getByRole("button", { name: "Edit tenant" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Save claims" })).toBeDisabled();
     expect(errors).toEqual([]);
   } finally {

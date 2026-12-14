@@ -5,29 +5,33 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import type { ClaimMapping } from "@/core/management/schemas";
 import { ACCESS_TOKEN_FORMATS } from "@/core/access-token-format";
+import type { AccessAtStake } from "@/core/api-access";
 import { MFA_POLICIES } from "@/core/mfa-policy";
 import { type ActionState, parse, perform } from "@/server/actions";
-import { saveClaims } from "@/server/claims";
+
+import { accessAtStakeOf } from "./[apiId]/stake";
+
+const apiId = z.string().min(1).max(64);
 
 const createSchema = z.object({
   name: z.string().trim().min(1, "Give it a name.").max(200),
   identifier: z.url("An absolute URI, such as https://api.example/.").trim().max(2048),
   enforce_policies: z.boolean(),
-  allow_skipping_consent: z.boolean(),
   access_token_format: z.enum(ACCESS_TOKEN_FORMATS, "Choose how its tokens are issued."),
-  user_access: z.enum(["all", "granted"], "Choose which applications may act for people on it."),
 });
 
+/**
+ * Register an API, then lead to its Permissions tab: until it has some, its tokens carry nothing. Whether first-party
+ * applications skip consent and which applications may act for people keep Clavia's defaults (they do; every one), and
+ * are changed on its Settings and Access for people tabs.
+ */
 export async function createApi(_: ActionState, form: FormData): Promise<ActionState> {
   const parsed = parse(createSchema, {
     name: form.get("name"),
     identifier: form.get("identifier"),
     enforce_policies: form.get("enforce_policies") === "on",
-    allow_skipping_consent: form.get("allow_skipping_consent") === "on",
     access_token_format: form.get("access_token_format"),
-    user_access: form.get("user_access") ?? "all",
   });
   if (!parsed.ok) {
     return parsed.state;
@@ -45,83 +49,68 @@ export async function createApi(_: ActionState, form: FormData): Promise<ActionS
   return state;
 }
 
-const settingsSchema = z.object({
-  name: z.string().trim().min(1, "Give it a name.").max(200),
-  enforce_policies: z.boolean().optional(),
-  allow_skipping_consent: z.boolean().optional(),
-  allow_openly_registered_clients: z.boolean().optional(),
-  access_token_format: z.enum(ACCESS_TOKEN_FORMATS, "Choose how its tokens are issued."),
-  mfa_policy: z.enum(MFA_POLICIES, "Choose how strong a sign-in must be."),
-});
+/** What the Settings tab sends: only what changed, each as the Management API takes it. */
+const settingsSchema = z
+  .object({
+    name: z.string().trim().min(1, "Give it a name.").max(200),
+    enforce_policies: z.boolean(),
+    allow_skipping_consent: z.boolean(),
+    allow_openly_registered_clients: z.boolean(),
+    access_token_format: z.enum(ACCESS_TOKEN_FORMATS, "Choose how its tokens are issued."),
+    mfa_policy: z.enum(MFA_POLICIES, "Choose how strong a sign-in must be."),
+  })
+  .partial()
+  .strict();
 
-export async function updateApi(apiId: string, system: boolean, _: ActionState, form: FormData): Promise<ActionState> {
-  const parsed = parse(settingsSchema, {
-    name: form.get("name"),
-    // A system API's policies are the server's: they are not sent at all.
-    enforce_policies: system ? undefined : form.get("enforce_policies") === "on",
-    allow_skipping_consent: system ? undefined : form.get("allow_skipping_consent") === "on",
-    // Never on a system API: Clavia refuses it (409).
-    allow_openly_registered_clients: system ? undefined : form.get("allow_openly_registered_clients") === "on",
-    // A system API's too: it is how the operator's own token becomes one they can read.
-    access_token_format: form.get("access_token_format"),
-    mfa_policy: form.get("mfa_policy"),
-  });
+/**
+ * Save the Settings tab's changes, and only them (a PATCH), so the audit trail names what changed. A system API's
+ * policies are the server's: the tab never sends them, and Clavia refuses them (409) should anyone else.
+ */
+export async function saveApiSettings(id: string, changes: unknown): Promise<ActionState> {
+  const parsed = parse(settingsSchema, changes);
   if (!parsed.ok) {
     return parsed.state;
   }
+  const target = apiId.safeParse(id);
+  if (!target.success) {
+    return notAnApi();
+  }
 
   return perform(async ({ api }) => {
-    await api.resourceServers.update(apiId, parsed.data);
+    await api.resourceServers.update(target.data, parsed.data);
     refresh();
 
     return "Settings saved.";
   });
 }
 
-const permissionsSchema = z
-  .array(
-    z.object({
-      value: z
-        .string()
-        .trim()
-        .min(1, "Every permission needs a value.")
-        .max(280)
-        .regex(/^[\x21\x23-\x5B\x5D-\x7E]+$/, "A permission is one word of visible characters, such as read:items."),
-      description: z.string().trim().max(500),
-    }),
-  )
-  .max(200)
-  .refine((permissions) => new Set(permissions.map((permission) => permission.value)).size === permissions.length, {
-    message: "Each value appears once.",
-  });
-
-export async function savePermissions(
-  apiId: string,
-  permissions: { value: string; description: string }[],
-): Promise<ActionState> {
-  const parsed = parse(permissionsSchema, permissions);
-  if (!parsed.ok) {
-    return parsed.state;
+/**
+ * Who loses access if the API is deleted, for its confirmation to say: read when the dialog opens, never with the page,
+ * since it reads every role and application. Null, with Clavia's reason, when it could not be read.
+ */
+export async function accessAtStake(id: string): Promise<{ stake: AccessAtStake | null; message: string | null }> {
+  const target = apiId.safeParse(id);
+  if (!target.success) {
+    return { stake: null, message: "Not an API." };
   }
+  let stake: AccessAtStake | null = null;
+  const state = await perform(async ({ api, operator }) => {
+    stake = await accessAtStakeOf(api, operator, await api.resourceServers.get(target.data));
 
-  return perform(async ({ api }) => {
-    await api.resourceServers.update(apiId, { permissions: parsed.data });
-    refresh();
-
-    return "Permissions saved.";
+    return "";
   });
+
+  return { stake, message: state.status === "error" ? state.message : null };
 }
 
-/** Replace the API's custom claims with the editor's rows. */
-export async function saveApiClaims(apiId: string, drafts: unknown): Promise<ActionState> {
-  return saveClaims(drafts, false, (api, claims) =>
-    api.resourceServers.update(apiId, { claims: claims as ClaimMapping[] }),
-  );
-}
-
-export async function deleteApi(apiId: string): Promise<ActionState> {
+/** Delete the API, then go back to the list. Clavia refuses a system API (409). */
+export async function deleteApi(id: string): Promise<ActionState> {
+  const target = apiId.safeParse(id);
+  if (!target.success) {
+    return notAnApi();
+  }
   const state = await perform(async ({ api }) => {
-    await api.resourceServers.delete(apiId);
+    await api.resourceServers.delete(target.data);
 
     return "API deleted.";
   });
@@ -130,4 +119,8 @@ export async function deleteApi(apiId: string): Promise<ActionState> {
   }
 
   return state;
+}
+
+function notAnApi(): ActionState {
+  return { status: "error", message: "Not an API.", fields: {}, at: Date.now() };
 }

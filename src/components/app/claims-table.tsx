@@ -122,7 +122,9 @@ export function ClaimsTable({
         {!editable ? (
           <div className="cl-card-notice">
             <Notice title="Read only">
-              Your roles do not grant <code className="cl-word">update:clients</code>, which changing the claims needs.
+              Your roles do not grant{" "}
+              <code className="cl-word">{application ? "update:clients" : "update:resource_servers"}</code>, which
+              changing the claims needs.
             </Notice>
           </div>
         ) : null}

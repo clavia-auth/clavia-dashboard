@@ -7,6 +7,20 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Changed
+
+- **APIs, on the Clavia design system** (#155): the list ("also called resource servers in OAuth"), with each API's
+  audience, permissions and facts; creating one in a dialog (name, audience, roles, token format), which leads to its
+  permissions. An API's header names its audience, Roles enforced, its token format and whom it admits, and **Delete
+  API…** moves to its More menu: the name must be typed, and the dialog says how many applications and people lose
+  access. **Settings** saves through one change bar, which says what the API must do after a token format change; going
+  back to opaque tokens, enforcing roles, refusing unvetted applications or asking a stronger sign-in asks first.
+  **Permissions**: removing one lists the roles and grants that lose it before anything is saved. **Machine access**
+  and **Access for people** (was Machine applications and User access): one card per application; switching between
+  every application and only granted ones is confirmed both ways, saying what happens. **Claims** is the same table as
+  an application's, and a new **Activity** tab lists the API's own events. Nothing to do on upgrading: no new scope, no
+  new setting.
+
 ## [0.14.2] - 2026-12-14
 
 How an account outside a password pool signs in, on its Profile tab. Nothing to do on upgrading: no new scope, no new

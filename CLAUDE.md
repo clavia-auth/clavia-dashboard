@@ -272,6 +272,14 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   break something live (an application's DPoP, PAR or sign-in strength) goes through a `ConsequenceDialog` before it is
   sent; the form starts again from Clavia's copy whenever that changes. Creating a thing with more than a few fields is
   a page of its own (`/applications/new`), not a dialog.
+- **An API's page** (`app/(console)/apis/[apiId]/`): the header names the audience, Roles enforced, the token format
+  and whom it admits; More holds Delete API…, which counts the applications and people who lose access when it opens
+  (`accessAtStake`, rules in `core/api-access.ts`). Settings saves through one `ChangeBar` (`settings.ts`), asking first
+  for what can stop something live (JWT to opaque, roles enforced, unvetted applications refused, a stronger sign-in)
+  and saying what the API must then do. Permissions saves whole with its card's button, a removal confirmed with the
+  roles and grants that lose it, read while the tab shows (`holdersOnApi`). Machine access and Access for people are
+  `ClientGrantEditor` cards; switching whom the API admits is confirmed both ways (`user-access/words.ts`). Claims is
+  `ClaimsTable`; Activity the API's own events (grants and tokens are recorded against the application).
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's
