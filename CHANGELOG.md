@@ -16,6 +16,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
+- **The deployment is always named** in the top bar, left of its host (#167): `DASHBOARD_ENVIRONMENT` when set;
+  otherwise **Development** on a host reserved for testing (`.test`, `localhost`, `.example`, `.invalid`) and
+  **Production** anywhere else, the cautious reading. The navigation shows the brand alone, without the host.
 - **A password of up to 256 characters** (#169), when creating a user or setting a user's password, as Clavia takes
   it; it was 72. Characters are counted as Clavia counts them, so a passphrase with emoji is not cut short.
 

@@ -28,19 +28,17 @@ export type OperatorSummary = Readonly<{
 export type AttentionBySection = Readonly<Partial<Record<string, Attention>>>;
 
 /**
- * The console's navigation: the brand and the deployment's host, Find anything (⌘K), the sections the operator may
+ * The console's navigation: the brand, Find anything (⌘K), the sections the operator may
  * open in their groups, each with a count where something needs them, and the operator's card. On a narrow screen
  * it is a bar whose sections open behind Menu.
  */
 export function ConsoleNav({
   sections,
   attention,
-  issuer,
   operator,
 }: {
   sections: readonly Section[];
   attention: Promise<AttentionBySection>;
-  issuer: string;
   operator: OperatorSummary;
 }) {
   const pathname = usePathname();
@@ -59,10 +57,7 @@ export function ConsoleNav({
       <div className="cl-nav-top">
         <Link href="/" className="cl-nav-brand">
           <ClaviaMark />
-          <span className="cl-nav-brand-text">
-            <span className="cl-nav-brand-name">Clavia</span>
-            <span className="cl-nav-brand-host">{issuer}</span>
-          </span>
+          <span className="cl-nav-brand-name">Clavia</span>
         </Link>
         <button
           type="button"

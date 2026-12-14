@@ -273,8 +273,9 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   browser. A result's actions are links asking the item's page to open a confirmation (`?do=`, read by
   `useRequestedDialog`); nothing is done from the finder. A section with something needing the
   operator shows a count (`core/attention.ts`: webhooks failing, no next signing key), read by `server/attention.ts`
-  and streamed, so it never holds or fails the page. The top bar names the deployment (`DASHBOARD_ENVIRONMENT`)
-  beside the issuer's host and says how long the session has left, in the browser's clock. The operator's card
+  and streamed, so it never holds or fails the page. The top bar always names the deployment beside the issuer's host
+  (`DASHBOARD_ENVIRONMENT`, else Development on a host reserved for testing and Production otherwise:
+  `core/environment.ts`) and says how long the session has left, in the browser's clock. The operator's card
   holds the theme (light, dark, system, next-themes) and Sign out. Below 900 px the navigation is a bar whose
   sections open behind Menu.
 - **Accessibility**: landmarks (`<nav aria-label="Sections">`, `main`), `aria-current` on the
