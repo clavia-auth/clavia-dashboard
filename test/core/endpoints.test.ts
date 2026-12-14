@@ -1,25 +1,38 @@
 import { describe, expect, it } from "vitest";
 
-import { endpointsOverview } from "@/core/endpoints";
+import { authorizationApiAudience, endpointsOverview } from "@/core/endpoints";
 
 const settings = {
   issuer: new URL("https://auth.clavia.test"),
   managementApi: new URL("https://management.clavia.test/api/v1/"),
-  dashboardUrl: "https://management.clavia.test/dashboard",
 };
 
 const urls = (overview: ReturnType<typeof endpointsOverview>) =>
   Object.fromEntries(overview.groups.flatMap((group) => group.endpoints).map((e) => [e.name, e.url]));
 
 describe("endpointsOverview", () => {
-  it("lists the discovery address, the management API and the dashboard's own, with their host", () => {
-    const found = urls(endpointsOverview(settings, null));
+  it("starts with the issuer and its discovery document, then what Clavia serves on the management host", () => {
+    const overview = endpointsOverview(settings, null);
+    const found = urls(overview);
 
+    expect(overview.groups.map((group) => group.title)).toEqual([
+      "Start here",
+      "OAuth 2.1 and OpenID Connect",
+      "Management",
+    ]);
+    expect(overview.groups[0]?.endpoints.map((endpoint) => endpoint.name)).toEqual(["Issuer", "Discovery"]);
     expect(found["Issuer"]).toBe("https://auth.clavia.test");
-    expect(found["OpenID configuration"]).toBe("https://auth.clavia.test/.well-known/openid-configuration");
-    expect(found["Base address"]).toBe("https://management.clavia.test/api/v1/");
-    expect(found["Redirect URI"]).toBe("https://management.clavia.test/dashboard/auth/callback");
-    expect(found["Back-channel logout URI"]).toBe("https://management.clavia.test/dashboard/auth/backchannel-logout");
+    expect(found["Discovery"]).toBe("https://auth.clavia.test/.well-known/openid-configuration");
+    expect(found["Management API"]).toBe("https://management.clavia.test/api/v1/");
+    expect(found["SCIM"]).toBe("https://management.clavia.test/scim/v2");
+  });
+
+  it("names the Authorization API only where Clavia registered it", () => {
+    expect(urls(endpointsOverview(settings, null))["Authorization API"]).toBeUndefined();
+    expect(urls(endpointsOverview(settings, null, true))["Authorization API"]).toBe(
+      "https://management.clavia.test/access/v1",
+    );
+    expect(authorizationApiAudience(settings.managementApi)).toBe("https://management.clavia.test/access");
   });
 
   it("says discovery was not read, and lists no provider endpoint it could not know", () => {
@@ -34,16 +47,17 @@ describe("endpointsOverview", () => {
     const overview = endpointsOverview(settings, {
       token_endpoint: "https://auth.clavia.test/oauth2/token",
       jwks_uri: "https://auth.clavia.test/.well-known/jwks.json",
-      scopes_supported: ["openid", "email", 3],
-      grant_types_supported: [],
+      grant_types_supported: ["authorization_code", 3],
+      scopes_supported: ["openid"],
+      code_challenge_methods_supported: [],
     });
     const found = urls(overview);
 
     expect(overview.discovered).toBe(true);
     expect(found["Token"]).toBe("https://auth.clavia.test/oauth2/token");
-    expect(found["JSON Web Key Set (JWKS)"]).toBe("https://auth.clavia.test/.well-known/jwks.json");
+    expect(found["Key set"]).toBe("https://auth.clavia.test/.well-known/jwks.json");
     expect(found["Revocation"]).toBeUndefined();
-    expect(overview.capabilities).toEqual([{ name: "Scopes", values: ["openid", "email"] }]);
+    expect(overview.capabilities).toEqual([{ name: "Grant types", values: ["authorization_code"] }]);
   });
 
   it("never shows a value that is not an http(s) address as one", () => {
@@ -56,7 +70,7 @@ describe("endpointsOverview", () => {
     );
 
     expect(found["Token"]).toBeUndefined();
-    expect(found["UserInfo"]).toBeUndefined();
+    expect(found["Userinfo"]).toBeUndefined();
     expect(found["Revocation"]).toBeUndefined();
   });
 });

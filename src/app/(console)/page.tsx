@@ -1,221 +1,340 @@
-import { ActivityIcon, AppWindowIcon, BoxesIcon, ShieldAlertIcon, ShieldCheckIcon, UsersIcon } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { EmptyState } from "@/components/app/empty-state";
-import { PageHeader } from "@/components/app/page-header";
-import { dayBuckets, type DayCounts } from "@/components/audit/activity";
-import { AuditTable } from "@/components/audit/audit-table";
-import { SignInChart } from "@/components/audit/sign-in-chart";
-import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import type { ManagementScope } from "@/core/management/schemas";
-import type { ManagementApi } from "@/core/management/management-api";
-import { auditNames } from "@/server/audit-names";
+import { RelativeTime } from "@/components/app/relative-time";
+import { describeEvent, targetHref } from "@/components/audit/describe";
+import { Badge, Button, Card, EmptyState, Notice } from "@/components/clavia";
+import type { AuditEvent } from "@/core/management/schemas";
+import { postureSummary } from "@/core/posture";
+import { auditNames, type AuditNames } from "@/server/audit-names";
+import { config } from "@/server/config";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
+import { overviewNow, posture, refusals, signInDays } from "./_overview/data";
+import {
+  APPLICATIONS,
+  type AuditFigure,
+  auditFigureHref,
+  auditFigureQuery,
+  CHANGE_TYPES,
+  type ListFigure,
+  overviewGaps,
+  PEOPLE,
+  REFUSED_SIGN_INS,
+  SIGN_INS,
+} from "./_overview/figures";
+import { Greeting } from "./_overview/greeting";
+import { PostureBoard } from "./_overview/posture-board";
+import { busiestAddress, refusalReasons } from "./_overview/refusals";
+import { SignInChart } from "./_overview/sign-in-chart";
+import { byWhom } from "./roles/[roleId]/activity/what-happened";
+
 export const metadata: Metadata = { title: "Overview" };
 
-type Stat = Readonly<{
-  title: string;
-  href: Route;
-  icon: typeof UsersIcon;
-  needs: ManagementScope;
-  count: (api: ManagementApi) => Promise<number>;
-}>;
+/** How many changes "What changed recently" lists. */
+const RECENT = 8;
 
-const STATS: readonly Stat[] = [
-  {
-    title: "Users",
-    href: "/users",
-    icon: UsersIcon,
-    needs: "read:users",
-    count: totalOf((api) => api.users.list({ perPage: 1 })),
-  },
-  {
-    title: "Applications",
-    href: "/applications",
-    icon: AppWindowIcon,
-    needs: "read:clients",
-    count: totalOf((api) => api.clients.list({ perPage: 1 })),
-  },
-  {
-    title: "APIs",
-    href: "/apis",
-    icon: BoxesIcon,
-    needs: "read:resource_servers",
-    count: totalOf((api) => api.resourceServers.list({ perPage: 1 })),
-  },
-  {
-    title: "Roles",
-    href: "/roles",
-    icon: ShieldCheckIcon,
-    needs: "read:roles",
-    count: totalOf((api) => api.roles.list({ perPage: 1 })),
-  },
-];
-
+/**
+ * The overview: the security posture first, then the period's figures (each a link to the page listing what it
+ * counts, with the same filters and period), the week's sign-ins, why sign-ins were refused and what changed recently.
+ * Each part needs a scope; an operator without one sees the rest, and a notice names what is missing and the scope
+ * that would show it. Every part streams on its own.
+ */
 export default async function OverviewPage() {
   const { operator } = await signedIn();
-  const stats = STATS.filter((stat) => operator.can(stat.needs));
-  const canAudit = operator.can("read:audit_events");
+  const can = operator.can.bind(operator);
+  const canAudit = can("read:audit_events");
+  const gaps = overviewGaps(can);
+  const lists = [PEOPLE, APPLICATIONS].filter((figure) => can(figure.needs));
 
   return (
     <>
-      <PageHeader
-        title={`Welcome, ${operator.identity.name ?? operator.displayName}`}
-        description="Your Clavia deployment at a glance."
-      />
-      {stats.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => (
-            <Card key={stat.href} className="relative transition-colors hover:border-primary/40">
-              <CardHeader>
-                <CardDescription>{stat.title}</CardDescription>
-                <CardAction>
-                  <stat.icon className="size-4 text-muted-foreground" aria-hidden />
-                </CardAction>
-                <CardTitle className="text-3xl font-semibold tabular-nums">
-                  <Suspense fallback={<Skeleton className="h-9 w-16" />}>
-                    <Count stat={stat} />
-                  </Suspense>
-                </CardTitle>
-              </CardHeader>
-              <Link href={stat.href} className="absolute inset-0 rounded-xl" aria-label={`Open ${stat.title}`} />
-            </Card>
-          ))}
-        </div>
-      ) : null}
-      {canAudit ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Sign-in activity</CardTitle>
-            <CardDescription>Sign-ins and refusals over the last {ACTIVITY_DAYS} days.</CardDescription>
-            <CardAction>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/audit?type=authentication.succeeded&period=7d">See the sign-ins</Link>
-              </Button>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <Suspense fallback={<Skeleton className="h-56 w-full" />}>
-              <SignInActivity />
+      <div className="cl-head">
+        <div className="cl-head-text">
+          <Greeting name={operator.displayName} />
+          <p className="cl-head-desc">
+            {config().environment}.{" "}
+            <Suspense fallback={null}>
+              <Summary />
             </Suspense>
-          </CardContent>
-        </Card>
-      ) : null}
-      {canAudit ? (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle>Recent activity</CardTitle>
-              <CardDescription>The latest changes and sign-ins, newest first.</CardDescription>
-              <CardAction>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/audit">Open the audit log</Link>
-                </Button>
-              </CardAction>
-            </CardHeader>
-            <CardContent className="px-0">
-              <Suspense fallback={<RowsSkeleton rows={6} />}>
-                <RecentActivity />
-              </Suspense>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Refused sign-ins</CardTitle>
-              <CardDescription>In the last 24 hours.</CardDescription>
-              <CardAction>
-                <ShieldAlertIcon className="size-4 text-muted-foreground" aria-hidden />
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-                <RefusedSignIns />
-              </Suspense>
-            </CardContent>
-          </Card>
+          </p>
         </div>
+      </div>
+
+      <Suspense fallback={<Pending title="Security posture" />}>
+        <Posture />
+      </Suspense>
+
+      {canAudit || lists.length > 0 ? (
+        <section aria-label="Figures" className="cl-figures">
+          {canAudit ? (
+            <>
+              <AuditTile figure={SIGN_INS} />
+              <AuditTile figure={REFUSED_SIGN_INS} caption={<BusiestAddress />} />
+            </>
+          ) : null}
+          {lists.map((figure) => (
+            <ListTile key={figure.href} figure={figure} />
+          ))}
+        </section>
       ) : null}
+
+      {canAudit ? (
+        <>
+          <div className="cl-columns">
+            <Card title="Sign-ins, last 7 days">
+              <Suspense fallback={<span className="cl-skeleton cl-skeleton-chart" />}>
+                <WeekOfSignIns />
+              </Suspense>
+            </Card>
+            <Suspense fallback={<Pending title="Why sign-ins were refused · 24 h" />}>
+              <Reasons />
+            </Suspense>
+          </div>
+          <Card
+            title="What changed recently"
+            actions={
+              <Button variant="quiet" size="sm" href="/audit">
+                Open the audit log
+              </Button>
+            }
+            flush
+          >
+            <Suspense fallback={<span className="cl-skeleton cl-skeleton-rows" />}>
+              <RecentChanges />
+            </Suspense>
+          </Card>
+        </>
+      ) : null}
+
+      {gaps.length === 0 ? null : (
+        <Notice title="Some of the overview is not shown">
+          {gaps.map((gap) => (
+            <span key={gap.scope} className="cl-gap">
+              Your roles do not grant <code className="cl-word">{gap.scope}</code>, which shows {gap.what}.
+            </span>
+          ))}
+        </Notice>
+      )}
     </>
   );
 }
 
-const ACTIVITY_DAYS = 7;
+/** The lede under the greeting: how many things need attention, among the checks the operator's roles allow. */
+async function Summary() {
+  const { lines } = await posture();
+  if (lines.length === 0) return null;
+  const summary = postureSummary(lines);
 
-/**
- * The audit API has no aggregation, so each day is one count query per kind: a page of one event,
- * read for its `total`. Fourteen cheap requests, in parallel, for a week.
- */
-async function SignInActivity() {
-  const { api } = await signedIn();
-  const days: DayCounts[] = await Promise.all(
-    dayBuckets(new Date(), ACTIVITY_DAYS).map(async ({ since, until }) => {
-      const [signedIn, refused] = await Promise.all([
-        load(api.auditEvents.list({ perPage: 1, types: ["authentication.succeeded"], since, until })),
-        load(api.auditEvents.list({ perPage: 1, types: ["authentication.failed"], since, until })),
-      ]);
-
-      return { day: since, signedIn: signedIn.total, refused: refused.total };
-    }),
+  return lines.some((line) => line.state === "attention") ? (
+    <strong className="cl-attention-text">{summary}</strong>
+  ) : (
+    summary
   );
-
-  return <SignInChart days={days} />;
 }
 
-async function Count({ stat }: { stat: Stat }) {
+async function Posture() {
+  const { lines, missing, failed } = await posture();
+  const notes = [
+    missing.length === 0
+      ? null
+      : `Your roles do not grant ${listed(missing)}, so ${missing.length === 1 ? "the check it needs is" : "the checks they need are"} not shown.`,
+    failed === 0
+      ? null
+      : `${failed === 1 ? "One check" : `${failed} checks`} could not be read: Clavia did not answer.`,
+  ].filter((note) => note !== null);
+
+  return <PostureBoard lines={lines} footnote={notes.length === 0 ? null : notes.join(" ")} />;
+}
+
+function AuditTile({ figure, caption }: { figure: AuditFigure; caption?: React.ReactNode }) {
+  return (
+    <Link href={auditFigureHref(figure)} className="cl-figure">
+      <span className="cl-figure-label">{figure.label}</span>
+      <span className="cl-metric">
+        <Suspense fallback={<span className="cl-skeleton cl-skeleton-metric" />}>
+          <AuditCount figure={figure} />
+        </Suspense>
+      </span>
+      {caption === undefined ? null : <Suspense fallback={null}>{caption}</Suspense>}
+    </Link>
+  );
+}
+
+async function AuditCount({ figure }: { figure: AuditFigure }) {
   const { api } = await signedIn();
+  const page = await load(api.auditEvents.list(auditFigureQuery(figure, overviewNow())));
 
-  return <>{(await load(stat.count(api))).toLocaleString()}</>;
+  return <>{page.total.toLocaleString("en")}</>;
 }
 
-async function RecentActivity() {
-  const { api, operator } = await signedIn();
-  const page = await load(api.auditEvents.list({ perPage: 8 }));
-  if (page.items.length === 0) {
-    return <EmptyState icon={ActivityIcon} title="Nothing yet" description="Events appear here as they happen." />;
-  }
+/** Where the period's refusals came from, when one address sent more than one of them and every refusal was read. */
+async function BusiestAddress() {
+  const { events, total } = await refusals();
+  const busiest = events.length === total ? busiestAddress(events) : null;
+  if (busiest === null) return null;
 
+  return (
+    <span className="cl-figure-caption cl-attention-text">
+      {busiest.count} came from one address, <span className="cl-mono">{busiest.address}</span>
+    </span>
+  );
+}
+
+function ListTile({ figure }: { figure: ListFigure }) {
+  return (
+    <Link href={figure.href} className="cl-figure">
+      <span className="cl-figure-label">{figure.label}</span>
+      <span className="cl-metric">
+        <Suspense fallback={<span className="cl-skeleton cl-skeleton-metric" />}>
+          <ListCount figure={figure} />
+        </Suspense>
+      </span>
+    </Link>
+  );
+}
+
+async function ListCount({ figure }: { figure: ListFigure }) {
+  const { api } = await signedIn();
+  const { total } =
+    figure.list === "users" ? await load(api.users.list(figure.query)) : await load(api.clients.list(figure.query));
+
+  return <>{total.toLocaleString("en")}</>;
+}
+
+async function WeekOfSignIns() {
+  return <SignInChart days={await signInDays()} />;
+}
+
+/** The period's refusals by the reason Clavia recorded, and the way to the same events in the audit log. */
+async function Reasons() {
+  const { events, total } = await refusals();
+  const reasons = refusalReasons(events);
+  const most = reasons[0]?.count ?? 1;
+
+  return (
+    <Card
+      title="Why sign-ins were refused · 24 h"
+      footer={
+        total === 0 ? undefined : (
+          <Button variant="quiet" size="sm" href={auditFigureHref(REFUSED_SIGN_INS)}>
+            {total === 1
+              ? "Open this event in the audit log"
+              : `Open these ${total.toLocaleString("en")} events in the audit log`}
+          </Button>
+        )
+      }
+    >
+      {reasons.length === 0 ? (
+        <p className="cl-text cl-muted">No sign-in was refused in the last 24 hours.</p>
+      ) : (
+        <div className="cl-reasons">
+          <ul>
+            {reasons.map((reason) => (
+              <li key={reason.reason ?? ""}>
+                <span className="cl-reason-text">
+                  <span>{reason.label}</span>
+                  <span className="cl-reason-count">{reason.count.toLocaleString("en")}</span>
+                </span>
+                <span className="cl-reason-track" aria-hidden="true">
+                  <span className="cl-reason-bar" style={{ width: `${Math.round((reason.count / most) * 100)}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          {events.length < total ? (
+            <p className="cl-text cl-muted">
+              {`From the latest ${events.length.toLocaleString("en")} of ${total.toLocaleString("en")}.`}
+            </p>
+          ) : null}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+async function RecentChanges() {
+  const { api, operator } = await signedIn();
+  const page = await load(api.auditEvents.list({ perPage: RECENT, types: CHANGE_TYPES }));
+  if (page.items.length === 0) {
+    return (
+      <EmptyState title="Nothing changed yet">
+        Changes to applications, people, roles, APIs, sign-in methods and keys show here.
+      </EmptyState>
+    );
+  }
   const names = await auditNames(page.items, api, operator);
 
-  return <AuditTable events={page.items} names={names} />;
-}
-
-async function RefusedSignIns() {
-  const { api } = await signedIn();
-  const page = await load(refusedSince(api, 24));
-
   return (
-    <div className="space-y-3">
-      <p className="text-4xl font-semibold tabular-nums">{page.total.toLocaleString()}</p>
-      <Button variant="link" className="h-auto p-0" asChild>
-        <Link href="/audit?type=authentication.failed">See who and why</Link>
-      </Button>
+    <div className="cl-table-wrap">
+      <table className="cl-table cl-recent-table">
+        <caption className="cl-sr-only">What changed recently, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Who</th>
+            <th scope="col">What happened</th>
+            <th scope="col">Kind</th>
+          </tr>
+        </thead>
+        <tbody>
+          {page.items.map((event) => {
+            const described = describeEvent(event.type);
+            return (
+              <tr key={event.id}>
+                <td className="cl-nowrap cl-muted">
+                  <RelativeTime value={event.occurred_at} />
+                </td>
+                <td>{byWhom(event.actor, names.users)}</td>
+                <td>
+                  {described.label}
+                  <Target target={event.target} names={names} />
+                </td>
+                <td>
+                  <Badge>{described.group}</Badge>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-/** The refused sign-ins of the last `hours`. */
-function refusedSince(api: ManagementApi, hours: number) {
-  const since = new Date(Date.now() - hours * 3600 * 1000);
+/** What an event was about, by the name the operator knows it by and linked to its page, where the page read both. */
+function Target({ target, names }: { target: AuditEvent["target"]; names: AuditNames }) {
+  if (target === null) return null;
+  const known: Readonly<Partial<Record<string, Readonly<Record<string, string>>>>> = {
+    user: names.users,
+    client: names.clients,
+    role: names.roles,
+    resource_server: names.resourceServers,
+  };
+  const name = target.type === "connection" ? target.id : known[target.type]?.[target.id];
+  if (name === undefined) return null;
+  const href = targetHref(target.type, target.id);
 
-  return api.auditEvents.list({ perPage: 1, types: ["authentication.failed"], since });
-}
-
-function RowsSkeleton({ rows }: { rows: number }) {
   return (
-    <div className="space-y-2 px-6">
-      {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} className="h-9 w-full" />
-      ))}
-    </div>
+    <>
+      {": "}
+      {href === null ? name : <Link href={href}>{name}</Link>}
+    </>
   );
 }
 
-function totalOf(list: (api: ManagementApi) => Promise<{ total: number }>): (api: ManagementApi) => Promise<number> {
-  return async (api) => (await list(api)).total;
+/** A card whose content is on its way. */
+function Pending({ title }: { title: string }) {
+  return (
+    <Card title={title}>
+      <span className="cl-skeleton cl-skeleton-rows" />
+    </Card>
+  );
+}
+
+/** "a", "a and b", "a, b and c". */
+function listed(words: readonly string[]): string {
+  return words.length <= 1 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1) ?? ""}`;
 }

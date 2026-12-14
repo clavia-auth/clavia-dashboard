@@ -49,7 +49,7 @@ describe("the navigation", () => {
     expect(sectionOf("/")?.title).toBe("Overview");
     expect(sectionOf("/users/3f2a/roles")?.title).toBe("Users");
     expect(sectionOf("/connections")?.title).toBe("Sign-in methods");
-    expect(sectionOf("/tools/jwt")?.title).toBe("Token inspector");
+    expect(sectionOf("/tools/token-inspector")?.title).toBe("Token inspector");
   });
 
   it("does not take a section for another that starts with its address", () => {

@@ -82,7 +82,7 @@ export default async function ApplicationLayout({ params, children }: Props) {
         </div>
         <div className="cl-head-actions">
           {signsPeopleIn && client.redirect_uris.length > 0 ? (
-            <Button href={`/tools/authorization-request?client=${encodeURIComponent(client.client_id)}` as Route}>
+            <Button href={`/tools/try-sign-in?client=${encodeURIComponent(client.client_id)}` as Route}>
               Try a sign-in
             </Button>
           ) : null}

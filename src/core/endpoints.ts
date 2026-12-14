@@ -10,8 +10,6 @@ export type Endpoint = Readonly<{
   url: string;
   /** The specifications that define it. */
   specs: readonly Spec[];
-  /** Whether a browser can fetch it as it is, so it is worth a link. */
-  open: boolean;
 }>;
 
 export type EndpointGroup = Readonly<{ title: string; description: string; endpoints: readonly Endpoint[] }>;
@@ -43,71 +41,71 @@ const LOGOUT: Spec = {
   label: "OpenID Connect RP-Initiated Logout 1.0",
   url: `${OIDC}/openid-connect-rpinitiated-1_0.html`,
 };
-const BACKCHANNEL: Spec = {
-  label: "OpenID Connect Back-Channel Logout 1.0",
-  url: `${OIDC}/openid-connect-backchannel-1_0.html`,
-};
 
 /** What the provider's metadata names, in the order an integrator reaches for them. */
-const PROVIDER_ENDPOINTS: readonly (readonly [key: string, name: string, specs: readonly Spec[], open: boolean])[] = [
-  ["authorization_endpoint", "Authorization", [rfc(6749, "3.1")], false],
-  ["token_endpoint", "Token", [rfc(6749, "3.2")], false],
-  ["userinfo_endpoint", "UserInfo", [CORE("5.3", "#UserInfo")], false],
-  ["jwks_uri", "JSON Web Key Set (JWKS)", [rfc(7517), DISCOVERY("3", "#ProviderMetadata")], true],
-  ["end_session_endpoint", "End session", [LOGOUT], false],
-  ["revocation_endpoint", "Revocation", [rfc(7009)], false],
-  ["introspection_endpoint", "Introspection", [rfc(7662)], false],
-  ["registration_endpoint", "Dynamic client registration", [rfc(7591)], false],
-  ["device_authorization_endpoint", "Device authorization", [rfc(8628)], false],
-  ["pushed_authorization_request_endpoint", "Pushed authorization request", [rfc(9126)], false],
+const PROVIDER_ENDPOINTS: readonly (readonly [key: string, name: string, specs: readonly Spec[]])[] = [
+  ["authorization_endpoint", "Authorization", [rfc(6749, "3.1")]],
+  ["token_endpoint", "Token", [rfc(6749, "3.2")]],
+  ["pushed_authorization_request_endpoint", "Pushed requests", [rfc(9126)]],
+  ["jwks_uri", "Key set", [rfc(7517), DISCOVERY("3", "#ProviderMetadata")]],
+  ["userinfo_endpoint", "Userinfo", [CORE("5.3", "#UserInfo")]],
+  ["introspection_endpoint", "Introspection", [rfc(7662)]],
+  ["revocation_endpoint", "Revocation", [rfc(7009)]],
+  ["device_authorization_endpoint", "Device authorization", [rfc(8628)]],
+  ["end_session_endpoint", "End session", [LOGOUT]],
+  ["registration_endpoint", "Client registration", [rfc(7591), rfc(7592)]],
 ];
 
+/** What Clavia supports, as its discovery document states it. */
 const CAPABILITIES: readonly (readonly [key: string, name: string])[] = [
-  ["scopes_supported", "Scopes"],
-  ["response_types_supported", "Response types"],
   ["grant_types_supported", "Grant types"],
-  ["code_challenge_methods_supported", "PKCE methods"],
+  ["code_challenge_methods_supported", "PKCE"],
   ["token_endpoint_auth_methods_supported", "Client authentication"],
-  ["id_token_signing_alg_values_supported", "ID token signing"],
-  ["dpop_signing_alg_values_supported", "DPoP signing"],
-  ["acr_values_supported", "Authentication levels (acr)"],
+  ["id_token_signing_alg_values_supported", "Token signing"],
+  ["dpop_signing_alg_values_supported", "DPoP"],
 ];
+
+/** The Management API's published reference (Clavia's `docs/RELEASING.md` §6), its root following the newest release. */
+const MANAGEMENT_REFERENCE: Spec = { label: "OpenAPI", url: "https://clavia-auth.github.io/clavia/" };
+const SCIM: Spec = rfc(7644);
+const AUTHZEN: Spec = { label: "AuthZEN", url: "https://openid.net/specs/authorization-api-1_0.html" };
 
 /**
- * Every address an integrator needs, with its host: the issuer's discovery document and the
- * endpoints it names, the Management API, and the addresses of this dashboard that Clavia
- * calls. What the document names is shown as published; a value that is not an http(s) URL is
- * left out rather than shown as an address.
+ * Every address an integrator needs, with its host: the issuer and its discovery document first, which is all most
+ * libraries need; the endpoints the document names; then what Clavia serves on the Management API's host: the
+ * Management API itself, SCIM (`/scim/v2`, as Clavia hands it out with each provisioning token) and, where Clavia
+ * registered it (`authorizationApi`), the Authorization API (`/access/v1`). What the document names is shown as
+ * published; a value that is not an http(s) URL is left out rather than shown as an address.
  */
 export function endpointsOverview(
-  settings: Readonly<{ issuer: URL; managementApi: URL; dashboardUrl: string }>,
+  settings: Readonly<{ issuer: URL; managementApi: URL }>,
   metadata: ProviderMetadata | null,
+  authorizationApi = false,
 ): EndpointsOverview {
   const issuer = settings.issuer.href.replace(/\/+$/, "");
   const published = metadata ?? {};
+  const management = settings.managementApi.origin;
 
-  const discovery: Endpoint[] = [
-    { name: "Issuer", url: issuer, specs: [CORE("2", "#IDToken"), rfc(8414, 2)], open: false },
+  const start: Endpoint[] = [
+    { name: "Issuer", url: issuer, specs: [CORE("2", "#IDToken"), rfc(8414, 2)] },
     {
-      name: "OpenID configuration",
+      name: "Discovery",
       url: `${issuer}/.well-known/openid-configuration`,
       specs: [DISCOVERY("4", "#ProviderConfig")],
-      open: true,
     },
   ];
 
-  const provider = PROVIDER_ENDPOINTS.flatMap(([key, name, specs, open]): Endpoint[] => {
+  const provider = PROVIDER_ENDPOINTS.flatMap(([key, name, specs]): Endpoint[] => {
     const url = httpUrl(published[key]);
 
-    return url === null ? [] : [{ name, url, specs, open }];
+    return url === null ? [] : [{ name, url, specs }];
   });
 
-  const dashboard = settings.dashboardUrl;
   const groups: EndpointGroup[] = [
     {
-      title: "Discovery",
-      description: "Where an application finds everything else. Give it the issuer, and it reads the rest.",
-      endpoints: discovery,
+      title: "Start here",
+      description: "Give an application the issuer: it reads everything else from the discovery document.",
+      endpoints: start,
     },
     {
       title: "OAuth 2.1 and OpenID Connect",
@@ -115,34 +113,12 @@ export function endpointsOverview(
       endpoints: provider,
     },
     {
-      title: "Management API",
-      description: "What this dashboard calls. The base address is also the audience of its access tokens.",
+      title: "Management",
+      description: "What Clavia serves on the Management API's host, for this dashboard, directories and your APIs.",
       endpoints: [
-        {
-          name: "Base address",
-          url: settings.managementApi.href,
-          specs: [{ label: "Clavia Management API", url: null }],
-          open: false,
-        },
-      ],
-    },
-    {
-      title: "This dashboard",
-      description: "The addresses Clavia knows it by, registered with its application.",
-      endpoints: [
-        { name: "Redirect URI", url: `${dashboard}/auth/callback`, specs: [rfc(6749, "3.1.2")], open: false },
-        {
-          name: "Back-channel logout URI",
-          url: `${dashboard}/auth/backchannel-logout`,
-          specs: [BACKCHANNEL],
-          open: false,
-        },
-        {
-          name: "Post-logout redirect URI",
-          url: `${dashboard}/signed-out`,
-          specs: [{ ...LOGOUT, label: "OpenID Connect RP-Initiated Logout §3" }],
-          open: false,
-        },
+        { name: "Management API", url: settings.managementApi.href, specs: [MANAGEMENT_REFERENCE] },
+        { name: "SCIM", url: `${management}/scim/v2`, specs: [SCIM] },
+        ...(authorizationApi ? [{ name: "Authorization API", url: `${management}/access/v1`, specs: [AUTHZEN] }] : []),
       ],
     },
   ];
@@ -154,6 +130,11 @@ export function endpointsOverview(
   });
 
   return { groups, capabilities, discovered: metadata !== null };
+}
+
+/** The Authorization API's audience: Clavia registers it on the Management API's host when fine-grained authorization is on. */
+export function authorizationApiAudience(managementApi: URL): string {
+  return `${managementApi.origin}/access`;
 }
 
 /** One address the discovery document publishes, as an http(s) URL, or null when it names none or the document is unread. */
