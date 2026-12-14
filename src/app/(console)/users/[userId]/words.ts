@@ -1,5 +1,6 @@
 import type { User, UserSession } from "@/core/management/schemas";
 
+import type { AccountConnection } from "./data";
 import { signInPhrase } from "./sessions/methods";
 
 /**
@@ -42,6 +43,28 @@ export function signInDescription(
   if (passkey) return `${name} signs in with a passkey and has no password.`;
 
   return `${name} has neither a password nor a passkey.`;
+}
+
+/**
+ * How a person outside a pool gets in, as the Sign-in card's description says it: through their connection, named by
+ * its display name ("through Google"), or, for the built-in passwordless one (`email`), with a code or link emailed to
+ * them. A passkey is said to be held rather than how it is used (alone, or after the connection), which `User` cannot
+ * tell; `mfa_enrolled` with no passkey is an authenticator app, as on the Password card. The connection is null when
+ * it cannot be read, which leaves an account outside a pool only in `email` (`takesPassword`).
+ */
+export function signInElsewhere(
+  user: Pick<User, "given_name" | "name" | "email" | "connection" | "passkey_count" | "mfa_enrolled">,
+  connection: AccountConnection | null,
+): string {
+  const name = callName(user);
+  const how =
+    connection === null || connection.strategy === "passwordless"
+      ? "with a code or link emailed to them"
+      : `through ${connection.display_name}`;
+  if (user.passkey_count > 0) return `${name} signs in ${how}, and has a passkey.`;
+  if (user.mfa_enrolled) return `${name} signs in ${how} and an authenticator app.`;
+
+  return `${name} signs in ${how}.`;
 }
 
 /**

@@ -6,10 +6,11 @@ import { takesPassword } from "@/core/users";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
-import { connectionStrategy, userById } from "./data";
+import { accountConnection, userById } from "./data";
 import { MetadataForm } from "./metadata-form";
 import { PasswordCard } from "./password-card";
 import { ProfileForm } from "./profile-form";
+import { SignInCard } from "./sign-in-card";
 import { lastSignIn } from "./words";
 
 type Props = { params: Promise<{ userId: string }> };
@@ -18,7 +19,8 @@ export default async function UserProfilePage({ params }: Props) {
   const { operator } = await signedIn();
   const { userId } = await params;
   const user = await userById(userId);
-  const password = takesPassword(user.connection, await connectionStrategy(user.connection));
+  const connection = await accountConnection(user.connection);
+  const password = takesPassword(user.connection, connection?.strategy ?? null);
   const editable = operator.can("update:users");
   // Writing it is granting access, so it takes its own scope beside update:users.
   const missing = !operator.can("update:users")
@@ -29,7 +31,13 @@ export default async function UserProfilePage({ params }: Props) {
 
   // As designed: the profile on the left, the password above the metadata on the right; one column on a phone. Only an
   // account in a pool has a password that counts: one in another connection (social, enterprise, the `email` one)
-  // signs in through it, so it has no Password card, neither its link nor a password to set.
+  // signs in through it, so it has no Password card, neither its link nor a password to set, but a Sign-in card that
+  // says how it gets in, with the same last sign-in.
+  const last = (
+    <Suspense fallback={null}>
+      <LastSignIn userId={user.id} />
+    </Suspense>
+  );
   return (
     <div className="cl-columns">
       <ProfileForm user={user} editable={editable} />
@@ -39,13 +47,11 @@ export default async function UserProfilePage({ params }: Props) {
             user={user}
             canSetPassword={editable}
             canSendLink={operator.can("create:user_tickets")}
-            lastSignIn={
-              <Suspense fallback={null}>
-                <LastSignIn userId={user.id} />
-              </Suspense>
-            }
+            lastSignIn={last}
           />
-        ) : null}
+        ) : (
+          <SignInCard user={user} connection={connection} lastSignIn={last} />
+        )}
         <MetadataForm
           version={JSON.stringify(user.app_metadata)}
           user={user}
