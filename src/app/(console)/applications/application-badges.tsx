@@ -1,28 +1,27 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge, StatusChip } from "@/components/clavia";
 import type { Client } from "@/core/management/schemas";
 
+import { type Fact, factsOf } from "./facts";
+
 /**
- * What kind of client it is, at a glance: who it belongs to, whether it keeps a secret, and whether anybody vetted
- * it (an application that registered itself with no initial access token, which nobody has checked).
+ * What an application is, at a glance: whether it keeps a secret and whether it is yours, as badges; and, when nobody
+ * vetted it, that it needs attention, as a chip. The list explains each under its table.
  */
-export function ApplicationBadges({ client }: { client: Client }) {
+export function ApplicationBadges({
+  client,
+}: {
+  client: Pick<Client, "client_type" | "is_first_party" | "registration">;
+}) {
   return (
-    <span className="flex flex-wrap gap-1.5">
-      <Badge variant="secondary">{client.client_type === "confidential" ? "Confidential" : "Public"}</Badge>
-      {client.registration?.access === "open" ? (
-        <Badge
-          variant="outline"
-          className="border-destructive/50 text-destructive"
-          title="It registered itself with no initial access token: nobody has checked it."
-        >
-          Unvetted
-        </Badge>
-      ) : null}
-      {client.is_first_party ? null : (
-        <Badge variant="outline" className="border-gold/50 text-gold-foreground">
-          Third-party
-        </Badge>
-      )}
+    <span className="cl-badges">
+      {factsOf(client).map((fact) => (
+        <FactMark key={fact} fact={fact} />
+      ))}
     </span>
   );
+}
+
+/** One fact as it is drawn: a badge, or the attention chip for an application nobody vetted. */
+export function FactMark({ fact }: { fact: Fact }) {
+  return fact === "Unvetted" ? <StatusChip state="attention">Unvetted</StatusChip> : <Badge>{fact}</Badge>;
 }

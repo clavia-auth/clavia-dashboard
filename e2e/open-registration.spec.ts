@@ -11,16 +11,16 @@ test.describe("open registration", () => {
     const apiId = await management.createApi();
     try {
       await page.goto("applications");
-      await page.getByRole("combobox", { name: "Registration" }).click();
-      await page.getByRole("option", { name: "Unvetted: registered themselves" }).click();
+      await page.getByRole("combobox", { name: "Origin" }).selectOption({ label: "Unvetted" });
       await expect(page).toHaveURL(/[?&]registration=open/);
 
       const row = page.getByRole("row").filter({ hasText: unvetted.name });
       await expect(row).toBeVisible();
       await expect(row.getByText("Unvetted", { exact: true })).toBeVisible();
 
-      await page.getByRole("combobox", { name: "Registration" }).click();
-      await page.getByRole("option", { name: "Registered with an access token" }).click();
+      await page
+        .getByRole("combobox", { name: "Origin" })
+        .selectOption({ label: "Registered itself, with an access token" });
       await expect(page).toHaveURL(/[?&]registration=protected/);
       await expect(page.getByRole("row").filter({ hasText: unvetted.name })).toHaveCount(0);
 

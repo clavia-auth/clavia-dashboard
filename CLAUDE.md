@@ -266,6 +266,12 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   the `ChangeBar`, placed last in the page's column, appears with the first change; its words say what saving does to
   the people concerned (`roles/words.ts`, `changeBarText`). A save that takes something live away from people goes
   through a `ConsequenceAction` first; one that only adds, or that reaches nobody, saves at once.
+- **An application's Settings** saves the same way: one form of cards, the draft held in the browser and compared
+  with Clavia's copy by plain rules (`applications/[clientId]/settings.ts`: what counts as a change, what the
+  `ChangeBar` says, which changes ask first and what they break), saved as one PATCH of what changed. A change that can
+  break something live (an application's DPoP, PAR or sign-in strength) goes through a `ConsequenceDialog` before it is
+  sent; the form starts again from Clavia's copy whenever that changes. Creating a thing with more than a few fields is
+  a page of its own (`/applications/new`), not a dialog.
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's

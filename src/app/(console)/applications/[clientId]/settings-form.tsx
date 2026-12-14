@@ -1,29 +1,31 @@
 "use client";
 
-import { useActionState } from "react";
+import { useId, useState, useTransition } from "react";
 
-import { CheckboxesField, ChoiceField, LinesField, SwitchField, TextField } from "@/components/app/form-fields";
 import { mfaPolicyOptions } from "@/components/app/mfa-policy";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
-import type { Client } from "@/core/management/schemas";
-import { fieldError, IDLE } from "@/server/action-state";
+import { Card, ChangeBar, ConsequenceDialog, Field, Notice, Switch } from "@/components/clavia";
+import type { Client, GrantType, MfaPolicy } from "@/core/management/schemas";
+import { type ActionState, fieldError, IDLE } from "@/server/action-state";
 
-import { updateApplication } from "../actions";
-import { GRANT_LABELS } from "../kinds";
+import { saveApplicationSettings } from "../actions";
+import { GRANT_HELP, GRANT_LABELS, GRANTS, grantUnavailable } from "../kinds";
+import {
+  changeBarText,
+  changesOf,
+  consequencesOf,
+  draftOf,
+  isInPlay,
+  patchOf,
+  type SettingName,
+  type SettingsDraft,
+} from "./settings";
 
-const GRANT_HELP: Record<string, string> = {
-  authorization_code: "Sign people in through the browser.",
-  refresh_token: "Keep a session going past one access token. Needs a person's grant beside it.",
-  client_credentials: "Ask for tokens as itself, for an API it holds a grant on. Confidential only.",
-  "urn:ietf:params:oauth:grant-type:device_code": "Let a person approve it on another screen. Public, first-party.",
-};
-
-/** Everything about how the application signs people in and out. */
+/**
+ * Everything about how the application signs people in and out, saved as a whole through the change bar. A change to
+ * DPoP, PAR or the sign-in strength can stop an application already live from working, so saving one asks first and
+ * says what breaks; anything else saves at once. Without update:clients the form is read only, and says why.
+ */
 export function SettingsForm({
   client,
   editable,
@@ -31,163 +33,368 @@ export function SettingsForm({
 }: {
   client: Client;
   editable: boolean;
-  /** Whether this is the dashboard's own application, which cannot present DPoP proofs. */
+  /** Whether this is the dashboard's own application, which sends no DPoP proofs. */
   dashboard: boolean;
 }) {
   const confidential = client.client_type === "confidential";
-  const [state, action, pending] = useActionState(updateApplication.bind(null, client.client_id, confidential), IDLE);
+  const context = { confidential, dashboard };
+  // The form starts again from the application whenever Clavia's copy changes (a save, another operator's).
+  const signature = JSON.stringify(draftOf(client));
+  const [seen, setSeen] = useState(signature);
+  const [draft, setDraft] = useState<SettingsDraft>(() => draftOf(client));
+  if (seen !== signature) {
+    setSeen(signature);
+    setDraft(draftOf(client));
+  }
+  const [state, setState] = useState<ActionState>(IDLE);
+  const [pending, startTransition] = useTransition();
+  const [asking, setAsking] = useState(false);
   useActionFeedback(state);
 
+  const changes = changesOf(client, draft, context);
+  const consequences = consequencesOf(client, draft, changes);
+  const name = draft.name.trim() || client.name;
+  const bar = changeBarText(changes, consequences, name);
+  const shown = (setting: SettingName) => isInPlay(setting, client, draft, context);
+  const set = <K extends SettingName>(setting: K, value: SettingsDraft[K]) =>
+    setDraft((current) => ({ ...current, [setting]: value }));
+  const error = (setting: SettingName) => fieldError(state, setting);
+
+  const save = () =>
+    startTransition(async () => {
+      const answer = await saveApplicationSettings(client.client_id, patchOf(draft, changes));
+      setAsking(false);
+      setState(answer);
+    });
+  const askOrSave = () => {
+    if (changes.length === 0 || pending) return;
+    if (consequences.length > 0) {
+      setAsking(true);
+    } else {
+      save();
+    }
+  };
+
+  const grantsPeople = draft.grant_types.includes("authorization_code");
+
   return (
-    <Card>
-      <form action={action}>
-        <CardHeader>
-          <CardTitle>Settings</CardTitle>
-          <CardDescription>
-            Clavia refuses a combination that could never work — a refresh token without a person&apos;s grant, a code
-            flow without a redirect URI — and says which.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="py-6">
-          <fieldset disabled={!editable || pending}>
-            <FieldGroup>
-              <TextField
+    <form
+      className="flex flex-col gap-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        askOrSave();
+      }}
+    >
+      {!editable ? (
+        <Notice title="Read only">
+          Your roles do not grant <code className="cl-word">update:clients</code>, which changing these settings needs.
+        </Notice>
+      ) : null}
+      <fieldset disabled={!editable || pending} className="cl-fieldset flex flex-col gap-6">
+        <Card title="Basics">
+          <div className="cl-form">
+            <Field label="Name" help="People see it on the sign-in and consent pages." error={error("name")}>
+              <input
+                className="cl-input"
                 name="name"
-                label="Name"
-                defaultValue={client.name}
                 required
-                maxLength={200}
-                error={fieldError(state, "name")}
+                autoComplete="off"
+                value={draft.name}
+                onChange={(event) => set("name", event.target.value)}
               />
-              <CheckboxesField
-                name="grant_types"
-                legend="Grants"
-                defaultValue={client.grant_types}
-                error={fieldError(state, "grant_types")}
-                options={Object.entries(GRANT_LABELS).map(([value, label]) => ({
-                  value,
-                  label,
-                  description: GRANT_HELP[value],
-                }))}
-              />
-              {confidential ? (
-                <Field>
-                  <FieldLabel htmlFor="auth-method">Client authentication</FieldLabel>
-                  <Select name="token_endpoint_auth_method" defaultValue={client.token_endpoint_auth_method}>
-                    <SelectTrigger id="auth-method" className="w-full sm:w-80">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="client_secret_basic">HTTP Basic (client_secret_basic)</SelectItem>
-                      <SelectItem value="client_secret_post">Form body (client_secret_post)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FieldDescription>
-                    How it presents its secret at the token endpoint — that way and no other.
-                  </FieldDescription>
-                </Field>
-              ) : null}
-              <FieldSeparator />
-              <LinesField
-                name="redirect_uris"
+            </Field>
+            {shown("redirect_uris") ? (
+              <Field
                 label="Redirect URIs"
-                defaultValue={client.redirect_uris}
-                placeholder="https://app.example/callback"
-                description="One per line, matched exactly — no wildcard, no prefix."
-                error={fieldError(state, "redirect_uris")}
+                help="One per line. Matched exactly, character for character: no wildcard, no prefix."
+                error={error("redirect_uris")}
+              >
+                <textarea
+                  className="cl-textarea"
+                  name="redirect_uris"
+                  rows={3}
+                  spellCheck={false}
+                  placeholder="https://app.example/callback"
+                  value={draft.redirect_uris}
+                  onChange={(event) => set("redirect_uris", event.target.value)}
+                />
+              </Field>
+            ) : null}
+          </div>
+        </Card>
+
+        <Card
+          title="Grants"
+          description="What it may ask a token with. Clavia refuses a combination that could never work, and says which."
+        >
+          <div className="cl-form">
+            <fieldset className="cl-options">
+              <legend className="cl-sr-only">Grants</legend>
+              <div className="cl-checks">
+                {GRANTS.map((grant) => (
+                  <GrantCheck
+                    key={grant}
+                    grant={grant}
+                    checked={draft.grant_types.includes(grant)}
+                    unavailable={grantUnavailable(grant, client)}
+                    onChange={(checked) =>
+                      set(
+                        "grant_types",
+                        checked ? [...draft.grant_types, grant] : draft.grant_types.filter((held) => held !== grant),
+                      )
+                    }
+                  />
+                ))}
+              </div>
+              {error("grant_types") ? <span className="cl-field-error">{error("grant_types")}</span> : null}
+            </fieldset>
+            {shown("token_endpoint_auth_method") ? (
+              <Field
+                label="Client authentication"
+                help="How it presents its secret at the token endpoint: that way and no other."
+                error={error("token_endpoint_auth_method")}
+              >
+                <select
+                  className="cl-select"
+                  name="token_endpoint_auth_method"
+                  value={draft.token_endpoint_auth_method}
+                  onChange={(event) =>
+                    set("token_endpoint_auth_method", event.target.value as SettingsDraft["token_endpoint_auth_method"])
+                  }
+                >
+                  <option value="client_secret_basic">In the Authorization header (client_secret_basic)</option>
+                  <option value="client_secret_post">In the form body (client_secret_post)</option>
+                </select>
+              </Field>
+            ) : null}
+          </div>
+        </Card>
+
+        <Card
+          title="Security"
+          description="Each of these can stop a live application working if it is not ready for it. Saving a change to one asks you first."
+        >
+          <div className="cl-form">
+            {shown("mfa_policy") ? (
+              <StrengthOptions
+                value={draft.mfa_policy}
+                error={error("mfa_policy")}
+                onChange={(policy) => set("mfa_policy", policy)}
               />
-              <LinesField
-                name="post_logout_redirect_uris"
-                label="Post-logout redirect URIs"
-                defaultValue={client.post_logout_redirect_uris}
-                placeholder="https://app.example/signed-out"
-                description="Where the browser may land after RP-Initiated Logout."
-                error={fieldError(state, "post_logout_redirect_uris")}
-              />
-              <TextField
-                name="backchannel_logout_uri"
-                label="Back-channel logout URI"
-                type="url"
-                defaultValue={client.backchannel_logout_uri ?? ""}
-                placeholder="https://app.example/backchannel-logout"
-                description="Clavia posts a logout token here when a session the application signed in through ends."
-                error={fieldError(state, "backchannel_logout_uri")}
-              />
-              <SwitchField
-                name="backchannel_logout_session_required"
-                label="Needs the session id"
-                description={
+            ) : null}
+            {grantsPeople ? (
+              confidential ? (
+                <Switch
+                  label="Require PKCE"
+                  help="Codes are redeemed only with their verifier. Off only for a confidential application that cannot send PKCE: its OpenID Connect requests must then carry a nonce, which binds the code instead."
+                  checked={draft.require_pkce}
+                  onChange={(checked) => set("require_pkce", checked)}
+                />
+              ) : (
+                <Switch
+                  label="Require PKCE"
+                  help="Always, for a public application: nothing else proves a code is redeemed by whoever asked for it."
+                  checked
+                  disabled
+                />
+              )
+            ) : null}
+            <Switch
+              label="Require DPoP"
+              help={
+                dashboard ? (
+                  "This is the dashboard's own application. It sends no DPoP proofs, so requiring them would lock every operator out."
+                ) : (
                   <>
-                    The application expects <code className="font-mono text-xs">sid</code> in the logout token. Clavia
-                    always sends it.
+                    Every token it is issued is bound to a key it holds (RFC 9449): a stolen token is useless without
+                    that key. Turn it on only once the application sends a <code className="cl-word">DPoP</code> proof
+                    with each token request and each API call.
+                  </>
+                )
+              }
+              checked={draft.dpop_bound_access_tokens}
+              disabled={dashboard}
+              onChange={(checked) => set("dpop_bound_access_tokens", checked)}
+            />
+            {shown("require_pushed_authorization_requests") ? (
+              <Switch
+                label="Require PAR (Pushed Authorization Requests)"
+                help={
+                  <>
+                    It pushes each sign-in request to Clavia over the back channel first (RFC 9126), then the browser
+                    carries only a reference: its parameters never reach the address bar.
+                    {dashboard
+                      ? " The dashboard pushes its own requests, so requiring it here locks nobody out."
+                      : null}
                   </>
                 }
-                defaultChecked={client.backchannel_logout_session_required}
+                checked={draft.require_pushed_authorization_requests}
+                onChange={(checked) => set("require_pushed_authorization_requests", checked)}
               />
-              <ChoiceField
-                name="mfa_policy"
-                legend="Sign-in strength"
-                options={mfaPolicyOptions("application")}
-                defaultValue={client.mfa_policy}
-                error={fieldError(state, "mfa_policy")}
-              />
-              <SwitchField
-                name="dpop_bound_access_tokens"
-                label="Require DPoP"
-                description={
-                  dashboard ? (
-                    "This is the dashboard's own application. It sends no DPoP proofs, so requiring them would lock every operator out."
-                  ) : (
-                    <>
-                      Every token it is issued is bound to a key it holds (RFC 9449): a token request without a{" "}
-                      <code className="font-mono text-xs">DPoP</code> proof is refused, and a stolen token is useless
-                      without that key. The application must send a proof with each token request and each API call.
-                      Tokens already issued keep working.
-                    </>
-                  )
+            ) : null}
+          </div>
+        </Card>
+
+        {shown("backchannel_logout_uri") ? (
+          <Card title="Sign-out" description="Where people go after signing out, and how the application is told.">
+            <div className="cl-form">
+              <Field
+                label="Sign-out redirect URIs"
+                optional
+                help="Where people may be sent after signing out (RP-Initiated Logout). One per line, matched exactly."
+                error={error("post_logout_redirect_uris")}
+              >
+                <textarea
+                  className="cl-textarea"
+                  name="post_logout_redirect_uris"
+                  rows={2}
+                  spellCheck={false}
+                  placeholder="https://app.example/signed-out"
+                  value={draft.post_logout_redirect_uris}
+                  onChange={(event) => set("post_logout_redirect_uris", event.target.value)}
+                />
+              </Field>
+              <Field
+                label="Back-channel logout URI"
+                optional
+                help="Clavia posts a logout token here when a session the application signed in through ends."
+                error={error("backchannel_logout_uri")}
+              >
+                <input
+                  className="cl-input cl-input-mono"
+                  type="url"
+                  name="backchannel_logout_uri"
+                  placeholder="https://app.example/backchannel-logout"
+                  value={draft.backchannel_logout_uri}
+                  onChange={(event) => set("backchannel_logout_uri", event.target.value)}
+                />
+              </Field>
+              <Switch
+                label="Needs the session ID"
+                help={
+                  <>
+                    The application expects <code className="cl-word">sid</code> in the logout token. Clavia always
+                    sends it.
+                  </>
                 }
-                defaultChecked={client.dpop_bound_access_tokens}
-                disabled={dashboard}
+                checked={draft.backchannel_logout_session_required}
+                onChange={(checked) => set("backchannel_logout_session_required", checked)}
               />
-              {client.grant_types.includes("authorization_code") ? (
-                <SwitchField
-                  name="require_pushed_authorization_requests"
-                  label="Require pushed authorization requests"
-                  description={
-                    <>
-                      The application must push each authorization request to{" "}
-                      <code className="font-mono text-xs">/oauth2/par</code> and send the browser to{" "}
-                      <code className="font-mono text-xs">/oauth2/authorize</code> with the{" "}
-                      <code className="font-mono text-xs">request_uri</code> it gets back (RFC 9126): a request sent any
-                      other way is refused. Its parameters then never travel in the browser&apos;s address bar.
-                      {dashboard
-                        ? " The dashboard pushes its own requests, so requiring it here locks nobody out."
-                        : null}
-                    </>
-                  }
-                  defaultChecked={client.require_pushed_authorization_requests}
-                />
-              ) : null}
-              {confidential ? (
-                <SwitchField
-                  name="require_pkce"
-                  label="Require PKCE"
-                  description="Off only for a confidential client that cannot send PKCE: it must then send a nonce, which binds the code instead."
-                  defaultChecked={client.require_pkce}
-                />
-              ) : null}
-            </FieldGroup>
-          </fieldset>
-        </CardContent>
-        {editable ? (
-          <CardFooter className="justify-end border-t">
-            <Button type="submit" disabled={pending}>
-              {pending ? <Spinner /> : null}
-              Save settings
-            </Button>
-          </CardFooter>
+            </div>
+          </Card>
         ) : null}
-      </form>
-    </Card>
+      </fieldset>
+
+      {editable && changes.length > 0 ? (
+        <ChangeBar
+          title={bar.title}
+          saveLabel={bar.saveLabel}
+          saving={pending}
+          onSave={askOrSave}
+          onDiscard={() => {
+            setDraft(draftOf(client));
+            setState(IDLE);
+          }}
+        >
+          {bar.body}
+        </ChangeBar>
+      ) : null}
+
+      <ConsequenceDialog
+        open={asking}
+        pending={pending}
+        title={changes.length === 1 ? `Save this change to ${name}?` : `Save ${changes.length} changes to ${name}?`}
+        steps={consequences.map(({ step }) => step)}
+        stops={<Sentences of={consequences.map(({ stops }) => stops)} />}
+        keeps={<Sentences of={consequences.map(({ keeps }) => keeps)} />}
+        requirement="Needs update:clients: you hold it."
+        confirmLabel={changes.length === 1 ? "Save change" : `Save ${changes.length} changes`}
+        cancelLabel="Keep editing"
+        onConfirm={save}
+        onCancel={() => setAsking(false)}
+      >
+        Save it once {name} is ready for it: it applies from its next request.
+      </ConsequenceDialog>
+    </form>
+  );
+}
+
+/** Several consequences' sentences, one after the other, each said once. */
+function Sentences({ of }: { of: readonly string[] }) {
+  return <>{[...new Set(of)].join(" ")}</>;
+}
+
+/** One grant: a checkbox, what it lets the application do, or why it cannot hold it. */
+function GrantCheck({
+  grant,
+  checked,
+  unavailable,
+  onChange,
+}: {
+  grant: GrantType;
+  checked: boolean;
+  unavailable: string | null;
+  onChange: (checked: boolean) => void;
+}) {
+  // A grant it cannot hold can still be taken away, should it hold it anyway.
+  const disabled = unavailable !== null && !checked;
+
+  return (
+    <label>
+      <input
+        type="checkbox"
+        name="grant_types"
+        value={grant}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span>
+        {GRANT_LABELS[grant]}
+        <span className="cl-sub">{disabled ? unavailable : GRANT_HELP[grant]}</span>
+      </span>
+    </label>
+  );
+}
+
+/** How strong a sign-in through the application must be: one of three, each with what it asks of people. */
+function StrengthOptions({
+  value,
+  error,
+  onChange,
+}: {
+  value: MfaPolicy;
+  error: string | undefined;
+  onChange: (policy: MfaPolicy) => void;
+}) {
+  const id = useId();
+
+  return (
+    <fieldset className="cl-options" aria-describedby={error ? `${id}-error` : undefined}>
+      <legend className="cl-field-label">Sign-in strength</legend>
+      {mfaPolicyOptions("application").map((option) => (
+        <label key={option.value} className="cl-option">
+          <input
+            type="radio"
+            name="mfa_policy"
+            value={option.value}
+            checked={value === option.value}
+            aria-describedby={`${id}-${option.value}`}
+            onChange={() => onChange(option.value)}
+          />
+          <span className="cl-toggle-text">
+            <span className="cl-field-label">{option.label}</span>
+            <span id={`${id}-${option.value}`} className="cl-field-help">
+              {option.description}
+            </span>
+          </span>
+        </label>
+      ))}
+      {error ? (
+        <span id={`${id}-error`} className="cl-field-error">
+          {error}
+        </span>
+      ) : null}
+    </fieldset>
   );
 }
