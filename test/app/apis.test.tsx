@@ -15,6 +15,7 @@ import type {
 import { IDLE } from "@/server/action-state";
 
 import { client } from "../support/clients";
+import { buttonsNamed, settledMarkup } from "../support/settled";
 
 // The pages render as Next renders them on the server, with the operator and the Management API replaced by doubles.
 const signedIn = vi.hoisted(() => ({ scopes: [] as ManagementScope[], api: {} as Record<string, unknown> }));
@@ -56,6 +57,7 @@ vi.mock("@/app/(console)/client-grant-actions", () => ({
 }));
 
 const { ApisList, factsOf } = await import("@/app/(console)/apis/apis-list");
+const { default: ApisPage } = await import("@/app/(console)/apis/page");
 const { default: ApiLayout } = await import("@/app/(console)/apis/[apiId]/layout");
 const { default: SettingsPage } = await import("@/app/(console)/apis/[apiId]/page");
 const { default: PermissionsPage } = await import("@/app/(console)/apis/[apiId]/permissions/page");
@@ -191,6 +193,19 @@ describe("the APIs list", () => {
     const none = await html(<ApisList apis={page([])} search={undefined} canCreate={false} />);
     expect(none).toContain("No APIs yet");
     expect(none).toContain("create:resource_servers");
+    expect(await html(<ApisList apis={page([])} search={undefined} canCreate />)).toContain(
+      "Create the first, define its permissions, then decide who may get a token for it.",
+    );
+  });
+
+  it("offers Create API once when there are none: the head's button, never the empty list's too", async () => {
+    signedIn.scopes = ["read:resource_servers", "create:resource_servers"];
+    signedIn.api = { resourceServers: { list: async () => page([]) } };
+
+    const markup = await settledMarkup(ApisPage({ searchParams: Promise.resolve({}) }));
+
+    expect(markup).toContain("No APIs yet");
+    expect(buttonsNamed(markup, "Create API")).toBe(1);
   });
 });
 

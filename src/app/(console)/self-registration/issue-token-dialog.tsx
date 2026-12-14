@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useId, useState } from "react";
 
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Button, type ButtonVariant, Field, Identifier, Modal, SecretOnceDialog } from "@/components/clavia";
+import { Button, Field, Identifier, Modal, SecretOnceDialog } from "@/components/clavia";
 import { formatDate } from "@/core/connections";
 import { fieldError, IDLE } from "@/server/action-state";
 
@@ -13,15 +13,10 @@ import { DEFAULT_EXPIRY, EXPIRIES } from "./expiries";
 /**
  * Issue an initial access token for a partner's software to register itself with. Its value is shown once, when Clavia
  * hands it out, with the registration endpoint it is sent to, in a dialog that closes only once the operator says it
- * is stored. `endpoint` is null when Clavia publishes none (registration off) or its discovery could not be read.
+ * is stored. `endpoint` is null when Clavia publishes none (registration off) or its discovery could not be read. Its
+ * button is the page head's primary one, the only way in: an empty list says what to do rather than offering it again.
  */
-export function IssueTokenDialog({
-  endpoint,
-  variant = "primary",
-}: {
-  endpoint: string | null;
-  variant?: ButtonVariant;
-}) {
+export function IssueTokenDialog({ endpoint }: { endpoint: string | null }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<IssuedToken | null>(null);
@@ -29,7 +24,7 @@ export function IssueTokenDialog({
 
   return (
     <>
-      <Button variant={variant} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button variant="primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         Issue access token…
       </Button>
       <Modal open={open} onDismiss={busy ? undefined : () => setOpen(false)} labelledBy={titleId}>

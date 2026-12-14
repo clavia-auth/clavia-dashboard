@@ -1,27 +1,25 @@
 import { Button, EmptyState, Identifier, Pager, StatusChip } from "@/components/clavia";
 import type { InitialAccessToken, Page } from "@/core/management/schemas";
 
-import { IssueTokenDialog } from "./issue-token-dialog";
 import { RevokeTokenButton } from "./revoke-token-button";
 import { registrationsUsed, TOKEN_STATES, tokenExpiry } from "./words";
 
 /**
  * One page of initial access tokens as the card shows it: the table and its pager, or why there is nothing to show
  * (none issued, as an operator who can issue one or one who cannot; or no match for the search, with the way back).
- * Clavia searches the description only, and filters by nothing else.
+ * Clavia searches the description only, and filters by nothing else. Issuing one is the page head's button alone: the
+ * empty list says what to do, and never offers it a second time.
  */
 export function TokensList({
   tokens,
   search,
   canIssue,
   canRevoke,
-  endpoint,
 }: {
   tokens: Page<InitialAccessToken>;
   search: string | undefined;
   canIssue: boolean;
   canRevoke: boolean;
-  endpoint: string | null;
 }) {
   if (tokens.total === 0) {
     if (search !== undefined) {
@@ -33,8 +31,8 @@ export function TokensList({
     }
 
     return canIssue ? (
-      <EmptyState title="No access token issued" action={<IssueTokenDialog endpoint={endpoint} variant="secondary" />}>
-        Issue one to let a partner&apos;s software register itself, as many times as you allow.
+      <EmptyState title="No access token issued">
+        Issue the first to let a partner&apos;s software register itself, as many times as you allow.
       </EmptyState>
     ) : (
       <EmptyState title="No access token issued">

@@ -15,6 +15,8 @@ import { ConsequenceDialog } from "@/components/clavia";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { InitialAccessToken, ManagementScope, Page } from "@/core/management/schemas";
 
+import { buttonsNamed, settledMarkup } from "../support/settled";
+
 const signedIn = vi.hoisted(() => ({ scopes: [] as ManagementScope[], api: {} as Record<string, unknown> }));
 const published = vi.hoisted(() => ({ metadata: null as Record<string, unknown> | null }));
 
@@ -148,7 +150,7 @@ describe("the Self-registration page", () => {
 
 describe("the access tokens", () => {
   const list = (tokens: Page<InitialAccessToken>, changes: Partial<Parameters<typeof TokensList>[0]> = {}) =>
-    html(<TokensList tokens={tokens} search={undefined} canIssue canRevoke endpoint={ENDPOINT} {...changes} />);
+    html(<TokensList tokens={tokens} search={undefined} canIssue canRevoke {...changes} />);
 
   it("lists each with its ID, state, registrations used and expiry, and Revoke… for an active one", async () => {
     const markup = await list(page([ACTIVE, USED_UP, EXPIRED]));
@@ -171,13 +173,22 @@ describe("the access tokens", () => {
     expect(await list(page([ACTIVE]), { canRevoke: false })).not.toContain("Revoke…");
   });
 
-  it("says none was issued, with the way to issue one or the scope it takes", async () => {
+  it("says none was issued, with what to do or the scope it takes", async () => {
     const empty = await list(page([]));
     expect(empty).toContain("No access token issued");
-    expect(empty).toContain("Issue access token…");
+    expect(empty).toContain("Issue the first to let a partner's software register itself");
 
     const readOnly = await list(page([]), { canIssue: false });
     expect(readOnly).toContain('<code class="cl-word">create:initial_access_tokens</code>');
+  });
+
+  it("offers Issue access token… once when none was issued: the head's button, never the empty list's too", async () => {
+    signedIn.api = { ...signedIn.api, initialAccessTokens: { list: async () => page([]) } };
+
+    const markup = await settledMarkup(SelfRegistrationPage({ searchParams: searchParams() }));
+
+    expect(markup).toContain("No access token issued");
+    expect(buttonsNamed(markup, "Issue access token…")).toBe(1);
   });
 
   it("says when nothing matches the search, with the way back", async () => {
