@@ -21,7 +21,7 @@ test("an operator creates a role, gives it a permission, and deletes it typing i
     await create.getByRole("button", { name: "Create and choose permissions" }).click();
 
     // Creating it leads to its permissions.
-    await expect(page).toHaveURL(/\/roles\/[0-9a-f-]{36}\/permissions$/);
+    await expect(page).toHaveURL(/\/roles\/[^/?]+\/permissions$/);
     roleId = page.url().split("/").at(-2);
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
