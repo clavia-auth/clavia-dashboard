@@ -147,14 +147,26 @@ describe("which changes ask first", () => {
     expect(passkey?.stops).toContain("while passkeys are turned off on the server");
   });
 
-  it("say what a looser setting gives up", () => {
-    const [dpop] = asked(client({ dpop_bound_access_tokens: true }), { dpop_bound_access_tokens: false });
-    const [strength] = asked(client({ mfa_policy: "phishing_resistant" }), { mfa_policy: "optional" });
+  it("leave out loosening: turning DPoP or PAR off, or a weaker sign-in, saves at once", () => {
+    const strict = client({
+      dpop_bound_access_tokens: true,
+      require_pushed_authorization_requests: true,
+      mfa_policy: "phishing_resistant",
+    });
 
-    expect(dpop?.summary).toContain("a stolen one works for whoever holds it");
-    expect(strength?.stops).toBe(
-      "Requiring a passkey of everyone who signs in through Acme Reports, from the next sign-in.",
-    );
+    expect(asked(strict, { dpop_bound_access_tokens: false })).toEqual([]);
+    expect(asked(strict, { require_pushed_authorization_requests: false })).toEqual([]);
+    expect(asked(strict, { mfa_policy: "required" })).toEqual([]);
+    expect(asked(strict, { mfa_policy: "optional" })).toEqual([]);
+  });
+
+  it("speak only of the tightening in a change that mixes both", () => {
+    const found = asked(client({ dpop_bound_access_tokens: true }), {
+      dpop_bound_access_tokens: false,
+      require_pushed_authorization_requests: true,
+    });
+
+    expect(found.map(({ setting }) => setting)).toEqual(["require_pushed_authorization_requests"]);
   });
 });
 
@@ -181,6 +193,14 @@ describe("the change bar", () => {
       "Acme Reports must send a DPoP proof with every token request. If it does not yet, its token requests are refused as soon as you save. Saving asks you first.",
     );
     expect(text.saveLabel).toBe("Save change…");
+  });
+
+  it("saves a loosening at once, saying nothing of a risk", () => {
+    expect(bar(client({ dpop_bound_access_tokens: true }), { dpop_bound_access_tokens: false })).toEqual({
+      title: "1 unsaved change: Require DPoP turned off",
+      body: "It applies from the next sign-in or token request.",
+      saveLabel: "Save change",
+    });
   });
 
   it("counts several changes, and names the risky ones", () => {

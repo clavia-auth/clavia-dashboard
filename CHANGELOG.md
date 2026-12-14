@@ -110,9 +110,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
     whose confirmation says the old secret stops at once, then the new one shown once, and **Delete application…**,
     which asks for the client ID to be typed.
   - **Settings** in four cards, **Basics**, **Grants** (a grant the application cannot hold says why), **Security** and
-    **Sign-out**, saved as a whole through one change bar that counts the changes and says what saving does. Saving a
-    change to **Require DPoP**, **Require PAR (Pushed Authorization Requests)** or the sign-in strength asks first,
-    saying what stops working for an application already live and what keeps working; any other change saves at once.
+    **Sign-out**, saved as a whole through one change bar that counts the changes and says what saving does. Turning
+    on **Require DPoP** or **Require PAR (Pushed Authorization Requests)**, or raising the sign-in strength, asks first,
+    saying what stops working for an application already live and what keeps working; any other change, turning them
+    off or lowering the strength included, saves at once (#185).
     Without `update:clients` the tab says it is read only and names the scope.
 
 ## [0.13.1] - 2026-12-13

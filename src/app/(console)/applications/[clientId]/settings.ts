@@ -6,7 +6,7 @@ import { GRANTS } from "../kinds";
 /**
  * The rules of an application's Settings tab, apart from React so they are tested on their own: what the form holds,
  * which of its fields count as changes, what the change bar says of them, and which changes ask first because they
- * can stop an application already live from working (DPoP, PAR, the sign-in strength), with what they break.
+ * can stop an application already live from working (tightening DPoP, PAR or the sign-in strength), with what they break.
  */
 
 /** The form as the operator edits it: lists as the text of their textareas, one URL a line. */
@@ -220,8 +220,10 @@ export function patchOf(draft: SettingsDraft, changes: readonly Change[]): Parti
 
 /**
  * What a change that can break a live application does: `summary` for the change bar, then the confirmation's step,
- * what stops working and what keeps working. Every change to DPoP, PAR or the sign-in strength has one, tightening
- * (what an application not ready for it loses) or loosening (the protection it gives up).
+ * what stops working and what keeps working. Only tightening asks: requiring DPoP or PAR, or a stronger sign-in, refuses
+ * an application not ready for it. Loosening breaks nothing that works, is undone as easily and is in the audit trail,
+ * so it saves at once like any other change: asking for it too would teach operators to click through the dialog that
+ * matters.
  */
 export type Consequence = Readonly<{
   setting: SettingName;
@@ -240,15 +242,11 @@ export function consequencesOf(client: Client, draft: SettingsDraft, changes: re
   return changes.flatMap(({ setting }): Consequence[] => {
     switch (setting) {
       case "dpop_bound_access_tokens":
-        return [values.dpop_bound_access_tokens ? dpopOn(name) : dpopOff(name)];
+        return values.dpop_bound_access_tokens ? [dpopOn(name)] : [];
       case "require_pushed_authorization_requests":
-        return [values.require_pushed_authorization_requests ? parOn(name) : parOff(name)];
+        return values.require_pushed_authorization_requests ? [parOn(name)] : [];
       case "mfa_policy":
-        return [
-          STRENGTH(values.mfa_policy) > STRENGTH(client.mfa_policy)
-            ? stronger(name, values.mfa_policy)
-            : weaker(name, client.mfa_policy, values.mfa_policy),
-        ];
+        return STRENGTH(values.mfa_policy) > STRENGTH(client.mfa_policy) ? [stronger(name, values.mfa_policy)] : [];
       default:
         return [];
     }
@@ -265,16 +263,6 @@ function dpopOn(name: string): Consequence {
   };
 }
 
-function dpopOff(name: string): Consequence {
-  return {
-    setting: "dpop_bound_access_tokens",
-    summary: `${name}'s new tokens are no longer bound to a key: a stolen one works for whoever holds it, until it expires.`,
-    step: `${name} may ask for tokens without a DPoP proof again; those tokens are bearer tokens.`,
-    stops: "Binding every new token to a key the application holds.",
-    keeps: "Tokens already bound to a key stay bound. A proof is still welcome and still binds the token.",
-  };
-}
-
 function parOn(name: string): Consequence {
   return {
     setting: "require_pushed_authorization_requests",
@@ -282,16 +270,6 @@ function parOn(name: string): Consequence {
     step: `${name} must push each authorization request to /oauth2/par, then send the browser to /oauth2/authorize with the request_uri it gets back (RFC 9126).`,
     stops: `Sign-ins ${name} starts with its parameters in the address: they are refused (invalid_request).`,
     keeps: "People already signed in, and the tokens it holds.",
-  };
-}
-
-function parOff(name: string): Consequence {
-  return {
-    setting: "require_pushed_authorization_requests",
-    summary: `${name} may send its authorization requests through the browser's address bar again.`,
-    step: `${name} may send an authorization request straight to /oauth2/authorize, its parameters in the address.`,
-    stops: "Keeping its request parameters out of the browser's address bar and history.",
-    keeps: "Pushed requests: it may still push them.",
   };
 }
 
@@ -310,22 +288,6 @@ function stronger(name: string, policy: MfaPolicy): Consequence {
       ? `Sign-ins through ${name} without a passkey, and every sign-in through it while passkeys are turned off on the server.`
       : `Sign-ins through ${name} by people who cannot give a second factor, such as someone whose address is not confirmed and who has none.`,
     keeps: "The refresh tokens it holds now, and the sessions they came from.",
-  };
-}
-
-function weaker(name: string, before: MfaPolicy, after: MfaPolicy): Consequence {
-  return {
-    setting: "mfa_policy",
-    summary:
-      after === "optional"
-        ? `People signing in through ${name} no longer need ${STRENGTH_WORDS[before]}: one factor is enough.`
-        : `People signing in through ${name} no longer need a passkey: any second factor is enough.`,
-    step:
-      after === "optional"
-        ? `${name} asks no more of a sign-in than the request does. Someone who set up a second factor is still asked for it.`
-        : `${name} asks for a second factor of any kind: an authenticator app or a recovery code is enough again.`,
-    stops: `Requiring ${STRENGTH_WORDS[before]} of everyone who signs in through ${name}, from the next sign-in.`,
-    keeps: "The second factors and passkeys people have set up, and the tokens it holds.",
   };
 }
 

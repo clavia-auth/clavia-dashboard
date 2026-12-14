@@ -53,7 +53,7 @@ test.describe("an application", () => {
     }
   });
 
-  test("asks before saving Require DPoP, and saves the page's changes as one", async ({ page }) => {
+  test("asks before requiring DPoP, not before turning it off", async ({ page }) => {
     const management = await Management.connect();
     const name = `e2e dpop ${Math.random().toString(36).slice(2, 10)}`;
     let clientId: string | undefined;
@@ -85,6 +85,15 @@ test.describe("an application", () => {
       await page.reload();
       await expect(page.getByRole("switch", { name: "Require DPoP" })).toBeChecked();
       await expect(page.getByText("DPoP required")).toBeVisible();
+
+      // Loosening breaks nothing live: it saves at once.
+      await page.getByRole("switch", { name: "Require DPoP" }).uncheck();
+      await expect(page.getByText("1 unsaved change: Require DPoP turned off")).toBeVisible();
+      await page.getByRole("button", { name: "Save change", exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.getByText("Settings saved.")).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole("switch", { name: "Require DPoP" })).not.toBeChecked();
     } finally {
       if (clientId !== undefined) await management.deleteClient(clientId);
       await management.dispose();
