@@ -19,6 +19,8 @@ export default async function ApplicationBrandingPage({ params }: { params: Prom
   const client = await applicationById(clientId);
   const base = `/dashboard/applications/${encodeURIComponent(client.client_id)}/branding/logo`;
 
+  // The cards are not keyed on what is saved: the refresh after a save would remount them with it, in the same
+  // render as the action's outcome, which would then never be announced.
   return (
     <>
       {client.registration?.access === "open" ? (
@@ -28,7 +30,6 @@ export default async function ApplicationBrandingPage({ params }: { params: Prom
         </Notice>
       ) : null}
       <BrandingForm
-        key={`${client.accent_color ?? ""}:${client.logo_version ?? ""}`}
         clientId={client.client_id}
         name={client.name}
         accentColor={client.accent_color}

@@ -21,10 +21,11 @@ export default async function ApplicationSignedRequestsPage({ params }: { params
   const client = await applicationById(clientId);
   const editable = operator.can("update:clients");
 
+  // The cards are not keyed on what is saved: the refresh after a save would remount them with it, in the same
+  // render as the action's outcome, which would then never be announced.
   return (
     <>
       <KeysCard
-        key={`${JSON.stringify(client.jwks)}:${client.jwks_uri ?? ""}`}
         clientId={client.client_id}
         name={client.name}
         jwks={client.jwks}
@@ -33,12 +34,6 @@ export default async function ApplicationSignedRequestsPage({ params }: { params
         editable={editable}
       />
       <RequestsCard
-        key={[
-          client.require_signed_request_object,
-          client.request_object_signing_alg,
-          client.request_object_encryption_alg,
-          client.request_object_encryption_enc,
-        ].join(":")}
         clientId={client.client_id}
         name={client.name}
         algorithm={client.request_object_signing_alg}
