@@ -262,6 +262,10 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   certificate's expiry are rules in `core/connections.ts`. A method's page is a layout with tabs (Settings, Identity
   provider for SAML, Provisioning, Activity); switching it on or off is More's, never a settings field. The SCIM base
   URL is `/scim/v2` on the Management API's host, as Clavia hands it out with each token.
+- **A settings page saving as a whole** (a role's Permissions first): the editor keeps the choice in the browser, and
+  the `ChangeBar`, placed last in the page's column, appears with the first change; its words say what saving does to
+  the people concerned (`roles/words.ts`, `changeBarText`). A save that takes something live away from people goes
+  through a `ConsequenceAction` first; one that only adds, or that reaches nobody, saves at once.
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's
