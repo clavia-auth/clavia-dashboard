@@ -27,7 +27,10 @@ test("the encryption keys are listed, a next one prepared, and rotated apart fro
       .click();
   }
   await expect(page.getByText("Next, published").first()).toBeVisible();
-  const signingKeys = await page.getByRole("button", { name: /^Actions for key / }).count();
+  // The signing keys' rows, counted once they are shown, so that the rotation is seen to leave them alone.
+  const signingKeyActions = page.getByRole("button", { name: /^Actions for key / });
+  await expect(signingKeyActions.first()).toBeVisible();
+  const signingKeys = await signingKeyActions.count();
 
   await page.getByRole("button", { name: "Rotate encryption key" }).click();
   await page
@@ -37,7 +40,8 @@ test("the encryption keys are listed, a next one prepared, and rotated apart fro
 
   await expect(page.getByText(/^Encryption key rotated\./)).toBeVisible();
   await expect(page.getByText("Retired").first()).toBeVisible();
-  expect(await page.getByRole("button", { name: /^Actions for key / }).count()).toBe(signingKeys);
+  // The page is redrawn after the rotation: wait for the table, never read it once.
+  await expect(signingKeyActions).toHaveCount(signingKeys);
   expect(errors).toEqual([]);
 });
 
