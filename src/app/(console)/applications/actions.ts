@@ -158,3 +158,7 @@ export async function deleteApplication(clientId: string): Promise<ActionState> 
 
   return state;
 }
+
+function refused(field: string, message: string): ActionState {
+  return { status: "error", message, fields: { [field]: message }, at: Date.now() };
+}
