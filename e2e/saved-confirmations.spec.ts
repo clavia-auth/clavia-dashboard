@@ -21,7 +21,7 @@ test("saving a user's application metadata says so", async ({ page }) => {
   try {
     await page.goto(`users/${userId}`);
     await page.getByRole("button", { name: "Add a field" }).click();
-    await page.getByRole("textbox", { name: "Key 1" }).fill("plan");
+    await page.getByRole("textbox", { name: "Key 1", exact: true }).fill("plan");
     await page.getByRole("textbox", { name: "Value of plan" }).fill("gold");
     await page.getByRole("button", { name: "Save metadata" }).click();
 
