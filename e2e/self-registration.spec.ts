@@ -13,7 +13,8 @@ test("an operator issues an access token, sees it once, and revokes it typing it
   // The end-to-end stack opens registration (CLAVIA_CLIENT_REGISTRATION=open), so Clavia publishes the endpoint.
   await expect(page.locator(".cl-facts").getByText(/\/oauth2\/register$/)).toBeVisible();
 
-  await page.getByRole("button", { name: "Issue access token…" }).click();
+  // The head's button; on a stack with no token yet, the empty list offers the same one below it.
+  await page.getByRole("button", { name: "Issue access token…" }).first().click();
   const form = page.getByRole("dialog", { name: "Issue a registration access token" });
   await form.getByLabel("Description").fill(description);
   await form.getByLabel("Registrations allowed").fill("2");
