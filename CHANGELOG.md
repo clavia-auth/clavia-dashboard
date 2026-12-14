@@ -7,6 +7,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-14
+
+How an account outside a password pool signs in, on its Profile tab. Nothing to do on upgrading: no new scope, no new
+setting. For Clavia 0.14.0, and works with Clavia 0.13.
+
 ### Added
 
 - **A Sign-in card for an account outside a password pool** (#206), on its Profile tab, where a pool account has its
@@ -691,7 +696,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.2...HEAD
+[0.14.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.13.0...v0.13.1
