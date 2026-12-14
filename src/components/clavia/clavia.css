@@ -1225,3 +1225,51 @@
 .cl-narrow {
   max-width: 360px;
 }
+
+/* A run of badges, wrapping: the factors of a sign-in, the scopes allowed, the roles held. */
+.cl-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A badge that opens what it names (a role held). */
+.cl-badge-link {
+  text-decoration: none;
+}
+.cl-badge-link:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+.cl-badge-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Words in a table or a card that say what is not there ("Never", "None given"). */
+.cl-muted {
+  color: var(--ink-muted);
+}
+.cl-strong {
+  font-weight: 600;
+}
+.cl-nowrap {
+  white-space: nowrap;
+}
+/* An identifier that may be longer than its cell (a provider's subject). */
+.cl-break {
+  overflow-wrap: anywhere;
+}
+/* The cell of a row's own action ("End…", "Remove…"): at the end, never wrapped. */
+.cl-row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+/* A notice at the top of a flush card, above its table. */
+.cl-card-notice {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line-soft);
+}

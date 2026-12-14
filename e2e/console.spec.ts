@@ -43,6 +43,35 @@ test("the operator finds themselves among the users", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText(EMAIL);
 });
 
+test("every tab of the operator's own user page opens, with its card", async ({ page }) => {
+  const errors = watchForErrors(page);
+  await page.goto("users");
+  await page.getByRole("searchbox").fill(EMAIL);
+  await expect(page).toHaveURL(/[?&]q=/);
+  await page.getByRole("link", { name: EMAIL }).click();
+  await expect(page).toHaveURL(/\/users\/[^/?]+$/);
+  const user = page.url();
+
+  for (const [tab, card] of [
+    ["roles", "Roles"],
+    ["sessions", "Browser sessions"],
+    ["applications", "Authorized applications"],
+    ["passkeys", "Passkeys"],
+    ["identities", "Linked accounts"],
+    ["activity", "Activity"],
+  ]) {
+    await page.goto(`${user}/${tab}`);
+    await expect(page.getByRole("heading", { level: 2, name: card, exact: true })).toBeVisible();
+  }
+
+  // The operator is signed in, so their own sessions are listed, each with its own End… (never pressed here: it
+  // would sign them out).
+  await page.goto(`${user}/sessions`);
+  await expect(page.getByRole("button", { name: /^End session / }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "End every session…" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a password pool offers provisioning tokens", async ({ page }) => {
   const errors = watchForErrors(page);
 

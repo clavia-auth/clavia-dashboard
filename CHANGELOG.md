@@ -42,6 +42,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   is made without a password and mailed the link to choose one (which needs `create:user_tickets`), or the operator
   sets a password now. When the mail cannot be sent, the dialog says the account was made and that no link is on its
   way.
+- **A user's tabs** (#150), on the Clavia design system, each one card and its table, and each action through a
+  confirmation saying what it does: **Roles** (the roles held, each opening the role, and what they grant with its
+  API); **Sessions** (how each began, as badges, its applications and when it ends at the latest; **End…** per
+  session, and **End every session…**, which keeps the tokens already issued); **Applications** (what was allowed,
+  third-party ones marked, **Withdraw…**); **Passkeys** (synced or this device only, last used, **Remove…**), and
+  beside them the authenticator app with **Reset two-factor…**, in place of a text that sent operators to a menu;
+  **Linked accounts** (**Unlink…**); **Activity** (what happened in a sentence, from where, and the audit log
+  filtered on the person). Where the operator's roles do not allow an action, the tab names the scope it needs.
 
 ## [0.13.1] - 2026-12-13
 
