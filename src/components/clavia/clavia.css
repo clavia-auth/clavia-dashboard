@@ -894,6 +894,45 @@
   height: 16px;
   accent-color: var(--action);
 }
+/* The name of a group of options, above them, in line with the fields around it. */
+.cl-options > legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+.cl-checks label:has(input:disabled) {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+/* A filter of a list's toolbar: as wide as its words, as tall as the search beside it. */
+.cl-filter {
+  width: auto;
+  height: 36px;
+}
+/* A legend under a list (what its badges mean): each mark beside its line. */
+.cl-facts.cl-legend {
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: 12px 20px;
+}
+.cl-legend dd {
+  color: var(--ink-secondary);
+}
+@media (max-width: 560px) {
+  .cl-facts.cl-legend {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .cl-legend dd + dt {
+    margin-top: 8px;
+  }
+}
+/* A form's own buttons under its cards, when the form is a page (creating something): Cancel, then the action. */
+.cl-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
 
 /* Notice: something true now that the operator should know before acting. */
 .cl-notice {

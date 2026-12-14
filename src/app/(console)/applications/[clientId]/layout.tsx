@@ -1,13 +1,14 @@
 import type { Metadata, Route } from "next";
+import Link from "next/link";
 
-import { CopyButton } from "@/components/app/copy-button";
-import { PageHeader } from "@/components/app/page-header";
+import { PageTabs } from "@/components/app/page-tabs";
 import { Restricted } from "@/components/app/restricted";
-import { SectionTabs, type SectionTab } from "@/components/app/section-tabs";
+import { Button, Identifier, StatusChip } from "@/components/clavia";
 import { actsForPeople, usesClientCredentials } from "@/core/client-grants";
 import { signedIn } from "@/server/operator";
 
 import { ApplicationBadges } from "../application-badges";
+import { KINDS, kindOf } from "../kinds";
 import { ApplicationActions } from "./application-actions";
 import { applicationById } from "./data";
 
@@ -20,6 +21,10 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
   return { title: { default: name, template: `%s · ${name}` } };
 }
 
+/**
+ * An application's page: what it is (its kind, its client ID, its facts, PKCE and DPoP when it must use them), Try a
+ * sign-in when it signs people in, the actions on it in the More menu, then the tabs, Activity last.
+ */
 export default async function ApplicationLayout({ params, children }: Props) {
   const { operator } = await signedIn();
   if (!operator.can("read:clients")) {
@@ -27,8 +32,10 @@ export default async function ApplicationLayout({ params, children }: Props) {
   }
   const { clientId } = await params;
   const client = await applicationById(clientId);
+  const kind = kindOf(client);
   const base = `/applications/${encodeURIComponent(client.client_id)}`;
-  const tabs: SectionTab[] = [
+  const signsPeopleIn = client.grant_types.includes("authorization_code");
+  const tabs = [
     { label: "Settings", href: base as Route },
     ...(client.grant_types.includes("authorization_code")
       ? [{ label: "Connections", href: `${base}/connections` as Route }]
@@ -57,19 +64,28 @@ export default async function ApplicationLayout({ params, children }: Props) {
 
   return (
     <>
-      <PageHeader
-        title={client.name}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 font-mono text-xs">
-              {client.client_id}
-              <CopyButton value={client.client_id} label="Copy the client ID" />
-            </span>
+      <nav className="cl-crumbs" aria-label="Breadcrumb">
+        <Link href="/applications">Applications</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{client.name}</span>
+      </nav>
+      <div className="cl-head">
+        <div className="cl-head-text">
+          <span className="cl-head-kind">{kind !== null ? `Application · ${KINDS[kind].label}` : "Application"}</span>
+          <h1 className="cl-head-title">{client.name}</h1>
+          <div className="cl-head-meta">
+            <Identifier value={client.client_id} label="Client ID" />
             <ApplicationBadges client={client} />
-          </span>
-        }
-        crumbs={[{ label: "Applications", href: "/applications" }, { label: client.name }]}
-        actions={
+            {signsPeopleIn && client.require_pkce ? <StatusChip state="in-place">PKCE required</StatusChip> : null}
+            {client.dpop_bound_access_tokens ? <StatusChip state="in-place">DPoP required</StatusChip> : null}
+          </div>
+        </div>
+        <div className="cl-head-actions">
+          {signsPeopleIn && client.redirect_uris.length > 0 ? (
+            <Button href={`/tools/authorization-request?client=${encodeURIComponent(client.client_id)}` as Route}>
+              Try a sign-in
+            </Button>
+          ) : null}
           <ApplicationActions
             clientId={client.client_id}
             name={client.name}
@@ -77,9 +93,9 @@ export default async function ApplicationLayout({ params, children }: Props) {
             canUpdate={operator.can("update:clients")}
             canDelete={operator.can("delete:clients")}
           />
-        }
-      />
-      <SectionTabs tabs={tabs} />
+        </div>
+      </div>
+      <PageTabs items={tabs} />
       <div className="flex flex-col gap-6">{children}</div>
     </>
   );

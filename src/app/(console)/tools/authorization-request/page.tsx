@@ -9,6 +9,7 @@ import { AuthorizationRequestBuilder } from "@/components/tools/authorization-re
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { provider, requestApis, requestClients } from "@/core/authorization-request";
 import type { ProviderMetadata } from "@/core/endpoints";
+import type { Client } from "@/core/management/schemas";
 import { providerMetadata } from "@/server/container";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
@@ -18,7 +19,11 @@ export const metadata: Metadata = { title: "Try a sign-in" };
 /** As many as a select is worth scrolling: past that, an operator searches the Applications page instead. */
 const MOST = 100;
 
-export default async function AuthorizationRequestPage() {
+export default async function AuthorizationRequestPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ client?: string }>;
+}) {
   const { operator, api } = await signedIn();
   if (!operator.can("read:clients")) {
     return <Restricted scope="read:clients" what="applications" />;
@@ -30,7 +35,14 @@ export default async function AuthorizationRequestPage() {
     discovery(),
   ]);
   const clavia = published === null ? null : provider(published);
-  const usable = requestClients(clients.items);
+  // An application's "Try a sign-in" names it (`?client=`): it is chosen first, read on its own when it is not among
+  // the ones listed.
+  const { client: asked } = await searchParams;
+  const named =
+    asked !== undefined && !clients.items.some((client) => client.client_id === asked)
+      ? await namedClient(asked)
+      : null;
+  const usable = requestClients(named === null ? clients.items : [named, ...clients.items]);
 
   return (
     <>
@@ -63,11 +75,23 @@ export default async function AuthorizationRequestPage() {
             provider={clavia}
             clients={usable}
             apis={apis === null ? null : requestApis(apis.items)}
+            initialClientId={asked}
           />
         </>
       )}
     </>
   );
+}
+
+/** The application the address names, or null when there is none such: the tool then starts from the first one. */
+async function namedClient(clientId: string): Promise<Client | null> {
+  const { api } = await signedIn();
+  try {
+    return await api.clients.get(clientId);
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
 }
 
 async function discovery(): Promise<ProviderMetadata | null> {

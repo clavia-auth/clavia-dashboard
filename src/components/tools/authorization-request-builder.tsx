@@ -56,14 +56,19 @@ export function AuthorizationRequestBuilder({
   provider,
   clients,
   apis,
+  initialClientId,
 }: {
   provider: Provider;
   clients: readonly RequestClient[];
   /** Null when the operator may not read APIs. */
   apis: readonly RequestApi[] | null;
+  /** The application chosen first, as an application's "Try a sign-in" asks (`?client=`); the first one otherwise. */
+  initialClientId?: string;
 }) {
   const id = useId();
-  const [clientId, setClientId] = useState(clients[0]?.clientId ?? "");
+  const [clientId, setClientId] = useState(
+    clients.find((candidate) => candidate.clientId === initialClientId)?.clientId ?? clients[0]?.clientId ?? "",
+  );
   const client = clients.find((candidate) => candidate.clientId === clientId) ?? clients[0];
   const [redirectUri, setRedirectUri] = useState(client?.redirectUris[0] ?? "");
   const [audience, setAudience] = useState("");

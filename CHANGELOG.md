@@ -77,6 +77,24 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   through the change bar, which says what the role's holders get or lose in their next token; taking permissions
   from people who hold the role is confirmed first, naming them. A role a directory may grant says why it cannot hold
   a Management API permission. **Create role** asks a name and a description, then leads to the permissions.
+- **Applications** (#153), on the Clavia design system:
+  - **The list**: each application's kind and its facts, **Confidential** or **Public**, **First-party** or
+    **Third-party**, and **Unvetted**, one word for an application that registered itself with no access token (it was
+    "Unvetted", "Registered itself" and "Does not accept it"); **What the facts mean** under the table, one line each.
+    The **Origin** filter keeps the applications that registered themselves, with an access token or unvetted. There
+    is no filter by kind: Clavia's list does not filter by it.
+  - **Creating an application** is a page, `/applications/new`: the kind first, then the details. **Yours
+    (first-party)** says it is fixed once created; the page no longer says every setting can be changed afterwards. A
+    confidential application's secret is shown once, masked until asked, and closes only once you say it is stored.
+  - **An application's page**: its kind, client ID, facts, and **PKCE required** and **DPoP required** when they are;
+    **Try a sign-in**, which opens the tool with the application chosen; **More** with **Rotate the client secret…**,
+    whose confirmation says the old secret stops at once, then the new one shown once, and **Delete application…**,
+    which asks for the client ID to be typed.
+  - **Settings** in four cards, **Basics**, **Grants** (a grant the application cannot hold says why), **Security** and
+    **Sign-out**, saved as a whole through one change bar that counts the changes and says what saving does. Saving a
+    change to **Require DPoP**, **Require PAR (Pushed Authorization Requests)** or the sign-in strength asks first,
+    saying what stops working for an application already live and what keeps working; any other change saves at once.
+    Without `update:clients` the tab says it is read only and names the scope.
 
 ## [0.13.1] - 2026-12-13
 
