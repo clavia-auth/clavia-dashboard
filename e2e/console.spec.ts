@@ -14,8 +14,8 @@ const SECTIONS = [
   { path: "webhooks", heading: "Webhooks" },
   { path: "endpoints", heading: "Endpoints" },
   { path: "tools/session", heading: "Your session" },
-  { path: "tools/jwt", heading: "Token inspector" },
-  { path: "tools/authorization-request", heading: "Try a sign-in" },
+  { path: "tools/token-inspector", heading: "Token inspector" },
+  { path: "tools/try-sign-in", heading: "Try a sign-in" },
 ];
 
 for (const { path, heading } of SECTIONS) {
@@ -148,14 +148,44 @@ test("the audit log exports as CSV", async ({ page }) => {
   expect((await response.text()).replace("\uFEFF", "")).toMatch(/^id,occurred_at,type,outcome,/);
 });
 
-test("the overview charts the week's sign-ins", async ({ page }) => {
+test("the overview shows the posture first, charts the week's sign-ins, and says what changed", async ({ page }) => {
   const errors = watchForErrors(page);
 
   await page.goto("./");
 
-  await expect(page.getByText("Sign-in activity", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Security posture" })).toBeVisible();
+  // Every check on demand: the operator the tests share reads them all.
+  await page.getByRole("button", { name: /^All checks · \d+$/ }).click();
+  await expect(page.getByText(/^Operators must sign in with a second factor|^Operators may sign in/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Sign-ins, last 7 days" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Sign-ins and refused sign-ins by day" })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 2, name: "What changed recently" })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("each figure of the overview opens the set it counts, with its period", async ({ page }) => {
+  await page.goto("./");
+
+  await page.getByRole("link", { name: /^Refused sign-ins · 24 h/ }).click();
+  await expect(page).toHaveURL(/\/dashboard\/audit\?type=authentication\.failed&period=24h$/);
+
+  await page.goto("./");
+  await page.getByRole("link", { name: /^Sign-ins · 24 h/ }).click();
+  await expect(page).toHaveURL(/\/dashboard\/audit\?type=authentication\.succeeded&period=24h$/);
+
+  await page.goto("./");
+  await page.getByRole("link", { name: /^People/ }).click();
+  await expect(page).toHaveURL(/\/dashboard\/users$/);
+});
+
+test("the tools' old addresses lead to the new ones", async ({ page }) => {
+  await page.goto("tools/jwt");
+  await expect(page).toHaveURL(/\/dashboard\/tools\/token-inspector$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Token inspector" })).toBeVisible();
+
+  await page.goto("tools/authorization-request");
+  await expect(page).toHaveURL(/\/dashboard\/tools\/try-sign-in$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Try a sign-in" })).toBeVisible();
 });
 
 test("the command menu jumps to a section", async ({ page }) => {

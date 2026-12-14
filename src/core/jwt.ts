@@ -198,3 +198,22 @@ function utf8(part: string): string | null {
     return null;
   }
 }
+
+const TYPES: Readonly<Record<string, string>> = {
+  jwt: "a JSON Web Token; Clavia's ID tokens",
+  "at+jwt": "an access token (RFC 9068)",
+  "logout+jwt": "a logout token",
+  "dpop+jwt": "a DPoP proof (RFC 9449)",
+  "oauth-authz-req+jwt": "a request object (RFC 9101)",
+};
+
+/**
+ * What a header's `typ` says the token is (RFC 8725 §3.11), in words; null for a type this does not know. Media types
+ * compare without case, and `application/` may be left off (RFC 7515 §4.1.9).
+ */
+export function typeMeaning(typ: unknown): string | null {
+  if (typeof typ !== "string") return null;
+  const name = typ.toLowerCase().replace(/^application\//, "");
+
+  return Object.hasOwn(TYPES, name) ? (TYPES[name] ?? null) : null;
+}

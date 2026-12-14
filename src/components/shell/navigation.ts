@@ -39,7 +39,7 @@ export const SECTIONS: readonly Section[] = [
     href: "/",
     icon: "overview",
     needs: null,
-    description: "Your deployment at a glance",
+    description: "Security posture, sign-ins and what changed",
     group: null,
   },
   {
@@ -124,7 +124,7 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     title: "Token inspector",
-    href: "/tools/jwt",
+    href: "/tools/token-inspector",
     icon: "jwt",
     needs: null,
     description: "Read or build a JSON Web Token",
@@ -132,7 +132,7 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     title: "Try a sign-in",
-    href: "/tools/authorization-request",
+    href: "/tools/try-sign-in",
     icon: "authorize",
     needs: "read:clients",
     description: "Sign in as an application would (authorization request)",

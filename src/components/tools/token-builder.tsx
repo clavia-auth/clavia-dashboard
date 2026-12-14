@@ -1,25 +1,8 @@
 "use client";
 
-import { HammerIcon } from "lucide-react";
-import { useId, useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useRef, useState, useTransition } from "react";
 
-import { CopyButton } from "@/components/app/copy-button";
-import { SwitchField, TextField } from "@/components/app/form-fields";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Card, Field, Switch } from "@/components/clavia";
 import { draftToken, keyKind, SIGNING_ALGORITHMS, type SigningAlgorithm, type TokenFields } from "@/core/jwt-builder";
 
 import { TokenSigner } from "./sign-token";
@@ -43,19 +26,21 @@ const TYPES = [
 
 type Errors = Partial<Record<keyof TokenFields | "secret", string>>;
 
+/** A token the builder made, and the public half of the key pair that signed it, when one did. */
+export type BuiltToken = Readonly<{ token: string; publicKey: JsonWebKey | null }>;
+
 /**
  * A form for a token with the standard claims and OpenID Connect's, signed in the browser: with a secret typed
- * here, a key pair made for the occasion, or not at all. What it builds goes to `onBuilt`, the encoded token above.
- * No API that trusts Clavia accepts such a token: only Clavia's own keys sign those.
+ * here, a key pair made for the occasion, or not at all. What it builds goes to `onBuilt`. No API that trusts Clavia
+ * accepts such a token: only Clavia's own keys sign those.
  */
-export function TokenBuilder({ issuer, onBuilt }: { issuer: string; onBuilt: (token: string) => void }) {
+export function TokenBuilder({ issuer, onBuilt }: { issuer: string; onBuilt: (built: BuiltToken) => void }) {
   const [alg, setAlg] = useState<SigningAlgorithm>("HS256");
   const [typ, setTyp] = useState<string>("JWT");
   const [errors, setErrors] = useState<Errors>({});
-  const [publicKey, setPublicKey] = useState<JsonWebKey | null>(null);
+  const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const signer = useRef<TokenSigner | null>(null);
-  const id = useId();
   const kind = keyKind(alg);
 
   const build = (form: FormData) => {
@@ -88,6 +73,7 @@ export function TokenBuilder({ issuer, onBuilt }: { issuer: string; onBuilt: (to
       found.secret = "Type the secret to sign with.";
     }
     setErrors(found);
+    setFailed(false);
     if (!result.ok || Object.keys(found).length > 0) {
       return;
     }
@@ -95,186 +81,150 @@ export function TokenBuilder({ issuer, onBuilt }: { issuer: string; onBuilt: (to
     startTransition(async () => {
       try {
         signer.current ??= new TokenSigner();
-        const signed = await signer.current.sign(result.draft, secret);
-        setPublicKey(signed.publicKey);
-        onBuilt(signed.token);
-        toast.success("Token built.");
+        onBuilt(await signer.current.sign(result.draft, secret));
       } catch {
-        toast.error("This browser could not sign the token.");
+        setFailed(true);
       }
     });
   };
 
   return (
-    <Card className="min-w-0">
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          build(new FormData(event.currentTarget));
-        }}
-        noValidate
-      >
-        <CardHeader>
-          <CardTitle>Build a token</CardTitle>
-          <CardDescription>
-            Signed in your browser, with a secret you type or a key made here. Only Clavia’s own keys make tokens its
-            APIs accept, so this one is for testing.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="py-6">
-          <fieldset disabled={pending}>
-            <FieldGroup>
-              <FieldSet>
-                <FieldLegend>Header</FieldLegend>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor={`${id}-alg`}>Algorithm (alg)</FieldLabel>
-                    <Select
-                      value={alg}
-                      onValueChange={(value) => {
-                        setAlg(value as SigningAlgorithm);
-                        setPublicKey(null);
-                      }}
-                    >
-                      <SelectTrigger id={`${id}-alg`} className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SIGNING_ALGORITHMS.map((algorithm) => (
-                          <SelectItem key={algorithm} value={algorithm}>
-                            {ALGORITHM_LABELS[algorithm]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor={`${id}-typ`}>Type (typ)</FieldLabel>
-                    <Select
-                      value={typ === "" ? "none" : typ}
-                      onValueChange={(value) => setTyp(value === "none" ? "" : value)}
-                    >
-                      <SelectTrigger id={`${id}-typ`} className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {TYPES.map((type) => (
-                          <SelectItem key={type.label} value={type.value === "" ? "none" : type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <TextField name="kid" label="Key ID (kid)" autoComplete="off" spellCheck={false} />
-                  {kind === "secret" ? (
-                    <TextField
-                      name="secret"
-                      label="Secret"
-                      autoComplete="off"
-                      spellCheck={false}
-                      description={`At least ${alg.slice(2)} bits, ${String(Number(alg.slice(2)) / 8)} characters or more (RFC 7518 §3.2).`}
-                      error={errors.secret}
-                    />
-                  ) : null}
-                </div>
-                {kind === "key_pair" ? (
-                  <FieldDescription>
-                    Signed with a key pair made in this page, kept while it stays open. Its public key shows below once
-                    the token is built.
-                  </FieldDescription>
-                ) : null}
-              </FieldSet>
-
-              <FieldSet>
-                <FieldLegend>Registered claims</FieldLegend>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField
-                    name="iss"
-                    label="Issuer (iss)"
-                    defaultValue={issuer}
-                    spellCheck={false}
-                    error={errors.iss}
-                  />
-                  <TextField name="sub" label="Subject (sub)" spellCheck={false} />
-                  <TextField
-                    name="aud"
-                    label="Audience (aud)"
-                    placeholder="https://api.example/"
-                    description="Several, separated by spaces or commas."
-                    spellCheck={false}
-                  />
-                  <TextField
-                    name="lifetime"
-                    label="Expires in, minutes (exp)"
-                    inputMode="numeric"
-                    defaultValue="60"
-                    description="Empty for a token that never expires."
-                    error={errors.lifetime}
-                  />
-                </div>
-                <SwitchField name="nbf" label="Not valid before now (nbf)" />
-                <SwitchField name="jti" label="Unique identifier (jti)" description="A random UUID." defaultChecked />
-              </FieldSet>
-
-              <FieldSet>
-                <FieldLegend>OpenID Connect</FieldLegend>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField name="azp" label="Authorized party (azp)" spellCheck={false} />
-                  <TextField name="scope" label="Scope" placeholder="openid profile email" spellCheck={false} />
-                  <TextField name="nonce" label="Nonce" spellCheck={false} />
-                  <TextField name="acr" label="Authentication context (acr)" spellCheck={false} />
-                  <TextField
-                    name="amr"
-                    label="Authentication methods (amr)"
-                    placeholder="pwd, otp"
-                    description="RFC 8176 values, separated by spaces or commas."
-                    spellCheck={false}
-                  />
-                  <TextField name="name" label="Name" />
-                  <TextField name="email" label="Email" type="email" spellCheck={false} />
-                </div>
-                <SwitchField name="email_verified" label="Email verified (email_verified)" />
-                <SwitchField name="auth_time" label="Signed in now (auth_time)" />
-              </FieldSet>
-
-              <Field data-invalid={errors.extra !== undefined ? true : undefined}>
-                <FieldLabel htmlFor={`${id}-extra`}>More claims</FieldLabel>
-                <Textarea
-                  id={`${id}-extra`}
-                  name="extra"
-                  rows={3}
-                  placeholder='{"roles": ["admin"], "tenant": "acme"}'
-                  className="font-mono text-xs"
-                  spellCheck={false}
-                  aria-invalid={errors.extra !== undefined ? true : undefined}
-                />
-                <FieldDescription>
-                  A JSON object, added last: a claim named here replaces the one above.
-                </FieldDescription>
-                {errors.extra !== undefined ? <FieldError>{errors.extra}</FieldError> : null}
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        build(new FormData(event.currentTarget));
+      }}
+      noValidate
+      className="cl-stack"
+    >
+      <fieldset className="cl-fieldset cl-stack" disabled={pending}>
+        <Card
+          title="Header"
+          description="Signed in your browser, with a secret you type or a key made here. Only Clavia’s own keys make tokens its APIs accept, so this one is for testing."
+        >
+          <div className="cl-row">
+            <Field label="Algorithm (alg)">
+              <select
+                className="cl-select"
+                value={alg}
+                onChange={(event) => setAlg(event.target.value as SigningAlgorithm)}
+              >
+                {SIGNING_ALGORITHMS.map((algorithm) => (
+                  <option key={algorithm} value={algorithm}>
+                    {ALGORITHM_LABELS[algorithm]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Type (typ)">
+              <select className="cl-select" value={typ} onChange={(event) => setTyp(event.target.value)}>
+                {TYPES.map((type) => (
+                  <option key={type.label} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Key ID (kid)" optional>
+              <input className="cl-input" name="kid" autoComplete="off" spellCheck={false} />
+            </Field>
+            {kind === "secret" ? (
+              <Field
+                label="Secret"
+                help={`At least ${alg.slice(2)} bits, ${String(Number(alg.slice(2)) / 8)} characters or more (RFC 7518 §3.2).`}
+                error={errors.secret}
+              >
+                <input className="cl-input" name="secret" autoComplete="off" spellCheck={false} />
               </Field>
-            </FieldGroup>
-          </fieldset>
-        </CardContent>
-        <CardFooter className="flex-col items-stretch gap-4 border-t">
-          {publicKey === null || kind !== "key_pair" ? null : (
-            <div className="flex min-w-0 flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium">Public key (JWK)</span>
-                <CopyButton value={JSON.stringify(publicKey)} label="Copy the public key" />
-              </div>
-              <pre className="max-h-40 overflow-auto rounded-lg bg-muted/50 p-3 font-mono text-xs break-all whitespace-pre-wrap">
-                {JSON.stringify(publicKey, null, 2)}
-              </pre>
-            </div>
-          )}
-          <Button type="submit" disabled={pending} className="self-end">
-            {pending ? <Spinner /> : <HammerIcon aria-hidden />}
-            Build token
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
+            ) : null}
+          </div>
+          {kind === "key_pair" ? (
+            <p className="cl-field-help">
+              Signed with a key pair made in this page, kept while it stays open. Its public key shows with the token.
+            </p>
+          ) : null}
+        </Card>
+
+        <Card title="Registered claims">
+          <div className="cl-row">
+            <Field label="Issuer (iss)" error={errors.iss}>
+              <input className="cl-input" name="iss" defaultValue={issuer} spellCheck={false} />
+            </Field>
+            <Field label="Subject (sub)" optional>
+              <input className="cl-input" name="sub" spellCheck={false} />
+            </Field>
+            <Field label="Audience (aud)" optional help="Several, separated by spaces or commas.">
+              <input className="cl-input" name="aud" placeholder="https://api.example/" spellCheck={false} />
+            </Field>
+            <Field
+              label="Expires in, minutes (exp)"
+              help="Empty for a token that never expires."
+              error={errors.lifetime}
+            >
+              <input className="cl-input" name="lifetime" inputMode="numeric" defaultValue="60" />
+            </Field>
+          </div>
+          <Switch name="nbf" label="Not valid before now (nbf)" />
+          <Switch name="jti" label="Unique identifier (jti)" help="A random UUID." defaultChecked />
+        </Card>
+
+        <Card title="OpenID Connect">
+          <div className="cl-row">
+            <Field label="Authorized party (azp)" optional>
+              <input className="cl-input" name="azp" spellCheck={false} />
+            </Field>
+            <Field label="Scope" optional>
+              <input className="cl-input" name="scope" placeholder="openid profile email" spellCheck={false} />
+            </Field>
+            <Field label="Nonce" optional>
+              <input className="cl-input" name="nonce" spellCheck={false} />
+            </Field>
+            <Field label="Authentication context (acr)" optional>
+              <input className="cl-input" name="acr" spellCheck={false} />
+            </Field>
+            <Field label="Authentication methods (amr)" optional help="RFC 8176 values, separated by spaces or commas.">
+              <input className="cl-input" name="amr" placeholder="pwd, otp" spellCheck={false} />
+            </Field>
+            <Field label="Name" optional>
+              <input className="cl-input" name="name" />
+            </Field>
+            <Field label="Email" optional>
+              <input className="cl-input" name="email" type="email" spellCheck={false} />
+            </Field>
+          </div>
+          <Switch name="email_verified" label="Email verified (email_verified)" />
+          <Switch name="auth_time" label="Signed in now (auth_time)" />
+        </Card>
+
+        <Card
+          title="More claims"
+          footer={
+            <Button type="submit" variant="primary" disabled={pending}>
+              {pending ? "Building…" : "Build token"}
+            </Button>
+          }
+        >
+          <Field
+            label="Claims as JSON"
+            optional
+            help="A JSON object, added last: a claim named here replaces the one above."
+            error={errors.extra}
+          >
+            <textarea
+              className="cl-textarea"
+              name="extra"
+              rows={3}
+              placeholder='{"roles": ["admin"], "tenant": "acme"}'
+              spellCheck={false}
+            />
+          </Field>
+          {failed ? (
+            <p role="alert" className="cl-field-error">
+              This browser could not sign the token.
+            </p>
+          ) : null}
+        </Card>
+      </fieldset>
+    </form>
   );
 }

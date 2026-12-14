@@ -20,7 +20,10 @@ const PAGES = [
   "audit",
   "webhooks",
   "endpoints",
-  "tools/jwt",
+  "tools/token-inspector",
+  "tools/token-inspector?mode=build",
+  "tools/try-sign-in",
+  "tools/session",
 ];
 
 /**
@@ -54,9 +57,7 @@ async function expectNoSidewaysScroll(page: Page): Promise<void> {
 }
 
 for (const path of PAGES) {
-  test(`${path === "./" ? "the overview" : path.split("?")[0]} does not scroll sideways at a phone's width`, async ({
-    page,
-  }) => {
+  test(`${path === "./" ? "the overview" : path} does not scroll sideways at a phone's width`, async ({ page }) => {
     const errors = watchForErrors(page);
 
     await page.goto(path);

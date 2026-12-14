@@ -1,19 +1,17 @@
-import { cn } from "cn";
-
 /**
- * The colour of each part of a compact token: the header, the payload, then the signature (or, for a JWE, the
- * encrypted key, the IV, the ciphertext and the tag). The decoded cards wear the same colours.
+ * The class of each part of a compact token, in the design system's colours: the header, the payload, then the
+ * signature (or, for a JWE, the encrypted key, the IV, the ciphertext and the tag).
  */
-export const PART_COLOURS = [
-  "text-gold-foreground",
-  "text-primary",
-  "text-muted-foreground",
-  "text-accent-foreground",
-  "text-muted-foreground",
+export const PART_CLASSES = [
+  "cl-jwt-header",
+  "cl-jwt-payload",
+  "cl-jwt-signature",
+  "cl-jwt-iv",
+  "cl-jwt-signature",
 ] as const;
 
-export function partColour(index: number): string {
-  return PART_COLOURS[index] ?? "text-foreground";
+export function partClass(index: number): string | undefined {
+  return PART_CLASSES[index];
 }
 
 /** `text` split into runs, each part of a compact token in its colour and its dots in the text's own. */
@@ -23,16 +21,16 @@ export function colourParts(text: string): { text: string; className: string | u
   return text.split(/(\.)/).map((run) => {
     if (run === ".") {
       part += 1;
-      return { text: run, className: "text-foreground" };
+      return { text: run, className: undefined };
     }
-    return { text: run, className: partColour(part) };
+    return { text: run, className: partClass(part) };
   });
 }
 
 /** A compact token, wrapped anywhere, each part in its colour. */
-export function EncodedToken({ token, className }: { token: string; className?: string }) {
+export function EncodedToken({ token }: { token: string }) {
   return (
-    <code className={cn("block font-mono text-sm leading-relaxed break-all whitespace-pre-wrap", className)}>
+    <code className="cl-code cl-token-code">
       {colourParts(token).map((run, index) => (
         <span key={index} className={run.className}>
           {run.text}

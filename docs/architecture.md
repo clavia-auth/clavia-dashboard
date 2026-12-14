@@ -61,14 +61,14 @@ digest, never the handle. Its cookies are `__Host-` cookies on the whole managem
 Management API beside the dashboard reads bearer tokens only, and the prefix stops a sibling subdomain
 from planting a cookie.
 
-**The one exception: the Session tool.** _Tools → Session_ shows the operator the access token their own
+**The one exception: Your session.** _Developers → Your session_ shows the operator the access token their own
 session acts with. The page renders its header and payload decoded on the server (`decodedSessionToken()`),
 which are claims, not a credential; the compact token reaches the browser only when the operator clicks
 _Reveal_, through a server action (`revealAccessToken()`) that reads the session again like any other, and is
 forgotten on _Hide_. `sessionAccessToken()` in `server/operator.ts` is the only function that hands the token
 out, and only this tool calls it. The ID token is not shown: the SDK keeps it for sign-out alone
-(clavia-auth/clavia#333). _Tools → JWT_ decodes a pasted token in the browser (`core/jwt.ts`) and sends
-it nowhere.
+(clavia-auth/clavia#333). _Developers → Token inspector_ reads a pasted token in the browser (`core/jwt.ts`), or
+builds one there, and sends it nowhere.
 
 ## Reading and changing data
 

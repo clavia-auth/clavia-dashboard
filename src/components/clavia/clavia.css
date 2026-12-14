@@ -1629,3 +1629,339 @@
 .cl-tokens-table .cl-id-value {
   white-space: nowrap;
 }
+/* The overview. */
+/* Words that ask for the operator's eye without alarm: the lede's count, a figure's warning. */
+.cl-attention-text {
+  color: var(--attention-ink);
+  font-weight: 600;
+}
+/* The security posture as one card: its last line closes on the card's own border. */
+.cl-card-body > .cl-check:last-of-type {
+  border-bottom: 0;
+}
+.cl-posture-quiet,
+.cl-posture-note {
+  margin: 0;
+  padding: var(--space-4) 22px;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-secondary);
+}
+.cl-posture-note {
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+}
+/* The figures: a tile each, the whole tile the link to the page that lists what it counts. */
+.cl-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+.cl-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.cl-figure:hover {
+  border-color: var(--line-strong);
+}
+.cl-figure:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cl-figure-label {
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+.cl-figure .cl-metric {
+  font-variant-numeric: tabular-nums;
+}
+.cl-figure-caption {
+  font-size: 12.5px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+/* Something on its way: a block the size of what comes. */
+.cl-skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+}
+.cl-skeleton-metric {
+  width: 72px;
+  height: 36px;
+}
+.cl-skeleton-chart {
+  height: 220px;
+}
+.cl-skeleton-rows {
+  height: 160px;
+  margin: 18px 22px;
+}
+/* Sign-ins by day: each day's refusals stacked on its sign-ins. */
+.cl-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cl-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-secondary);
+}
+.cl-chart-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cl-chart-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.cl-chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: 180px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.cl-chart-day {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  max-width: 44px;
+  margin: 0 auto;
+}
+.cl-chart-ok {
+  background: var(--chart-ok);
+  border-radius: 0 0 3px 3px;
+}
+.cl-chart-refused {
+  background: var(--attention);
+  border-radius: 3px 3px 0 0;
+}
+.cl-chart-swatch.cl-chart-ok,
+.cl-chart-swatch.cl-chart-refused {
+  border-radius: 3px;
+}
+.cl-chart-labels {
+  display: flex;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.cl-chart-labels > span {
+  flex: 1;
+  text-align: center;
+}
+/* Why sign-ins were refused: a reason, its count, and a bar to compare. */
+.cl-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cl-reasons ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cl-reasons li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cl-reason-text {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.cl-reason-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cl-reason-track {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--neutral-bg);
+}
+.cl-reason-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--attention);
+}
+/* What changed recently: wide enough to read a row on one line, scrolled on a phone. */
+.cl-recent-table {
+  min-width: 720px;
+}
+/* One sentence per thing the operator's roles keep from them. */
+.cl-gap {
+  display: block;
+}
+/* The developer pages. */
+/* A table of addresses: wide enough for an address on one line, scrolled on a phone. */
+.cl-endpoints-table {
+  min-width: 760px;
+}
+.cl-specs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cl-table .cl-specs a {
+  color: var(--link);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* A mode of a tool (Read a token, Build a token): the segmented choice on its own line, as wide as its words. */
+.cl-mode {
+  align-self: flex-start;
+}
+/* A compact token in its parts' colours: the header, the payload, the signature. */
+.cl-jwt-header {
+  color: var(--danger-ink);
+}
+.cl-jwt-payload {
+  color: var(--ok-ink);
+}
+.cl-jwt-signature {
+  color: var(--attention-ink);
+}
+.cl-jwt-iv {
+  color: var(--ink-secondary);
+}
+.cl-token-code {
+  display: block;
+  word-break: break-all;
+}
+/* The token typed over its own coloured copy: both layers in one box, so the colours sit under the letters. */
+.cl-token-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cl-token-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 240px;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font: 400 12.5px/1.6 var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.cl-token-colours {
+  overflow: hidden;
+  pointer-events: none;
+}
+.cl-token-typed {
+  position: relative;
+  resize: vertical;
+  border-color: var(--line-strong);
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ink);
+}
+.cl-token-typed::placeholder {
+  color: var(--ink-muted);
+}
+.cl-token-typed::selection {
+  background: var(--neutral-bg);
+  color: transparent;
+}
+.cl-token-typed:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+/* A header's parameters and a request's values: the name in mono, as narrow as it is. */
+.cl-token-facts {
+  grid-template-columns: minmax(90px, max-content) 1fr;
+}
+.cl-token-facts dd {
+  overflow-wrap: anywhere;
+}
+.cl-claims-table {
+  min-width: 480px;
+}
+.cl-claims-table td:first-child {
+  white-space: nowrap;
+}
+.cl-claim-time {
+  display: block;
+  color: var(--ink-muted);
+}
+.cl-key-code {
+  max-height: 240px;
+  overflow: auto;
+}
+/* A card's text when its body is flush (a table's card that has none). */
+.cl-card-pad {
+  margin: 0;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cl-token-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* Your session: the name, then the ID that is the operator. */
+.cl-session-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cl-session-who > a {
+  color: var(--link);
+  font-weight: 600;
+}
+.cl-more-scopes {
+  margin-top: var(--space-2);
+}
+.cl-more-scopes summary {
+  cursor: pointer;
+  color: var(--link);
+  font-weight: 500;
+}
+.cl-more-scopes summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cl-more-scopes .cl-badges {
+  margin-top: var(--space-2);
+}
+.cl-problems {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.cl-skeleton-code {
+  height: 96px;
+}
