@@ -128,7 +128,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   same render as the save's outcome, which it forgot: no toast said the metadata was saved. Only its fields start
   again now. The other forms that start again from what they save (the claims, an application's sign-in methods, who
   may act for people on an API, and the grant editors) kept their confirmation, and the end-to-end suite now waits
-  for each.
+  for each. The other forms do not depend on when React renders a save's outcome any more either (#191): none is
+  remounted by what it saves, and each starts its draft again from what Clavia holds when that changes.
 - **A chosen logo shows in the Branding tab's preview** (#189). The preview was a `blob:` URL, which the console's
   Content-Security-Policy refuses, so the image stayed broken until the logo was saved. It is read as a `data:` URL
   now, which the policy allows.

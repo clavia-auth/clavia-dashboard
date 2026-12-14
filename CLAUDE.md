@@ -391,9 +391,12 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
   `ConfirmAction`), or it unmounts when the menu closes.
 - **Never key the component that holds a save's outcome on what it saves.** `refresh()` brings the
   new page back in the same render as `useActionState`'s outcome: a form keyed on the saved value is
-  remounted, starts again at idle, and no toast says the save went through. To start the fields again
-  from Clavia's copy, key only them: a documented `version` prop on their container (the authorization
-  form), or a child component holding their state (`MetadataForm`).
+  remounted, starts again at idle, and no toast says the save went through; one holding its outcome in
+  `useState` keeps it only because React happens to render it first. To start the fields again from
+  Clavia's copy, key only them: a documented `version` prop on their container (the authorization
+  form), or a child component holding their state (`MetadataForm`); or, where the draft is the
+  component's own state, `useStartOver(version, reset)` (the claims, the grants, the sign-in methods).
+  A list keys its items on what identifies them, never on what they save.
 - **shadcn's sidebar sizes every icon in a menu button to 1rem**: a larger icon overrides it on the
   button (`[&_svg]:size-8`), as the brand does.
 - **A slow DNS lookup looks like a timeout**: Node resolves names in a pool of four threads, so on

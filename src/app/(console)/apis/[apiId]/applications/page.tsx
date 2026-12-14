@@ -62,7 +62,7 @@ export default async function ApiApplicationsPage({ params }: { params: Promise<
         <ul className="cl-stack">
           {rows.map(({ client, grant }) => (
             <ClientGrantEditor
-              key={`${client.client_id}:${grant?.updated_at ?? "none"}`}
+              key={client.client_id}
               clientId={client.client_id}
               resourceServerId={resourceServer.id}
               audience={resourceServer.identifier}

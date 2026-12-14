@@ -128,7 +128,7 @@ function GrantCards({
 
         return (
           <ClientGrantEditor
-            key={`${subject}:${resourceServer.id}:${grant?.updated_at ?? "none"}:${resourceServer.user_access}`}
+            key={`${subject}:${resourceServer.id}`}
             clientId={client.client_id}
             resourceServerId={resourceServer.id}
             audience={resourceServer.identifier}

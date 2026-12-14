@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { useActionFeedback } from "@/components/app/use-action-feedback";
+import { useStartOver } from "@/components/app/use-start-over";
 import { Badge, Button, Card, ConsequenceDialog, Notice, StatusChip } from "@/components/clavia";
 import { KIND_LABELS, METHOD_STATE_LABELS, methodState } from "@/core/connections";
 import type { Connection } from "@/core/management/schemas";
@@ -36,6 +37,8 @@ export function SignInMethodsForm({
   const [state, setState] = useState<ActionState>(IDLE);
   const [pending, startTransition] = useTransition();
   useActionFeedback(state, () => setConfirming(false));
+  // The methods the application offers changed (this save, or another's): the choice starts again from them.
+  useStartOver(enabled.join(" "), () => setChosen(new Set(enabled)));
   const change = methodsChange(connections, enabled, chosen);
   const changed = change.added.length > 0 || change.removed.length > 0;
   const save = () => startTransition(async () => setState(await saveSignInMethods(clientId, [...chosen])));
