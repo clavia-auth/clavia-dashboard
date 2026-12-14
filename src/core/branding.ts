@@ -12,6 +12,21 @@ export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 /** At most 256 KiB, as Clavia allows. */
 export const LOGO_MAX_BYTES = 256 * 1024;
 
+/**
+ * A chosen logo as a `data:` URL, for the preview before it is saved: whatever the file, since Clavia decides what it
+ * takes when it is saved, and an image element runs no script. A `data:` URL rather than `URL.createObjectURL()`: the
+ * console's Content-Security-Policy allows `data:` images and not `blob:` ones, and there is no object URL to revoke.
+ */
+export async function logoPreview(file: Blob): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let start = 0; start < bytes.length; start += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+  }
+
+  return `data:${file.type};base64,${btoa(binary)}`;
+}
+
 const DARK_TEXT = "#12211a";
 const LIGHT_TEXT = "#ffffff";
 

@@ -129,6 +129,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   again now. The other forms that start again from what they save (the claims, an application's sign-in methods, who
   may act for people on an API, and the grant editors) kept their confirmation, and the end-to-end suite now waits
   for each.
+- **A chosen logo shows in the Branding tab's preview** (#189). The preview was a `blob:` URL, which the console's
+  Content-Security-Policy refuses, so the image stayed broken until the logo was saved. It is read as a `data:` URL
+  now, which the policy allows.
 
 ## [0.13.1] - 2026-12-13
 
