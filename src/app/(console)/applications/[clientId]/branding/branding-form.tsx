@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 
 import { ConsequenceButton } from "@/components/app/consequence-button";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { Button, Card, FilePicker, Notice } from "@/components/clavia";
-import { ACCENT_COLOR, accentContrast, CLAVIA_ACCENT, LOGO_TYPES } from "@/core/branding";
+import { ACCENT_COLOR, accentContrast, CLAVIA_ACCENT, LOGO_TYPES, logoPreview } from "@/core/branding";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { removeLogo, saveLook } from "./actions";
@@ -32,15 +32,27 @@ export function BrandingForm({
   const id = useId();
   const [color, setColor] = useState(accentColor ?? "");
   const [chosen, setChosen] = useState<string | null>(null);
+  // Which choice of a file the preview is for: a file read after another was chosen, or after the form was saved or
+  // discarded, is dropped.
+  const choice = useRef(0);
   const [form, setForm] = useState(0);
   const [state, submit, saving] = useActionState(saveLook.bind(null, clientId), IDLE);
+  const forgetChoice = () => {
+    choice.current += 1;
+    setChosen(null);
+  };
+  const choose = async (file: File | undefined) => {
+    const current = (choice.current += 1);
+    const preview = file === undefined ? null : await logoPreview(file);
+    if (choice.current === current) setChosen(preview);
+  };
   const discard = () => {
     setColor(accentColor ?? "");
-    setChosen(null);
+    forgetChoice();
     setForm((current) => current + 1);
   };
   useActionFeedback(state, () => {
-    setChosen(null);
+    forgetChoice();
     setForm((current) => current + 1);
   });
   const typed = color.trim().toLowerCase();
@@ -124,10 +136,7 @@ export function BrandingForm({
                   aria-describedby={`${id}-logo`}
                   aria-invalid={fieldError(state, "logo") !== undefined}
                   accept={LOGO_TYPES.join(",")}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    setChosen(file === undefined ? null : URL.createObjectURL(file));
-                  }}
+                  onChange={(event) => void choose(event.target.files?.[0])}
                 />
                 {logoUrl !== null && chosen === null ? (
                   <ConsequenceButton

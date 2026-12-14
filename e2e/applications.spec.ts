@@ -103,7 +103,7 @@ test.describe("an application", () => {
   test("names its sign-in methods' tab as everywhere else, and takes a logo through the design system's picker", async ({
     page,
   }) => {
-    // No watchForErrors here: the preview of a chosen logo is a blob: URL, which the console's img-src refuses.
+    const errors = watchForErrors(page);
     const management = await Management.connect();
     const name = `e2e logo ${Math.random().toString(36).slice(2, 10)}`;
     let clientId: string | undefined;
@@ -126,11 +126,16 @@ test.describe("an application", () => {
       await expect(page.getByText("No file chosen")).toBeVisible();
       await picker.setInputFiles({ name: "acme.png", mimeType: "image/png", buffer: Buffer.from(LOGO, "base64") });
       await expect(page.getByText("acme.png")).toBeVisible();
+      // The preview shows the file chosen, before it is saved: a data: URL, which the console's img-src allows.
+      const preview = page.getByRole("img", { name: "The logo chosen, not saved yet" });
+      await expect(preview).toHaveAttribute("src", /^data:image\/png;base64,/);
+      await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(16);
       await page.getByRole("button", { name: "Save look" }).click();
 
       await expect(page.getByText("Logo saved.")).toBeVisible();
       await expect(page.getByLabel("Choose another logo…")).toBeAttached();
       await expect(page.getByText("No file chosen")).toBeVisible();
+      expect(errors).toEqual([]);
     } finally {
       if (clientId !== undefined) await management.deleteClient(clientId);
       await management.dispose();
