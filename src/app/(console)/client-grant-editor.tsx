@@ -1,19 +1,12 @@
 "use client";
 
-import { TerminalIcon, TriangleAlertIcon } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 
-import { ConfirmAction } from "@/components/app/confirm-action";
-import { CopyButton } from "@/components/app/copy-button";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
-import { Switch } from "@/components/ui/switch";
+import { Badge, Button, Card, ConsequenceDialog, Notice } from "@/components/clavia";
 import { grantCommand, lapsedScopes, narrows } from "@/core/client-grants";
 import type { ClientGrant, GrantSubject, Permission } from "@/core/management/schemas";
 import { type ActionState, IDLE } from "@/server/action-state";
@@ -21,10 +14,12 @@ import { type ActionState, IDLE } from "@/server/action-state";
 import { removeClientGrant, setClientGrant } from "./client-grant-actions";
 
 /**
- * One application and one API: whether the application may ask the API for anything, and which of the API's
- * permissions, as itself (a client grant) or for the people it acts for (a user grant). Seen from the application's APIs
- * tab or one of the API's applications tabs, it is the same grant. A system API's grant is shown, never edited: it is
- * written at the shell.
+ * One application and one API, as a card: whether the application may ask the API for anything, and which of the
+ * API's permissions, as itself (a client grant) or for the people it acts for (a user grant). Seen from the
+ * application's APIs tab or one of the API's applications tabs, it is the same grant and the same card. A system API's
+ * grant is shown, never edited: it is written at the shell, and the card gives the command.
+ *
+ * Saving fewer scopes, or switching the grant off, revokes what stood on it in Clavia, so either is confirmed first.
  */
 export function ClientGrantEditor({
   clientId,
@@ -34,6 +29,7 @@ export function ClientGrantEditor({
   href,
   detail,
   badges,
+  explanation,
   permissions,
   grant,
   system,
@@ -45,11 +41,13 @@ export function ClientGrantEditor({
   clientId: string;
   resourceServerId: string;
   audience: string;
-  /** What the row is about: the API on an application's tab, the application on an API's. */
+  /** What the card is about: the API on an application's tab, the application on an API's. */
   title: string;
   href: Route;
   detail: string;
   badges?: React.ReactNode;
+  /** What the grant means here, in a sentence: whether the API reads it, and how. */
+  explanation?: React.ReactNode;
   permissions: readonly Permission[];
   grant: ClientGrant | null;
   system: boolean;
@@ -65,10 +63,10 @@ export function ClientGrantEditor({
   const granted = grant?.scopes ?? [];
   const [authorized, setAuthorized] = useState(grant !== null);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(granted));
-  const [removing, setRemoving] = useState(false);
+  const [confirming, setConfirming] = useState<"remove" | "narrow" | null>(null);
   const [state, setState] = useState<ActionState>(IDLE);
   const [pending, startTransition] = useTransition();
-  useActionFeedback(state);
+  useActionFeedback(state, () => setConfirming(null));
 
   const next = permissions.map((permission) => permission.value).filter((value) => chosen.has(value));
   const changed = grant === null || next.length !== granted.length || granted.some((scope) => !chosen.has(scope));
@@ -80,18 +78,17 @@ export function ClientGrantEditor({
     : jwt
       ? `Its opaque tokens ${held}on this API are revoked; a JWT it already holds stays good until it expires, wherever the API checks it alone.`
       : `The tokens it holds ${held}on this API are revoked at once.`;
+  const save = () =>
+    startTransition(async () => setState(await setClientGrant(clientId, resourceServerId, next, subject)));
+  const remove = () =>
+    startTransition(async () => setState(await removeClientGrant(clientId, resourceServerId, subject)));
 
-  const heading = (
-    <div className="min-w-0 flex-1">
-      <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-        <Link href={href} className="hover:underline">
-          {title}
-        </Link>
-        {badges}
-        {grant !== null ? <Badge variant="secondary">Authorized</Badge> : null}
-      </p>
-      <p className="truncate font-mono text-xs text-muted-foreground">{detail}</p>
-    </div>
+  const heading = <Link href={href}>{title}</Link>;
+  const description = (
+    <>
+      <span className="cl-mono cl-break">{detail}</span>
+      {badges ? <span className="cl-badges">{badges}</span> : null}
+    </>
   );
 
   if (system) {
@@ -103,24 +100,32 @@ export function ClientGrantEditor({
     );
 
     return (
-      <li className="flex flex-col gap-3 px-6 py-4">
-        <div className="flex items-start gap-4">
-          {heading}
-          <Badge variant="outline">At the shell</Badge>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {grant === null
-            ? "Not granted. "
-            : grant.scopes.length === 0
-              ? "Granted with no scope. "
-              : `Granted: ${grant.scopes.join(", ")}. `}
-          The server&apos;s own APIs administer this deployment, so their grants are written at the shell, never here:
-        </p>
-        <div className="flex items-start gap-2 rounded-md bg-muted px-3 py-2">
-          <TerminalIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <code className="min-w-0 flex-1 font-mono text-xs break-all">{command}</code>
-          <CopyButton value={command} label="Copy the command" />
-        </div>
+      <li>
+        <Card title={heading} description={description} actions={<Badge>At the shell</Badge>}>
+          <Notice title="Granted from the server's shell only">
+            The server&apos;s own APIs administer this deployment, so nobody widens access to them from the console. Run
+            the command in Clavia&apos;s directory, on the server.
+          </Notice>
+          <dl className="cl-facts">
+            <dt>Granted now</dt>
+            <dd>
+              {grant === null ? (
+                <span className="cl-muted">Nothing</span>
+              ) : grant.scopes.length === 0 ? (
+                <span className="cl-muted">No scope</span>
+              ) : (
+                <span className="cl-badges">
+                  {grant.scopes.map((scope) => (
+                    <Badge key={scope} mono>
+                      {scope}
+                    </Badge>
+                  ))}
+                </span>
+              )}
+            </dd>
+          </dl>
+          <ShellCommand command={command} />
+        </Card>
       </li>
     );
   }
@@ -138,141 +143,192 @@ export function ClientGrantEditor({
     });
 
   return (
-    <li className="flex flex-col gap-4 px-6 py-4">
-      <div className="flex items-start gap-4">
-        {heading}
-        <div className="flex items-center gap-2">
-          <Label htmlFor={`${id}-authorized`} className="text-sm text-muted-foreground">
-            Authorized
-          </Label>
-          <Switch
-            id={`${id}-authorized`}
-            aria-label={`Authorize ${title}`}
-            checked={authorized}
-            disabled={!editable || pending}
-            onCheckedChange={(on) => {
-              if (on) {
-                setAuthorized(true);
-              } else if (grant !== null) {
-                setRemoving(true);
-              } else {
-                setAuthorized(false);
-                setChosen(new Set());
-              }
-            }}
-          />
-        </div>
-      </div>
-
-      {authorized ? (
-        <div className="flex flex-col gap-3">
-          {permissions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              The API defines no permission yet: authorized, the application gets a token that carries nothing.
-            </p>
+    <li>
+      <Card
+        title={heading}
+        description={description}
+        actions={
+          editable ? (
+            <div className="cl-toggle">
+              <input
+                id={`${id}-authorized`}
+                type="checkbox"
+                role="switch"
+                className="cl-switch"
+                aria-label={`Authorize ${title}`}
+                checked={authorized}
+                disabled={pending}
+                onChange={(event) => {
+                  if (event.target.checked) {
+                    setAuthorized(true);
+                  } else if (grant !== null) {
+                    setConfirming("remove");
+                  } else {
+                    setAuthorized(false);
+                    setChosen(new Set());
+                  }
+                }}
+              />
+              <label htmlFor={`${id}-authorized`} className="cl-field-label">
+                Authorized
+              </label>
+            </div>
+          ) : grant !== null ? (
+            <Badge>Authorized</Badge>
           ) : (
-            <fieldset className="flex flex-col gap-2" disabled={!editable || pending}>
-              <legend className="sr-only">{`Permissions ${title} may ask for`}</legend>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-muted-foreground">Permissions</span>
-                {editable ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0 text-xs"
-                      onClick={() => setChosen(new Set(permissions.map((permission) => permission.value)))}
-                    >
-                      All
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0 text-xs"
-                      onClick={() => setChosen(new Set())}
-                    >
-                      None
-                    </Button>
-                  </>
-                ) : null}
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {permissions.map((permission, index) => (
-                  <div key={permission.value} className="flex items-start gap-2">
-                    <Checkbox
-                      id={`${id}-${String(index)}`}
-                      checked={chosen.has(permission.value)}
-                      onCheckedChange={(on) => toggle(permission.value, on === true)}
-                    />
-                    <Label htmlFor={`${id}-${String(index)}`} className="flex flex-col items-start gap-0.5 font-normal">
-                      <span className="font-mono text-xs">{permission.value}</span>
-                      {permission.description !== "" ? (
-                        <span className="text-xs text-muted-foreground">{permission.description}</span>
-                      ) : null}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </fieldset>
-          )}
-          {lapsed.length > 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Also recorded, but no longer defined by the API, so carried by no token: {lapsed.join(", ")}. Saving drops
-              them.
-            </p>
-          ) : null}
-          {editable ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {narrowing ? (
-                <p className="mr-auto flex items-center gap-1.5 text-xs text-gold-foreground">
-                  <TriangleAlertIcon aria-hidden className="size-3.5" />
-                  Fewer scopes: {revoked.charAt(0).toLowerCase() + revoked.slice(1)}
-                </p>
-              ) : null}
+            <Badge outline>Not authorized</Badge>
+          )
+        }
+        footer={
+          editable && authorized ? (
+            <>
               <Button
-                variant="ghost"
-                size="sm"
+                variant="quiet"
                 disabled={pending || (grant !== null && !changed)}
                 onClick={() => {
                   setChosen(new Set(granted));
                   setAuthorized(grant !== null);
                 }}
               >
-                {grant === null ? "Cancel" : "Reset"}
+                {grant === null ? "Cancel" : "Discard"}
               </Button>
               <Button
-                size="sm"
+                variant="primary"
                 disabled={pending || !changed}
-                onClick={() =>
-                  startTransition(async () => setState(await setClientGrant(clientId, resourceServerId, next, subject)))
-                }
+                aria-busy={pending}
+                onClick={() => (narrowing ? setConfirming("narrow") : save())}
               >
-                {pending ? <Spinner /> : null}
                 {grant === null ? "Authorize" : "Save"}
               </Button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      <ConfirmAction
-        open={removing}
-        onOpenChange={setRemoving}
-        title={`Remove ${title}'s access?`}
-        description={
-          <>
-            {subject === "user"
-              ? "The application may no longer act for people on this API once it admits only granted applications."
-              : "The application may no longer ask this API for anything, as itself."}{" "}
-            {revoked} Authorizing it again starts from no scope.
-          </>
+            </>
+          ) : null
         }
-        confirm="Remove access"
-        destructive
-        action={() => removeClientGrant(clientId, resourceServerId, subject)}
+      >
+        {explanation ? <p className="cl-text">{explanation}</p> : null}
+        {!authorized ? (
+          <p className="cl-text cl-muted">
+            {subject === "user"
+              ? `Not authorized: it may not carry anything of this API for people${inEffect ? "" : ", once only granted applications are admitted"}.`
+              : "Not authorized: it may not ask this API for anything, as itself."}
+          </p>
+        ) : permissions.length === 0 ? (
+          <p className="cl-text cl-muted">
+            The API defines no permission yet: authorized, the application gets a token that carries nothing.
+          </p>
+        ) : editable ? (
+          <fieldset className="cl-options" disabled={pending}>
+            <legend className="cl-legend">
+              <span className="cl-label">Permissions</span>
+              <Button size="sm" variant="quiet" onClick={() => setChosen(new Set(permissions.map((p) => p.value)))}>
+                All
+              </Button>
+              <Button size="sm" variant="quiet" onClick={() => setChosen(new Set())}>
+                None
+              </Button>
+            </legend>
+            <div className="cl-checks">
+              {permissions.map((permission) => (
+                <label key={permission.value}>
+                  <input
+                    type="checkbox"
+                    checked={chosen.has(permission.value)}
+                    onChange={(event) => toggle(permission.value, event.target.checked)}
+                  />
+                  <span>
+                    <span className="cl-mono">{permission.value}</span>
+                    {permission.description !== "" ? <span className="cl-sub">{permission.description}</span> : null}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
+          <dl className="cl-facts">
+            <dt>Permissions</dt>
+            <dd>
+              {granted.length === 0 ? (
+                <span className="cl-muted">No scope</span>
+              ) : (
+                <span className="cl-badges">
+                  {granted.map((scope) => (
+                    <Badge key={scope} mono>
+                      {scope}
+                    </Badge>
+                  ))}
+                </span>
+              )}
+            </dd>
+          </dl>
+        )}
+        {lapsed.length > 0 ? (
+          <p className="cl-text cl-muted">
+            Also recorded, but no longer defined by the API, so carried by no token: {lapsed.join(", ")}. Saving drops
+            them.
+          </p>
+        ) : null}
+      </Card>
+
+      <ConsequenceDialog
+        open={confirming !== null}
+        pending={pending}
+        title={confirming === "remove" ? `Remove ${title}'s access?` : `Take scopes away from ${title}?`}
+        steps={
+          confirming === "remove"
+            ? [
+                subject === "user"
+                  ? "The application may no longer act for people on this API once it admits only granted applications."
+                  : "The application may no longer ask this API for anything, as itself.",
+                "Authorizing it again starts from no scope.",
+              ]
+            : [`It keeps ${next.length === 0 ? "no scope" : next.join(", ")}.`]
+        }
+        stops={
+          confirming === "remove" ? revoked : `${granted.filter((scope) => !chosen.has(scope)).join(", ")}. ${revoked}`
+        }
+        keeps={
+          confirming === "remove"
+            ? "Its access to other APIs, and its grants of the other kind."
+            : "The scopes still ticked, and its access to other APIs."
+        }
+        requirement="Needs update:client_grants: you hold it."
+        confirmLabel={confirming === "remove" ? "Remove access" : "Save fewer scopes"}
+        onConfirm={confirming === "remove" ? remove : save}
+        onCancel={() => setConfirming(null)}
       />
     </li>
+  );
+}
+
+/** A command the operator runs at Clavia's shell, with a button that copies it. */
+function ShellCommand({ command }: { command: string }) {
+  const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (copied === "idle") return;
+    const timer = setTimeout(() => setCopied("idle"), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <div className="cl-command">
+      <pre className="cl-code">{command}</pre>
+      <Button
+        size="sm"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(command);
+            setCopied("copied");
+          } catch {
+            setCopied("failed");
+          }
+        }}
+      >
+        {copied === "copied" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+        {copied === "copied" ? "Copied" : "Copy the command"}
+      </Button>
+      <span role="status" className="cl-sr-only">
+        {copied === "failed" ? "The clipboard is not available here." : ""}
+      </span>
+    </div>
   );
 }

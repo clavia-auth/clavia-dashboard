@@ -26,7 +26,7 @@ export function eventMark(event: Pick<AuditEvent, "type" | "outcome">): EventMar
 }
 
 /** Why a sign-in was refused (Clavia's `SignInRefusal`), in a few words. */
-const REFUSALS: Readonly<Record<string, string>> = {
+export const REFUSALS: Readonly<Record<string, string>> = {
   throttled: "Too many attempts",
   unknown_account: "No such account",
   wrong_password: "Wrong password",

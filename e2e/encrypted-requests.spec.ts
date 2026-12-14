@@ -50,31 +50,27 @@ test("an operator declares what an application encrypts its requests with, then 
   const management = await Management.connect();
   const app = await management.createWebClient();
   try {
-    await page.goto(`applications/${encodeURIComponent(app.clientId)}/keys`);
-    const card = page.locator("form").filter({ hasText: "Encrypted requests" });
-    await expect(card.getByRole("combobox", { name: "Content encryption" })).toBeDisabled();
+    await page.goto(`applications/${encodeURIComponent(app.clientId)}/signed-requests`);
+    const card = page.locator("form").filter({ hasText: "Encryption algorithm" });
+    await expect(card.getByLabel("Content encryption")).toBeDisabled();
 
-    await card.getByRole("combobox", { name: "Encryption algorithm" }).click();
-    await page.getByRole("option", { name: "RSA-OAEP-256" }).click();
-    await card.getByRole("combobox", { name: "Content encryption" }).click();
-    await page.getByRole("option", { name: "A256GCM", exact: true }).click();
-    await card.getByRole("button", { name: "Save encryption" }).click();
+    await card.getByLabel("Encryption algorithm").selectOption("RSA-OAEP-256");
+    await card.getByLabel("Content encryption").selectOption("A256GCM");
+    await card.getByRole("button", { name: "Save requests" }).click();
 
-    await expect(page.getByText("Saved. An encrypted request made any other way is refused.")).toBeVisible();
+    await expect(page.getByText("Requests saved.")).toBeVisible();
     expect(await management.keysOf(app.clientId)).toMatchObject({
       request_object_encryption_alg: "RSA-OAEP-256",
       request_object_encryption_enc: "A256GCM",
     });
 
-    await card.getByRole("combobox", { name: "Encryption algorithm" }).click();
-    await page.getByRole("option", { name: "Any Clavia accepts" }).click();
-    await card.getByRole("button", { name: "Save encryption" }).click();
+    await card.getByLabel("Encryption algorithm").selectOption("any");
+    await card.getByRole("button", { name: "Save requests" }).click();
 
-    await expect(page.getByText("Saved. It may encrypt its requests any way Clavia accepts.")).toBeVisible();
-    expect(await management.keysOf(app.clientId)).toMatchObject({
-      request_object_encryption_alg: null,
-      request_object_encryption_enc: null,
-    });
+    // The first save's toast may still be showing: the API says when the second one took.
+    await expect
+      .poll(async () => management.keysOf(app.clientId))
+      .toMatchObject({ request_object_encryption_alg: null, request_object_encryption_enc: null });
     expect(errors).toEqual([]);
   } finally {
     await management.deleteClient(app.clientId);

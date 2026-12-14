@@ -1,10 +1,7 @@
-import { ServerIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 
-import { EmptyState } from "@/components/app/empty-state";
 import { Restricted } from "@/components/app/restricted";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge, Card, EmptyState, Notice } from "@/components/clavia";
 import { actsForPeople, apiGrantRows, type ApiGrantRow, mayReach, usesClientCredentials } from "@/core/client-grants";
 import type { Client, GrantSubject } from "@/core/management/schemas";
 import { signedIn } from "@/server/operator";
@@ -12,12 +9,14 @@ import { everyPage } from "@/server/pages";
 
 import { ClientGrantEditor } from "../../../client-grant-editor";
 import { applicationById } from "../data";
+import { userGrantExplanation } from "./words";
 
 export const metadata: Metadata = { title: "APIs" };
 
 /**
- * What an application may ask each API for: as itself, when it uses the client credentials grant (its client grants),
- * and for the people it acts for, when it uses the code or the device grant (its user grants).
+ * What an application may ask each API for: for the people it acts for, when it uses the code or the device grant (its
+ * user grants), and as itself, when it uses the client credentials grant (its client grants). One card per API, the
+ * same card as on the API's own tabs; a system API's is written at the shell, and its card gives the command.
  */
 export default async function ApplicationApisPage({ params }: { params: Promise<{ clientId: string }> }) {
   const { operator, api } = await signedIn();
@@ -37,64 +36,72 @@ export default async function ApplicationApisPage({ params }: { params: Promise<
   // A third-party application never reaches the server's own APIs, whatever is written at the shell.
   const reachable = apis.items.filter((resourceServer) => client.is_first_party || !resourceServer.is_system);
   const canUpdate = operator.can("update:client_grants");
-  const readOnly = canUpdate ? null : " Your roles do not grant update:client_grants, so this is read-only.";
-  const truncated = apis.complete ? null : " Only the first 500 APIs are shown.";
   const asItself = usesClientCredentials(client) || clientGrants.items.length > 0;
   const forPeople = actsForPeople(client) || userGrants.items.length > 0;
 
   return (
     <>
-      {asItself ? (
-        <Card className="gap-0 pb-0">
-          <CardHeader className="pb-4">
-            <CardTitle>As itself</CardTitle>
-            <CardDescription>
-              What this application may ask each API for as itself, with the client credentials grant: a token request
-              naming the API in <code className="font-mono text-xs">audience</code> gets the permissions ticked here, or
-              fewer if it asks for fewer, and is refused anything else.
-              {!usesClientCredentials(client)
-                ? " It no longer uses the client credentials grant, so what it holds is unused until it does again."
-                : null}
-              {readOnly}
-              {truncated}
-            </CardDescription>
-          </CardHeader>
-          <GrantRows
-            rows={apiGrantRows(reachable, clientGrants.items)}
-            client={client}
-            subject="client"
-            editable={canUpdate && usesClientCredentials(client)}
-          />
-        </Card>
+      {!canUpdate ? (
+        <Notice title="Read only">
+          Your roles do not grant <code className="cl-word">update:client_grants</code>, which changing what an
+          application may ask an API for needs.
+        </Notice>
       ) : null}
+      {!apis.complete ? <Notice title="Only the first 500 APIs are shown" /> : null}
       {forPeople ? (
-        <Card className="gap-0 pb-0">
-          <CardHeader className="pb-4">
-            <CardTitle>For people</CardTitle>
-            <CardDescription>
-              What this application may carry on each API when it acts for a person, with the code or the device grant,
-              on top of their roles and consent. An API reads it once it admits only granted applications (its User
-              access tab); until then the grant is kept, and marked as not read.
+        <section className="flex flex-col gap-4" aria-labelledby="for-people">
+          <div className="cl-section-head">
+            <h2 id="for-people" className="cl-section-title">
+              For people
+            </h2>
+            <p className="cl-section-desc">
+              {`What ${client.name} may carry on each API when it acts for someone who signed in, with the code or the device grant, on top of their roles and consent. An API reads it once it admits only granted applications; one that admits every application keeps it, unread.`}
               {!actsForPeople(client)
                 ? " It no longer uses the code or the device grant, so what it holds is unused until it does again."
                 : null}
-              {readOnly}
-              {truncated}
-            </CardDescription>
-          </CardHeader>
-          <GrantRows
+            </p>
+          </div>
+          <GrantCards
             rows={apiGrantRows(reachable, userGrants.items)}
             client={client}
             subject="user"
             editable={canUpdate && actsForPeople(client)}
           />
+        </section>
+      ) : null}
+      {asItself ? (
+        <section className="flex flex-col gap-4" aria-labelledby="for-itself">
+          <div className="cl-section-head">
+            <h2 id="for-itself" className="cl-section-title">
+              For itself
+            </h2>
+            <p className="cl-section-desc">
+              {`What ${client.name} may ask each API for as itself, with the client credentials grant: a token request naming the API as its audience gets the permissions ticked, or fewer if it asks for fewer, and is refused anything else.`}
+              {!usesClientCredentials(client)
+                ? " It no longer uses the client credentials grant, so what it holds is unused until it does again."
+                : null}
+            </p>
+          </div>
+          <GrantCards
+            rows={apiGrantRows(reachable, clientGrants.items)}
+            client={client}
+            subject="client"
+            editable={canUpdate && usesClientCredentials(client)}
+          />
+        </section>
+      ) : null}
+      {!asItself && !forPeople ? (
+        <Card>
+          <EmptyState title="It calls no API">
+            It neither signs people in nor uses the client credentials grant, so no API could give it a token.
+          </EmptyState>
         </Card>
       ) : null}
     </>
   );
 }
 
-function GrantRows({
+function GrantCards({
   rows,
   client,
   subject,
@@ -106,11 +113,15 @@ function GrantRows({
   editable: boolean;
 }) {
   if (rows.length === 0) {
-    return <EmptyState icon={ServerIcon} title="No API yet" description="Register an API on the APIs page first." />;
+    return (
+      <Card>
+        <EmptyState title="No API yet">Register an API on the APIs page first.</EmptyState>
+      </Card>
+    );
   }
 
   return (
-    <ul className="divide-y border-t">
+    <ul className="cl-stack">
       {rows.map(({ api: resourceServer, grant }) => {
         const inEffect = subject === "client" || resourceServer.user_access === "granted";
         const reachable = subject === "client" || mayReach(client, resourceServer);
@@ -125,11 +136,18 @@ function GrantRows({
             href={`/apis/${resourceServer.id}${subject === "user" ? "/user-access" : ""}` as Route}
             detail={resourceServer.identifier}
             badges={
-              <>
-                {resourceServer.is_system ? <Badge variant="outline">System</Badge> : null}
-                {inEffect ? null : <Badge variant="outline">Not read: every application admitted</Badge>}
-                {reachable ? null : <Badge variant="outline">Does not accept it</Badge>}
-              </>
+              resourceServer.is_system || !inEffect || !reachable ? (
+                <>
+                  {resourceServer.is_system ? <Badge>System</Badge> : null}
+                  {inEffect ? null : <Badge>Not read: every application admitted</Badge>}
+                  {reachable ? null : <Badge>Does not accept it</Badge>}
+                </>
+              ) : undefined
+            }
+            explanation={
+              subject === "user" && !resourceServer.is_system
+                ? userGrantExplanation(resourceServer, client.name, reachable)
+                : undefined
             }
             permissions={resourceServer.permissions}
             grant={grant}

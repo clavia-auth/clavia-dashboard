@@ -1,26 +1,20 @@
 "use client";
 
-import { ImageIcon, PaletteIcon } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 
-import { ConfirmAction } from "@/components/app/confirm-action";
+import { ConsequenceButton } from "@/components/app/consequence-button";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
-import { ACCENT_COLOR, accentTextColor, LOGO_TYPES } from "@/core/branding";
+import { Button, Card, Notice } from "@/components/clavia";
+import { ACCENT_COLOR, accentContrast, CLAVIA_ACCENT, LOGO_TYPES } from "@/core/branding";
 import { fieldError, IDLE } from "@/server/action-state";
 
-import { removeLogo, saveAccentColor, uploadLogo } from "../../actions";
-
-/** Clavia's own accent on its sign-in pages, which an application without a colour keeps. */
-const CLAVIA_ACCENT = "#2d6a4f";
+import { removeLogo, saveLook } from "./actions";
+import { SignInLikeness } from "./sign-in-likeness";
 
 /**
- * The application's colour and logo on its sign-in pages, and a preview of the sign-in card wearing them.
- * Clavia serves both from its own origin and decides what it takes; this form only spares a round trip.
+ * The application's look on its sign-in pages, its colour and its logo, saved together with the card's button, beside
+ * a likeness of the sign-in card wearing them as they are typed. Clavia serves both from its own origin and decides
+ * what it takes; this form only spares a round trip.
  */
 export function BrandingForm({
   clientId,
@@ -35,194 +29,164 @@ export function BrandingForm({
   logoUrl: string | null;
   editable: boolean;
 }) {
+  const id = useId();
   const [color, setColor] = useState(accentColor ?? "");
   const [chosen, setChosen] = useState<string | null>(null);
-  const [colorState, saveColor, savingColor] = useActionState(saveAccentColor.bind(null, clientId), IDLE);
-  const [logoState, upload, uploading] = useActionState(uploadLogo.bind(null, clientId), IDLE);
-  useActionFeedback(colorState);
-  useActionFeedback(logoState, () => setChosen(null));
-  const preview = ACCENT_COLOR.test(color) ? color.toLowerCase() : (accentColor ?? CLAVIA_ACCENT);
+  const [form, setForm] = useState(0);
+  const [state, submit, saving] = useActionState(saveLook.bind(null, clientId), IDLE);
+  const discard = () => {
+    setColor(accentColor ?? "");
+    setChosen(null);
+    setForm((current) => current + 1);
+  };
+  useActionFeedback(state, () => {
+    setChosen(null);
+    setForm((current) => current + 1);
+  });
+  const typed = color.trim().toLowerCase();
+  const valid = typed === "" || ACCENT_COLOR.test(typed);
+  const accent = typed !== "" && valid ? typed : (accentColor ?? CLAVIA_ACCENT);
+  const contrast = accentContrast(accent);
+  const changed = typed !== (accentColor ?? "") || chosen !== null;
+  const logo = chosen ?? logoUrl;
+  const colourError = valid ? fieldError(state, "accent_color") : "A colour is # and six hexadecimal digits.";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="flex flex-col gap-6">
-        <Card>
-          <form action={saveColor}>
-            <CardHeader>
-              <CardTitle>Colour</CardTitle>
-              <CardDescription>
-                Its buttons, links and chosen options on the sign-in pages. The text on it is worked out, white or dark,
-                whichever reads better.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="py-6">
-              <fieldset disabled={!editable || savingColor}>
-                <FieldGroup>
-                  <Field data-invalid={fieldError(colorState, "accent_color") !== undefined || undefined}>
-                    <FieldLabel htmlFor="accent-color">Accent colour</FieldLabel>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        aria-label="Pick the accent colour"
-                        value={ACCENT_COLOR.test(color) ? color.toLowerCase() : CLAVIA_ACCENT}
-                        onChange={(event) => setColor(event.target.value)}
-                        className="border-input h-9 w-12 shrink-0 cursor-pointer rounded-md border bg-transparent p-1 disabled:cursor-not-allowed disabled:opacity-50"
-                      />
-                      <Input
-                        id="accent-color"
-                        name="accent_color"
-                        value={color}
-                        onChange={(event) => setColor(event.target.value)}
-                        placeholder="Clavia's own"
-                        spellCheck={false}
-                        autoComplete="off"
-                        maxLength={7}
-                        className="w-36 font-mono"
-                        aria-invalid={fieldError(colorState, "accent_color") !== undefined || undefined}
-                      />
-                    </div>
-                    <FieldDescription>
-                      # and six hexadecimal digits. Leave it empty for Clavia&apos;s colour.
-                    </FieldDescription>
-                    <FieldError>{fieldError(colorState, "accent_color")}</FieldError>
-                  </Field>
-                </FieldGroup>
-              </fieldset>
-            </CardContent>
-            {editable ? (
-              <CardFooter className="gap-2 border-t">
-                <Button type="submit" disabled={savingColor}>
-                  {savingColor ? <Spinner /> : null}
-                  Save colour
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      {editable ? (
+        <form action={submit} key={form}>
+          <input type="hidden" name="accent_before" value={accentColor ?? ""} />
+          <Card
+            title="Look"
+            description={`The sign-in pages of ${name} show its logo for Clavia's, its name in the heading, and its colour on the buttons and links.`}
+            footer={
+              <>
+                <Button variant="quiet" disabled={!changed || saving} onClick={discard}>
+                  Discard
                 </Button>
-                {accentColor !== null ? (
-                  <Button type="submit" variant="ghost" disabled={savingColor} onClick={() => setColor("")}>
+                <Button type="submit" variant="primary" disabled={!changed || !valid || saving} aria-busy={saving}>
+                  Save look
+                </Button>
+              </>
+            }
+          >
+            <fieldset className="cl-options">
+              <legend className="cl-field-label">Colour</legend>
+              <div className="cl-inline">
+                <input
+                  type="color"
+                  className="cl-color"
+                  aria-label="Pick the colour"
+                  value={accent}
+                  onChange={(event) => setColor(event.target.value)}
+                />
+                <input
+                  className="cl-input cl-input-mono cl-colour-value"
+                  name="accent_color"
+                  aria-label="Colour, as # and six hexadecimal digits"
+                  aria-describedby={`${id}-colour`}
+                  aria-invalid={colourError !== undefined || undefined}
+                  value={color}
+                  onChange={(event) => setColor(event.target.value)}
+                  placeholder="Clavia's own"
+                  spellCheck={false}
+                  autoComplete="off"
+                  maxLength={7}
+                />
+                {typed !== "" ? (
+                  <Button size="sm" variant="quiet" onClick={() => setColor("")}>
                     Use Clavia&apos;s colour
                   </Button>
                 ) : null}
-              </CardFooter>
-            ) : null}
-          </form>
-        </Card>
-
-        <Card>
-          <form action={upload}>
-            <CardHeader>
-              <CardTitle>Logo</CardTitle>
-              <CardDescription>
-                Shown in place of Clavia&apos;s at the top of the sign-in card: a PNG, JPEG or WebP image, 16 to 1024
-                pixels a side, at most 256 KiB. Never SVG, which can carry script.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="py-6">
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="bg-muted flex h-16 w-32 items-center justify-center rounded-md border">
-                  {(chosen ?? logoUrl) ? (
+              </div>
+              <span id={`${id}-colour`} className={colourError !== undefined ? "cl-field-error" : "cl-field-help"}>
+                {colourError ??
+                  (typed === ""
+                    ? `Empty: Clavia's own colour, with ${contrast.name.toLowerCase()} text on it (a contrast of ${contrast.ratio}).`
+                    : `Clavia puts ${contrast.name.toLowerCase()} text on it, a contrast of ${contrast.ratio}: white or dark, whichever reads better.`)}
+              </span>
+            </fieldset>
+            <fieldset className="cl-options">
+              <legend className="cl-field-label">Logo</legend>
+              <div className="cl-inline">
+                <span className="cl-logo">
+                  {logo !== null ? (
                     // eslint-disable-next-line @next/next/no-img-element -- an image of this server's, any shape
-                    <img
-                      src={chosen ?? logoUrl ?? ""}
-                      alt={`${name}'s logo`}
-                      className="max-h-12 max-w-28 object-contain"
-                    />
+                    <img src={logo} alt={chosen !== null ? "The logo chosen, not saved yet" : `${name}'s logo`} />
                   ) : (
-                    <ImageIcon className="text-muted-foreground size-6" aria-label="No logo" />
+                    "Clavia's logo"
                   )}
-                </div>
-                {editable ? (
-                  <Field
-                    className="w-auto grow"
-                    data-invalid={fieldError(logoState, "logo") !== undefined || undefined}
+                </span>
+                <input
+                  className="cl-input cl-file cl-grow"
+                  type="file"
+                  name="logo"
+                  aria-label={logoUrl === null ? "Choose a logo" : "Choose another logo"}
+                  aria-describedby={`${id}-logo`}
+                  aria-invalid={fieldError(state, "logo") !== undefined || undefined}
+                  accept={LOGO_TYPES.join(",")}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    setChosen(file === undefined ? null : URL.createObjectURL(file));
+                  }}
+                />
+                {logoUrl !== null && chosen === null ? (
+                  <ConsequenceButton
+                    label="Remove the logo…"
+                    variant="quiet"
+                    title={`Remove ${name}'s logo?`}
+                    confirmLabel="Remove the logo"
+                    action={removeLogo.bind(null, clientId)}
                   >
-                    <FieldLabel htmlFor="logo">Image</FieldLabel>
-                    <Input
-                      id="logo"
-                      name="logo"
-                      type="file"
-                      accept={LOGO_TYPES.join(",")}
-                      disabled={uploading}
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        setChosen(file === undefined ? null : URL.createObjectURL(file));
-                      }}
-                    />
-                    <FieldError>{fieldError(logoState, "logo")}</FieldError>
-                  </Field>
+                    {`The sign-in pages of ${name} show Clavia's logo again. Upload one to undo.`}
+                  </ConsequenceButton>
                 ) : null}
               </div>
-            </CardContent>
-            {editable ? (
-              <CardFooter className="gap-2 border-t">
-                <Button type="submit" disabled={uploading || chosen === null}>
-                  {uploading ? <Spinner /> : null}
-                  Upload logo
-                </Button>
+              <span
+                id={`${id}-logo`}
+                className={fieldError(state, "logo") !== undefined ? "cl-field-error" : "cl-field-help"}
+              >
+                {fieldError(state, "logo") ??
+                  "Shown for Clavia's at the top of the sign-in card: a PNG, JPEG or WebP image, 16 to 1024 pixels a side, at most 256 KiB. Never SVG, which can carry script."}
+              </span>
+            </fieldset>
+          </Card>
+        </form>
+      ) : (
+        <Card title="Look" description={`What the sign-in pages of ${name} wear.`}>
+          <Notice title="Read only">
+            Your roles do not grant <code className="cl-word">update:clients</code>, which changing the look needs.
+          </Notice>
+          <dl className="cl-facts">
+            <dt>Colour</dt>
+            <dd>
+              {accentColor === null ? (
+                <span className="cl-muted">Clavia&apos;s own</span>
+              ) : (
+                <span className="cl-mono">{accentColor}</span>
+              )}
+              <span className="cl-sub">{`Text on it: ${contrast.name.toLowerCase()}, ${contrast.ratio}`}</span>
+            </dd>
+            <dt>Logo</dt>
+            <dd>
+              <span className="cl-logo">
                 {logoUrl !== null ? (
-                  <ConfirmAction
-                    trigger={
-                      <Button type="button" variant="ghost">
-                        Remove logo
-                      </Button>
-                    }
-                    title="Remove the logo?"
-                    description="Its sign-in pages show Clavia's logo again."
-                    confirm="Remove"
-                    destructive
-                    action={removeLogo.bind(null, clientId)}
-                  />
-                ) : null}
-              </CardFooter>
-            ) : null}
-          </form>
+                  // eslint-disable-next-line @next/next/no-img-element -- an image of this server's, any shape
+                  <img src={logoUrl} alt={`${name}'s logo`} />
+                ) : (
+                  "Clavia's logo"
+                )}
+              </span>
+            </dd>
+          </dl>
         </Card>
-      </div>
-
-      <Card className="h-fit">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <PaletteIcon className="size-4" aria-hidden />
-            Preview
-          </CardTitle>
-          <CardDescription>The sign-in card as a person sees it, before saving.</CardDescription>
-        </CardHeader>
-        <CardContent className="pb-6">
-          <SignInPreview name={name} accent={preview} logo={chosen ?? logoUrl} />
-        </CardContent>
+      )}
+      <Card
+        title="On the sign-in page"
+        description={changed ? "As it will look once saved." : "As a person sees it on its sign-in page."}
+      >
+        <SignInLikeness name={name} accent={accent} logo={logo} />
       </Card>
-    </div>
-  );
-}
-
-/** A small likeness of Clavia's sign-in card, in light colours as the pages first show it. */
-function SignInPreview({ name, accent, logo }: { name: string; accent: string; logo: string | null }) {
-  const text = accentTextColor(accent);
-
-  return (
-    <div
-      className="rounded-xl border bg-[#f1f8f4] p-4"
-      role="img"
-      aria-label={`The sign-in card of ${name}, in ${accent}`}
-    >
-      <div className="mx-auto flex max-w-60 flex-col items-center gap-2 rounded-lg border border-[#d2e3d9] bg-white p-4 text-[#12211a] shadow-sm">
-        {logo !== null ? (
-          // eslint-disable-next-line @next/next/no-img-element -- the logo as the pages show it
-          <img src={logo} alt="" className="max-h-8 max-w-32 object-contain" />
-        ) : (
-          <span className="size-8 rounded-md bg-[#52b788]" />
-        )}
-        <span className="text-[0.65rem] font-semibold text-[#5a6b62]">{name}</span>
-        <span className="text-sm font-bold">Sign in</span>
-        <span className="h-6 w-full rounded border border-[#d2e3d9] bg-[#f7fbf8]" />
-        <span className="h-6 w-full rounded border border-[#d2e3d9] bg-[#f7fbf8]" />
-        <span
-          className="flex h-7 w-full items-center justify-center rounded text-xs font-semibold"
-          style={{ backgroundColor: accent, color: text }}
-        >
-          Sign in
-        </span>
-        <span className="text-[0.65rem] font-semibold" style={{ color: accent }}>
-          Forgot your password?
-        </span>
-      </div>
     </div>
   );
 }

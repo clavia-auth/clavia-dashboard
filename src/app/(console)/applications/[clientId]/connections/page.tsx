@@ -1,50 +1,51 @@
-import { GlobeIcon } from "lucide-react";
 import type { Metadata } from "next";
 
-import { EmptyState } from "@/components/app/empty-state";
 import { Restricted } from "@/components/app/restricted";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, Card, EmptyState } from "@/components/clavia";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { applicationById } from "../data";
-import { ConnectionsForm } from "./connections-form";
+import { SignInMethodsForm } from "./sign-in-methods-form";
 
-export const metadata: Metadata = { title: "Connections" };
+export const metadata: Metadata = { title: "Sign-in methods" };
 
-export default async function ApplicationConnectionsPage({ params }: { params: Promise<{ clientId: string }> }) {
+/**
+ * The ways people may sign in to the application: one switch per sign-in method, each with its kind and its state,
+ * so a method offered here that cannot work (Off, or Needs setup) is seen where it is offered.
+ */
+export default async function ApplicationSignInMethodsPage({ params }: { params: Promise<{ clientId: string }> }) {
   const { operator, api } = await signedIn();
   const { clientId } = await params;
   const client = await applicationById(clientId);
   if (!client.is_first_party) {
     return (
-      <EmptyState
-        icon={GlobeIcon}
-        title="The domain connections"
-        description="A third-party application offers the connections marked as domain connections, and no others. Mark them on the Connections page."
-      />
+      <Card>
+        <EmptyState
+          title="The domain sign-in methods"
+          action={
+            operator.can("read:connections") ? <Button href="/connections">Open Sign-in methods</Button> : undefined
+          }
+        >
+          A third-party application offers the sign-in methods marked as domain methods, and no others. They are chosen
+          on each method&apos;s page, for every third-party application at once.
+        </EmptyState>
+      </Card>
     );
   }
   if (!operator.can("read:connections")) {
-    return <Restricted scope="read:connections" what="connections" />;
+    return <Restricted scope="read:connections" what="sign-in methods" />;
   }
   const connections = await load(api.connections.list());
 
   return (
-    <Card className="gap-0 pb-0">
-      <CardHeader className="pb-4">
-        <CardTitle>Connections</CardTitle>
-        <CardDescription>
-          The ways people may sign in to this application. Its login page offers these and no others, and a session made
-          another way does not count for it.
-        </CardDescription>
-      </CardHeader>
-      <ConnectionsForm
-        clientId={client.client_id}
-        connections={connections}
-        enabled={client.connections}
-        editable={operator.can("update:clients")}
-      />
-    </Card>
+    <SignInMethodsForm
+      key={client.connections.join(" ")}
+      clientId={client.client_id}
+      name={client.name}
+      connections={connections}
+      enabled={client.connections}
+      editable={operator.can("update:clients")}
+    />
   );
 }

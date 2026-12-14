@@ -68,6 +68,22 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   - **Provisioning** warns when an active token expires within 30 days, with **Issue a new token…**; a token is shown
     once, masked until asked, with the SCIM base URL and its expiry, and the dialog closes once the operator says it
     is stored. Revoking a token asks for its description to be typed.
+- **An application's tabs** (#154), on the Clavia design system, each change that breaks something live confirmed
+  first, saying what stops and what keeps working:
+  - **Sign-in methods**: one switch per method, with its kind and its state (**Needs setup** for one switched on that
+    cannot work yet); no longer offering one, or offering none, is confirmed.
+  - **APIs**: **For people** and **For itself**, one card per API with its permissions and whether the API reads the
+    grant; a system API is granted from the shell only, and its card gives the `bin/clavia clients:grant` command to
+    copy. The same card on an API's applications tabs; saving fewer scopes or removing access is confirmed.
+  - **Claims**: a table of the custom claims, each added or changed in a dialog, and a preview from a real person's
+    account; taking a claim out is confirmed.
+  - **Branding**: the colour, with the text Clavia puts on it and its contrast, and the logo, saved together, beside a
+    likeness of the sign-in card wearing them; an application nobody checked is told it shows none of it.
+  - **Signed requests**, for what was **Keys**, apart from the server's own keys: its public keys, registered or at a
+    URL, and what Clavia requires and accepts, signed and encrypted, in one card. The words say the application signs
+    and Clavia verifies. The old address leads there.
+  - **Activity**: the tokens it was issued, what people allowed it and the changes made to it, each in a sentence,
+    with the audit log filtered on it.
   - **Adding one** is a page, the kind first (password pool, OpenID Connect, SAML), then its fields, the SAML provider
     preset filling the attribute names. A method cannot be called `new`, the name of that page.
 - **Roles** (#151), on the Clavia design system: the list notes a role a directory may grant, and searches names and

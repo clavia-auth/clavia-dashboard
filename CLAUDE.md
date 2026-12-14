@@ -275,7 +275,10 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's
-  `MoreMenu` for a thing's actions (destructive ones last); and, until their sections move, `PageHeader`, `SectionTabs`,
+  `MoreMenu` for a thing's actions (destructive ones last), `ClientGrantEditor` (one card per application and API,
+  the same on the application's APIs tab and the API's applications tabs; a system API's gives the `bin/clavia`
+  command), `ClaimsTable` (custom claims as a table, a dialog per claim, a preview from a real person); and, until
+  their sections move, `PageHeader`, `SectionTabs`,
   `EmptyState`, `Restricted` (the Clavia empty state), `Pager`,
   `SearchField` (debounced, drives `?q=`), `TextField`/`SwitchField`/`LinesField`/
   `CheckboxesField`, `SecretDialog` (a secret shown once), `CopyButton`, `RelativeTime`,

@@ -21,7 +21,7 @@ test("an operator authorizes a machine application on an API, and takes it away"
     await row.getByRole("checkbox", { name: "reports:read" }).check();
     await row.getByRole("button", { name: "Authorize" }).click();
     await expect(page.getByText("Access saved.")).toBeVisible();
-    await expect(row.getByText("Authorized", { exact: true })).toBeVisible();
+    await expect(row.getByRole("switch", { name: `Authorize ${reports.name}` })).toBeChecked();
 
     expect(await management.machineToken(job, reports.identifier)).toMatchObject({ scope: "reports:read" });
 

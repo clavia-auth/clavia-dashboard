@@ -87,7 +87,7 @@ export function lapsedScopes(grant: Pick<ClientGrant, "scopes" | "grantable">): 
 }
 
 /**
- * The shell command that writes a grant, the one way to grant a system API: `--audience` names the API, `--scope`
+ * The shell command that writes a grant, the one way to grant a system API (`bin/clavia` in Clavia's directory): `--audience` names the API, `--scope`
  * the scopes (`""` grants none), and `--for-people` makes it a user grant.
  */
 export function grantCommand(
@@ -98,12 +98,12 @@ export function grantCommand(
 ): string {
   const forPeople = subject === "user" ? " --for-people" : "";
 
-  return `clavia clients:grant ${clientId} --audience ${audience}${forPeople} --scope "${scopes.join(" ")}"`;
+  return `bin/clavia clients:grant ${clientId} --audience ${audience}${forPeople} --scope "${scopes.join(" ")}"`;
 }
 
 /** The shell command that chooses which applications may act for people on an API, the one way for a system API. */
 export function userAccessCommand(audience: string, access: UserAccess): string {
-  return `clavia apis:user-access ${audience} ${access}`;
+  return `bin/clavia apis:user-access ${audience} ${access}`;
 }
 
 /**

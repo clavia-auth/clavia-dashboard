@@ -83,10 +83,10 @@ describe("client grants", () => {
 
   it("writes the shell command with the audience as an option", () => {
     expect(grantCommand("job", "https://management.clavia.test/api/v1/", ["read:users", "read:clients"])).toBe(
-      'clavia clients:grant job --audience https://management.clavia.test/api/v1/ --scope "read:users read:clients"',
+      'bin/clavia clients:grant job --audience https://management.clavia.test/api/v1/ --scope "read:users read:clients"',
     );
     expect(grantCommand("job", "https://a.test/", [])).toBe(
-      'clavia clients:grant job --audience https://a.test/ --scope ""',
+      'bin/clavia clients:grant job --audience https://a.test/ --scope ""',
     );
   });
 });
@@ -144,8 +144,8 @@ describe("user grants", () => {
 
   it("writes the shell commands for a system API's user grant and its policy", () => {
     expect(grantCommand("web", "https://a.test/", ["read:users"], "user")).toBe(
-      'clavia clients:grant web --audience https://a.test/ --for-people --scope "read:users"',
+      'bin/clavia clients:grant web --audience https://a.test/ --for-people --scope "read:users"',
     );
-    expect(userAccessCommand("https://a.test/", "granted")).toBe("clavia apis:user-access https://a.test/ granted");
+    expect(userAccessCommand("https://a.test/", "granted")).toBe("bin/clavia apis:user-access https://a.test/ granted");
   });
 });
