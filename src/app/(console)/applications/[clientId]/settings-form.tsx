@@ -22,9 +22,9 @@ import {
 } from "./settings";
 
 /**
- * Everything about how the application signs people in and out, saved as a whole through the change bar. A change to
- * DPoP, PAR or the sign-in strength can stop an application already live from working, so saving one asks first and
- * says what breaks; anything else saves at once. Without update:clients the form is read only, and says why.
+ * Everything about how the application signs people in and out, saved as a whole through the change bar. Requiring
+ * DPoP or PAR, or a stronger sign-in, can stop an application already live from working, so saving it asks first and
+ * says what breaks; anything else, loosening them included, saves at once. Without update:clients the form is read only, and says why.
  */
 export function SettingsForm({
   client,
@@ -172,7 +172,7 @@ export function SettingsForm({
 
         <Card
           title="Security"
-          description="Each of these can stop a live application working if it is not ready for it. Saving a change to one asks you first."
+          description="Turning one on, or raising the sign-in strength, can stop a live application working if it is not ready for it, so saving it asks you first."
         >
           <div className="cl-form">
             {shown("mfa_policy") ? (
