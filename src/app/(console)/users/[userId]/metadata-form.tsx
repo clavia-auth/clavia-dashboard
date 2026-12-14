@@ -8,7 +8,7 @@ import { Button, Card, Notice } from "@/components/clavia";
 import { metadataText, parseMetadata } from "@/core/claims/claims";
 import type { User } from "@/core/management/schemas";
 import { metadataFromRows, metadataRows, type MetadataRow } from "@/core/metadata-fields";
-import { fieldError, IDLE } from "@/server/action-state";
+import { type ActionState, fieldError, IDLE } from "@/server/action-state";
 
 import { updateAppMetadata } from "../actions";
 
@@ -23,22 +23,52 @@ type Mode = "fields" | "json";
  */
 export function MetadataForm({
   user,
+  version,
   editable,
   missing,
 }: {
   user: User;
+  /**
+   * The metadata Clavia holds, as text: saved metadata replaces what the fields hold. Only the fields are remounted
+   * for it, never the form: the save's own outcome comes back in the same render as the refreshed page, and a
+   * remounted form would forget it, so the operator would never be told the save went through.
+   */
+  version: string;
   editable: boolean;
   /** The scope the operator lacks, when that is why it cannot be changed. */
   missing: string | null;
 }) {
   const [state, action, pending] = useActionState(updateAppMetadata.bind(null, user.id), IDLE);
+  useActionFeedback(state);
+
+  return (
+    <form action={action}>
+      <MetadataFields key={version} user={user} editable={editable} missing={missing} state={state} pending={pending} />
+    </form>
+  );
+}
+
+/** The card and what the operator types into it, started again from Clavia's copy whenever that changes. */
+function MetadataFields({
+  user,
+  editable,
+  missing,
+  state,
+  pending,
+}: {
+  user: User;
+  editable: boolean;
+  missing: string | null;
+  /** The last save's outcome, kept by the form across a remount of the fields. */
+  state: ActionState;
+  pending: boolean;
+}) {
   const saved = metadataText(user.app_metadata);
   const [mode, setMode] = useState<Mode>("fields");
   const [rows, setRows] = useState<MetadataRow[]>(() => metadataRows(user.app_metadata));
   const [text, setText] = useState(saved);
   const [switchProblem, setSwitchProblem] = useState<string | null>(null);
   const jsonId = useId();
-  useActionFeedback(state);
 
   const read = mode === "fields" ? metadataFromRows(rows) : null;
   const json = mode === "fields" ? (read?.ok ? metadataText(read.metadata) : null) : text;
@@ -82,7 +112,7 @@ export function MetadataForm({
     setRows((current) => current.map((row, at) => (at === index ? { ...row, ...change } : row)));
 
   return (
-    <form action={action}>
+    <>
       <input type="hidden" name="app_metadata" value={json ?? ""} />
       <Card
         title="Application metadata"
@@ -214,6 +244,6 @@ export function MetadataForm({
           </Notice>
         ) : null}
       </Card>
-    </form>
+    </>
   );
 }

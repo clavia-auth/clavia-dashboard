@@ -27,7 +27,7 @@ export default async function UserProfilePage({ params }: Props) {
           <PasswordForm userId={user.id} hasPassword={user.has_password} />
         ) : null}
         <MetadataForm
-          key={JSON.stringify(user.app_metadata)}
+          version={JSON.stringify(user.app_metadata)}
           user={user}
           editable={missing === null}
           missing={missing}

@@ -37,6 +37,21 @@ test("an operator lets only a granted application act for people on an API", asy
       "invalid_scope",
     );
     expect(await management.authorizationRefusal(granted.clientId, reports.identifier, "reports:read")).toBeNull();
+
+    // Widened from the API's tab, whose editors start again from the grant once it is saved: the save still says so.
+    const grantedRow = page.getByRole("listitem").filter({ hasText: granted.name });
+    await grantedRow.getByRole("checkbox", { name: "reports:write" }).check();
+    await grantedRow.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator("[data-sonner-toast]").first()).toHaveText(/^Access saved\./);
+    expect(await management.authorizationRefusal(granted.clientId, reports.identifier, "reports:write")).toBeNull();
+
+    // Switched back, every application is admitted again, and the switch says so.
+    await page.getByRole("switch", { name: "Only granted applications" }).click();
+    await expect(page.locator("[data-sonner-toast]").first()).toHaveText(
+      /^Every application may act for people on this API now\./,
+    );
+    await expect(page.getByRole("switch", { name: "Only granted applications" })).not.toBeChecked();
+    expect(await management.authorizationRefusal(other.clientId, reports.identifier, "reports:read")).toBeNull();
     expect(errors).toEqual([]);
   } finally {
     await management.deleteClient(granted.clientId);

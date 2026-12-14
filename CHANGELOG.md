@@ -116,6 +116,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
     off or lowering the strength included, saves at once (#185).
     Without `update:clients` the tab says it is read only and names the scope.
 
+### Fixed
+
+- **Saving a user's application metadata says so again** (#183). The form started again from what Clavia holds in the
+  same render as the save's outcome, which it forgot: no toast said the metadata was saved. Only its fields start
+  again now. The other forms that start again from what they save (the claims, an application's sign-in methods, who
+  may act for people on an API, and the grant editors) kept their confirmation, and the end-to-end suite now waits
+  for each.
+
 ## [0.13.1] - 2026-12-13
 
 Clavia 0.13.0's encrypted authorization requests: its encryption keys, and what an application encrypts its requests

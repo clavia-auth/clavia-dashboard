@@ -389,6 +389,11 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
   in a plain module (as `components/audit/describe.ts` does).
 - **A dialog opened from a dropdown item** is rendered outside the menu and controlled (see
   `ConfirmAction`), or it unmounts when the menu closes.
+- **Never key the component that holds a save's outcome on what it saves.** `refresh()` brings the
+  new page back in the same render as `useActionState`'s outcome: a form keyed on the saved value is
+  remounted, starts again at idle, and no toast says the save went through. To start the fields again
+  from Clavia's copy, key only them: a documented `version` prop on their container (the authorization
+  form), or a child component holding their state (`MetadataForm`).
 - **shadcn's sidebar sizes every icon in a menu button to 1rem**: a larger icon overrides it on the
   button (`[&_svg]:size-8`), as the brand does.
 - **A slow DNS lookup looks like a timeout**: Node resolves names in a pool of four threads, so on
