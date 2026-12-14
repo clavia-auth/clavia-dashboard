@@ -18,13 +18,21 @@ export default async function UserProfilePage({ params }: Props) {
       ? "update:users_app_metadata"
       : null;
 
+  // As designed: the profile on the left, the password above the metadata on the right; one column on a phone.
   return (
-    <>
+    <div className="cl-columns">
       <ProfileForm user={user} editable={editable} />
-      {editable && user.connection !== "email" ? (
-        <PasswordForm userId={user.id} hasPassword={user.has_password} />
-      ) : null}
-      <MetadataForm key={JSON.stringify(user.app_metadata)} user={user} editable={missing === null} missing={missing} />
-    </>
+      <div className="cl-stack">
+        {editable && user.connection !== "email" ? (
+          <PasswordForm userId={user.id} hasPassword={user.has_password} />
+        ) : null}
+        <MetadataForm
+          key={JSON.stringify(user.app_metadata)}
+          user={user}
+          editable={missing === null}
+          missing={missing}
+        />
+      </div>
+    </div>
   );
 }
