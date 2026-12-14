@@ -2,6 +2,7 @@ import type { CurrentSession } from "@clavia-auth/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Verbatim } from "@/components/clavia";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { ClientsApi } from "@/core/management/management-api";
 import type { Client, Page } from "@/core/management/schemas";
@@ -73,6 +74,9 @@ beforeEach(() => {
   context.scopes = ["read:clients", "create:clients", "update:clients", "delete:clients", "read:audit_events"];
   context.clients = { get: async () => client() };
 });
+
+/** A value as Verbatim prints it: hyphens kept with the character after them. */
+const verbatim = (value: string) => renderToStaticMarkup(<Verbatim value={value} />);
 
 describe("an application's facts", () => {
   it("say whether it keeps a secret and whether it is yours", () => {
@@ -228,7 +232,7 @@ describe("an application's header", () => {
 
     expect(markup).toContain('<span class="cl-head-kind">Application · Regular web application</span>');
     expect(markup).toContain('<h1 class="cl-head-title">Acme Reports</h1>');
-    expect(markup).toContain('<span class="cl-id-value">acme-reports</span>');
+    expect(markup).toContain(`<span class="cl-id-value">${verbatim("acme-reports")}</span>`);
     expect(markup).toMatch(/cl-chip-in-place">.*PKCE required<\/span>/);
     expect(markup).toMatch(/cl-chip-in-place">.*DPoP required<\/span>/);
     expect(markup).toContain('href="/tools/try-sign-in?client=acme-reports"');

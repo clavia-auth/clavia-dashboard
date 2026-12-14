@@ -3,6 +3,8 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Verbatim } from "./verbatim";
+
 /**
  * A value a machine reads (an ID, a URL, a key ID), in mono, with a button that copies it. `shown` is what is printed
  * when that is shorter than what is copied (a key ID's first and last characters, in a table); `name` is what the copy
@@ -42,7 +44,7 @@ export function Identifier({
     <span className="cl-id">
       {label ? <span>{label}</span> : null}
       <span className="cl-id-value" title={shown !== undefined && shown !== value ? value : undefined}>
-        {shown ?? value}
+        <Verbatim value={shown ?? value} />
       </span>
       {copyable ? (
         <button

@@ -147,7 +147,12 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 3px 8px;
-  overflow-wrap: anywhere;
+  /* As a secret: break at any character, evenly, and never after a hyphen (Verbatim). */
+  word-break: break-all;
+}
+/* Verbatim: a hyphen kept with the character after it, so no line ends on one. */
+.cl-verbatim-keep {
+  white-space: nowrap;
 }
 .cl-copy {
   display: inline-grid;
@@ -408,7 +413,8 @@
   border: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 12.5px;
-  overflow-wrap: anywhere;
+  /* Break at any character, evenly, never preferring a hyphen; Verbatim keeps a hyphen off the end of a line. */
+  word-break: break-all;
 }
 .cl-secret-note {
   font-size: 13px;

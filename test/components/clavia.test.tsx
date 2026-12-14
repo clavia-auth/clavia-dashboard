@@ -22,6 +22,7 @@ import {
   StatusChip,
   Switch,
   Tabs,
+  Verbatim,
   canConfirm,
   isState,
   maskSecret,
@@ -29,6 +30,7 @@ import {
   pageCount,
   pageHref,
   pageSummary,
+  verbatimParts,
 } from "@/components/clavia";
 
 const DIR = fileURLToPath(new URL("../../src/components/clavia/", import.meta.url));
@@ -60,6 +62,16 @@ describe("the rules", () => {
 
   it("shows nothing of a short secret", () => {
     expect(maskSecret("short")).toBe("••••••••");
+  });
+
+  it("keeps every hyphen with the character after it, so none can end a line", () => {
+    const secret = "i3J-OEarUl--7P-3UJ-";
+    const parts = verbatimParts(secret);
+    expect(parts).toEqual(["i3J", "-O", "EarUl", "--7", "P", "-3", "UJ", "-"]);
+    expect(parts.join("")).toBe(secret);
+    expect(parts.slice(0, -1).every((part) => !part.endsWith("-"))).toBe(true);
+    expect(verbatimParts("acme")).toEqual(["acme"]);
+    expect(verbatimParts("")).toEqual([]);
   });
 
   it("knows the four states and no others", () => {
@@ -228,6 +240,19 @@ describe("the components", () => {
     expect(rule(".cl-file-chosen")).toContain("overflow-wrap: anywhere");
   });
 
+  it("print a value copied by hand so that no line ends on a hyphen, and break it at any character", () => {
+    expect(render(<Verbatim value="kQ9-vX4" />)).toBe(
+      '<span class="cl-verbatim">kQ9<span class="cl-verbatim-keep">-v</span>X4</span>',
+    );
+    expect(render(<Identifier value="5Hn0-kid" />)).toContain('<span class="cl-verbatim-keep">-k</span>');
+    const css = read("clavia.css");
+    const rule = (selector: string) => css.split(`${selector} {`)[1]?.split("}")[0] ?? "";
+    // A browser prefers to break after a hyphen; breaking anywhere, evenly, it no longer does.
+    expect(rule(".cl-secret-value")).toContain("word-break: break-all");
+    expect(rule(".cl-id-value")).toContain("word-break: break-all");
+    expect(rule(".cl-verbatim-keep")).toContain("white-space: nowrap");
+  });
+
   it("copy an identifier with a button that says what it copies", () => {
     expect(render(<Identifier value="acme-reports" label="Client ID" />)).toContain('aria-label="Copy Client ID"');
     expect(render(<Identifier value="acme-reports" copyable={false} />)).not.toContain("<button");
@@ -304,6 +329,16 @@ describe("a secret shown once", () => {
     const html = render(<SecretOnce title="Store the client secret now" secret={secret} />);
     expect(html).not.toContain(secret);
     expect(html).toContain(maskSecret(secret));
+  });
+
+  it("prints the secret, masked or not, so that no line ends on a hyphen", () => {
+    // Masked, it still shows its first six characters, hyphens included.
+    const html = render(
+      <SecretOnce title="Store the access token now" secret="Zy-w2F8W8pKOD-ihD5_b21Vti9vO9vWQOL6_1Ac" />,
+    );
+    expect(html).toContain(
+      '<span class="cl-secret-value"><span class="cl-verbatim">Zy<span class="cl-verbatim-keep">-w</span>2F•',
+    );
   });
 
   it("cannot be closed before the operator says it is stored", () => {

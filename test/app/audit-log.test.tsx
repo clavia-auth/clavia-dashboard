@@ -9,6 +9,7 @@ import { EVENT_CATEGORIES } from "@/components/audit/filters";
 import { NO_NAMES, type AuditNames } from "@/components/audit/names";
 import { auditRow } from "@/components/audit/rows";
 import { clockTime } from "@/components/audit/when";
+import { Verbatim } from "@/components/clavia";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AuditEvent, AuditTargetType, ManagementScope, Page } from "@/core/management/schemas";
 
@@ -142,6 +143,9 @@ const CONTRACT_TARGETS = {
   provisioning_token: "9d1e0000-0000-4000-8000-00000000000a",
   webhook: "6b0e5c9a-2f4d-4a1e-9b3c-7d8e9f0a1b2c",
 } satisfies Record<AuditTargetType, string>;
+
+/** A value as Verbatim prints it: hyphens kept with the character after them. */
+const verbatim = (value: string) => renderToStaticMarkup(<Verbatim value={value} />);
 
 describe("the audit log's target filter", () => {
   it("knows every target type the contract names", () => {
@@ -369,7 +373,7 @@ describe("an event's detail", () => {
     }
     expect(markup).toContain("name, redirect_uris");
     expect(markup).toContain("Mozilla/5.0 (Macintosh) Safari/19");
-    expect(markup).toContain("0198f7a1-0000-7000-8000-000000000001");
+    expect(markup).toContain(verbatim("0198f7a1-0000-7000-8000-000000000001"));
     expect(markup).toContain('href="/audit?actor_user_id=4a7c0e2b-0000-4000-8000-000000000001"');
     expect(markup).toContain("Everything through Dashboard");
     expect(markup).toContain(">Close</button>");

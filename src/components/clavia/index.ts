@@ -13,8 +13,19 @@ export { FilePicker } from "./file-picker";
 export { Identifier } from "./identifier";
 export { Card, EmptyState, Notice, Tabs, type NoticeTone, type TabItem } from "./layout";
 export { Pager } from "./pager";
-export { canConfirm, isState, maskSecret, pageCount, pageHref, pageSummary, STATES, type State } from "./rules";
+export {
+  canConfirm,
+  isState,
+  maskSecret,
+  pageCount,
+  pageHref,
+  pageSummary,
+  STATES,
+  verbatimParts,
+  type State,
+} from "./rules";
 export { SearchField, useSearchQuery } from "./search";
 export { SecretOnce, SecretOnceDialog } from "./secret-once";
 export { Badge, EnvironmentBadge, PostureCheck, StatusChip } from "./status";
 export { Switch } from "./switch";
+export { Verbatim } from "./verbatim";
