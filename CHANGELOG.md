@@ -7,6 +7,17 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-14
+
+**The dashboard on the Clavia design system.** The console's frame, Find anything, and every section people use most
+are rebuilt: users and their tabs, applications and their tabs, sign-in methods and roles. Each change that could
+break something live is confirmed first, and says what it would stop. For Clavia 0.14.0, released beside it; it
+works with Clavia 0.13 too.
+
+**Upgrading from 0.13**: nothing to do. No new scope. One new setting, optional: `DASHBOARD_ENVIRONMENT`, what
+operators call the deployment, shown in the top bar (unset, "Development" on a test host and "Production"
+otherwise).
+
 ### Added
 
 - **The Clavia design system** (#145): its tokens, light and dark, its fifteen components and the Inter and
@@ -656,7 +667,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.11.2...v0.12.0
