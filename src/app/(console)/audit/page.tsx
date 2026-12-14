@@ -1,90 +1,57 @@
-import { DownloadIcon, ScrollTextIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { EmptyState } from "@/components/app/empty-state";
-import { PageHeader } from "@/components/app/page-header";
-import { Pager } from "@/components/app/pager";
 import { Restricted } from "@/components/app/restricted";
 import { TableSkeleton } from "@/components/app/table-skeleton";
-import { AuditTable } from "@/components/audit/audit-table";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { auditNames } from "@/server/audit-names";
-import { load } from "@/server/load";
+import { Card } from "@/components/clavia";
 import { signedIn } from "@/server/operator";
 
 import { AuditFilters } from "./audit-filters";
-import { queryFrom, type Search } from "./query";
+import { auditKey } from "./data";
+import { Events, ExportButton, ExportLink, FilterChips } from "./events";
+import type { Search } from "./query";
 
 export const metadata: Metadata = { title: "Audit log" };
 
+/**
+ * Everything Clavia recorded, newest first, fifty at a time: filtered by kind of event, outcome and period (and by
+ * what another page put in the address, shown as chips), exported as CSV with the same filters.
+ */
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { operator } = await signedIn();
   if (!operator.can("read:audit_events")) {
     return <Restricted scope="read:audit_events" what="the audit trail" />;
   }
   const search = await searchParams;
+  const key = auditKey(search);
 
   return (
     <>
-      <PageHeader
-        title="Audit log"
-        description="Everything that changed who can sign in or what they hold — who did it, to what, and from where."
-        actions={
-          <Button variant="outline" asChild>
-            {/* A download, not a page: a plain link, so the router leaves it to the browser. The base path is next.config's. */}
-            <a href={`/dashboard/audit/export${exportQuery(search)}`} download>
-              <DownloadIcon aria-hidden /> Export CSV
-            </a>
-          </Button>
-        }
-      />
-      <Card className="gap-0 py-0">
-        <div className="border-b p-4">
-          <AuditFilters />
+      <div className="cl-head">
+        <div className="cl-head-text">
+          <h1 className="cl-head-title">Audit log</h1>
+          <p className="cl-head-desc">
+            Everything recorded: sign-ins and refusals, tokens, consents, and every change to people, applications,
+            settings and keys. Who did it, to what, and from where.
+          </p>
         </div>
-        <Suspense key={JSON.stringify(search)} fallback={<TableSkeleton columns={5} rows={10} />}>
-          <Events search={search} />
+      </div>
+      <Card flush>
+        <div className="cl-toolbar">
+          <AuditFilters />
+          <div className="cl-toolbar-end">
+            <Suspense fallback={<ExportLink search={search} />}>
+              <ExportButton search={search} searchKey={key} />
+            </Suspense>
+          </div>
+        </div>
+        <Suspense key={`chips:${key}`} fallback={null}>
+          <FilterChips search={search} />
+        </Suspense>
+        <Suspense key={key} fallback={<TableSkeleton columns={6} rows={10} />}>
+          <Events search={search} searchKey={key} />
         </Suspense>
       </Card>
     </>
   );
-}
-
-async function Events({ search }: { search: Search }) {
-  const { api, operator } = await signedIn();
-  const query = queryFrom(search);
-  const events = await load(api.auditEvents.list(query));
-  const names = await auditNames(events.items, api, operator);
-
-  if (events.total === 0) {
-    return <EmptyState icon={ScrollTextIcon} title="Nothing matches" description="No event matches these filters." />;
-  }
-
-  return (
-    <>
-      <AuditTable events={events.items} names={names} />
-      <Pager
-        path="/audit"
-        query={{ ...search, page: undefined }}
-        page={events.page}
-        perPage={events.per_page}
-        total={events.total}
-      />
-    </>
-  );
-}
-
-/** The filters on screen, without the page: the export covers every page of them. */
-function exportQuery(search: Search): string {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(search)) {
-    if (key !== "page" && value !== undefined) {
-      query.set(key, value);
-    }
-  }
-  const qs = query.toString();
-
-  return qs === "" ? "" : `?${qs}`;
 }

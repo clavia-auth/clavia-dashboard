@@ -75,6 +75,7 @@ src/
     jwt.ts         decodeToken: a JWS or JWE's parts and claims, unverified, for the Tools
     endpoints.ts   endpointsOverview: the Endpoints page's addresses
     posture.ts     the overview's security posture: one line per check the Management API can answer
+    webhooks.ts    a webhook's name and state, its failing notice, a delivery's state
     certificate.ts certificatePem: a signing key's certificate, as the Management API gives it, as PEM
     client-grants.ts which applications may call which APIs, as themselves (client grants) or for people (user
                    grants): the rows of the grant tabs
@@ -97,7 +98,7 @@ src/
     ui/            shadcn components, until the last section has moved to clavia/
     shell/         the frame: sidebar, operator menu, command menu, providers
     app/           shared pieces: page header, fields, pager, dialogs, badges
-    audit/         the audit log's table, details and labels
+    audit/         the audit log's rows and their detail, its kinds of event, the labels and the CSV
     webhooks/      the event picker and the types an endpoint can hear
     tools/         the developer pages' pieces: the Token inspector (read, build), a token's parts, Try a sign-in's
                    builder, Your session's Reveal
@@ -305,6 +306,21 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   browser (`?mode=build`); **Try a sign-in** (`/tools/try-sign-in`, was `/tools/authorization-request`) builds the
   request, opens it and redeems the code; **Your session** reveals the token only on demand, behind its warning. The old
   addresses redirect permanently.
+- **The audit log** (`app/(console)/audit/`): Event, Outcome and Period are native selects driving the address; the
+  Event filter offers kinds of event (`?event=`, `components/audit/filters.ts`: lists of types Clavia filters on in one
+  `type` parameter, at most 1024 characters) above the single types (`?type=`). Every `AuditTargetType` is applied with
+  its id (`queryFrom()`); what no select shows (the target, the person, the application) is a chip (`chips.ts`). Each
+  row is worked out on the server (`auditRow()`, `components/audit/rows.ts`) and its chevron opens the event whole
+  (`AuditEventDialog`). Export CSV is the `audit/export` route, streamed from Clavia a hundred at a time and refused
+  past `MAX_EXPORTED_EVENTS` (10,000), which the button says before it is clicked. Any time is the default period, so a
+  page's "Open in the audit log" shows everything about its subject.
+- **Webhooks** (`app/(console)/webhooks/`): the list (twenty at most, all at once), then a webhook's page whose head
+  carries its state (`core/webhooks.ts`) and, while deliveries fail, a notice quoting the latest delivery's answer and
+  the day Clavia switches it off (five days after the first failure). Tabs Settings, Deliveries, Activity (the last two
+  need `read:audit_events`: they name audit events). More (`webhookMenu()` in `words.ts`): Send a test event at once
+  (said disabled while it is off: Clavia's `409`), Rotate the signing secret… then the secret in `SecretOnceDialog`,
+  Switch on…/Switch off…, Delete webhook… with the name typed. Adding one, or changing its address or events, needs
+  `read:audit_events` beside the write scope.
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's

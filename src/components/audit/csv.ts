@@ -1,5 +1,11 @@
 import type { AuditEvent } from "@/core/management/schemas";
 
+/**
+ * The most events one export holds: a hundred of Clavia's largest pages. A filter matching more is refused, and the
+ * page says so beside the button, so an export never reads the whole log of a busy server.
+ */
+export const MAX_EXPORTED_EVENTS = 10_000;
+
 /** The columns of the audit log's CSV export, in order. */
 export const AUDIT_CSV_COLUMNS = [
   "id",

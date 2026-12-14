@@ -92,11 +92,11 @@ describe("an encryption key's events", () => {
     expect(ALL_EVENT_TYPES).toContain("encryption_key.rotated");
   });
 
-  it("name their target, which has no page", () => {
+  it("name their target, and link to the list it is a row of", () => {
     const html = rendered(eventOf("encryption_key.rotated", { type: "encryption_key", id: "kid-1" }));
 
     expect(html).toContain("Encryption key rotated");
     expect(html).toContain("Encryption key ");
-    expect(targetHref("encryption_key", "kid-1")).toBeNull();
+    expect(targetHref("encryption_key", "kid-1")).toBe("/keys/encryption");
   });
 });

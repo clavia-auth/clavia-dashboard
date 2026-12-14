@@ -5,7 +5,7 @@ import { RelativeTime } from "@/components/app/relative-time";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AuditEvent } from "@/core/management/schemas";
-import type { AuditNames } from "@/server/audit-names";
+import { type AuditNames, NO_NAMES } from "./names";
 import { cn } from "@/lib/utils";
 
 import { AuditDetails } from "./audit-details";
@@ -17,8 +17,6 @@ const TONES: Record<Tone, string> = {
   warning: "bg-gold",
   danger: "bg-destructive",
 };
-
-const NO_NAMES: AuditNames = { users: {}, clients: {}, roles: {}, resourceServers: {} };
 
 /** Events of the audit trail, newest first, each linked to who did it and what to. */
 export function AuditTable({
