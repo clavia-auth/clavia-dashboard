@@ -93,16 +93,21 @@ export type FailingNotice = Readonly<{ tone: "attention" | "danger"; title: stri
  * its latest delivery, when the operator may read deliveries (they name the events sent): its answer is quoted.
  */
 export function failingNotice(
-  webhook: Pick<Webhook, "is_enabled" | "disabled_reason" | "failing_since">,
+  webhook: Pick<Webhook, "is_enabled" | "disabled_reason" | "failing_since"> & Partial<Pick<Webhook, "disabled_at">>,
   last: Pick<WebhookDelivery, "last_status_code" | "last_failure"> | null,
   now: number,
   formatDate: (at: Date) => string,
 ): FailingNotice | null {
   if (!webhook.is_enabled) {
+    // When Clavia switched it off (Clavia 0.15, `disabled_at`): null when not known, and absent from an older Clavia.
+    const offSince = webhook.disabled_at ?? null;
     return webhook.disabled_reason === "failing"
       ? {
           tone: "danger",
-          title: "Clavia switched this webhook off",
+          title:
+            offSince === null
+              ? "Clavia switched this webhook off"
+              : `Clavia switched this webhook off on ${formatDate(new Date(offSince))}`,
           body: `Every delivery failed for ${DEAD_AFTER_DAYS} days. Nothing is sent to it until you switch it on again, once the receiver answers; its deliveries show why they failed.`,
         }
       : null;

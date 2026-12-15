@@ -47,6 +47,7 @@ const WEBHOOK: Webhook = {
   events: ["*"],
   is_enabled: true,
   disabled_reason: null,
+  disabled_at: null,
   failing_since: null,
   previous_secret_until: null,
   created_at: "2026-12-14T09:00:00Z",

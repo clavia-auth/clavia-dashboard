@@ -58,6 +58,8 @@ export function whatHappened(event: Pick<AuditEvent, "type" | "details">): strin
       return typeof details.days === "number"
         ? `Switched off by Clavia: every delivery failed for ${details.days} days`
         : "Switched off by Clavia: every delivery kept failing";
+    case "webhook.enabled":
+      return "Switched on";
     case "webhook.deleted":
       return typeof details.host === "string" ? `Deleted; it posted to ${details.host}` : "Deleted";
     default:
