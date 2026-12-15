@@ -96,7 +96,8 @@ export function webhookName(webhook: Pick<Webhook, "description" | "url">): stri
  * operator's own switch-off is a choice, not a fault. With webhooks and none failing, one line says so.
  */
 export function webhookLines(
-  webhooks: readonly Pick<Webhook, "id" | "description" | "url" | "is_enabled" | "disabled_reason" | "failing_since">[],
+  webhooks: readonly (Pick<Webhook, "id" | "description" | "url" | "is_enabled" | "disabled_reason" | "failing_since"> &
+    Partial<Pick<Webhook, "disabled_at">>)[],
   now: number,
 ): PostureLine[] {
   if (webhooks.length === 0) return [];
@@ -115,11 +116,14 @@ export function webhookLines(
       ];
     }
     if (!webhook.is_enabled && webhook.disabled_reason === "failing") {
+      // How long ago, where Clavia says (0.15, `disabled_at`); an older Clavia, or an unknown instant, says nothing.
+      const offSince = webhook.disabled_at ?? null;
+      const ago = offSince === null ? "" : ` ${spanWords(now - Date.parse(offSince))} ago`;
       return [
         {
           key: `webhook:${webhook.id}`,
           state: "attention",
-          title: `Clavia switched off the webhook “${name}”`,
+          title: `Clavia switched off the webhook “${name}”${ago}`,
           body: "Its receiver failed for five days. No event is sent to it until it is switched back on, once the receiver answers again.",
           action: { label: "Open the webhook", href: page },
         },

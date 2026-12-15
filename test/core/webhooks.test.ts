@@ -44,6 +44,17 @@ describe("a webhook's state", () => {
     });
   });
 
+  it("says for how long an operator switched it off, where Clavia says (issue 253)", () => {
+    const off = { is_enabled: false, disabled_reason: "operator", failing_since: null } as const;
+
+    expect(webhookState({ ...off, disabled_at: new Date(NOW - 50 * HOUR).toISOString() }, NOW).label).toBe(
+      "Off for 2 days",
+    );
+    // Not known, or a Clavia before 0.15 that does not say: the one word.
+    expect(webhookState({ ...off, disabled_at: null }, NOW).label).toBe("Off");
+    expect(webhookState(off, NOW).label).toBe("Off");
+  });
+
   it("is one word in a list", () => {
     expect(webhookStateWord(ON)).toBe("On");
     expect(webhookStateWord({ ...ON, failing_since: "2026-12-14T09:00:00Z" })).toBe("Failing");

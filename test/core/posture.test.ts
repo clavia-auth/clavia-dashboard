@@ -87,6 +87,18 @@ describe("the webhooks' posture", () => {
     expect(lines[0]).toMatchObject({ title: "Clavia switched off the webhook “SIEM export”", state: "attention" });
   });
 
+  it("says how long ago Clavia switched one off, where Clavia says (issue 253)", () => {
+    const off = { id: "w2", is_enabled: false, disabled_reason: "failing" } as const;
+    const twoDaysAgo = new Date(NOW - 2 * DAY).toISOString();
+
+    expect(webhookLines([webhook({ ...off, disabled_at: twoDaysAgo })], NOW)[0]?.title).toMatch(
+      /^Clavia switched off the webhook “SIEM export” .+ ago$/,
+    );
+    expect(webhookLines([webhook({ ...off, disabled_at: null })], NOW)[0]?.title).toBe(
+      "Clavia switched off the webhook “SIEM export”",
+    );
+  });
+
   it("says every webhook delivers when none fails, and nothing when there is none", () => {
     expect(webhookLines([webhook()], NOW)).toEqual([expect.objectContaining({ title: "Every webhook delivers" })]);
     expect(webhookLines([], NOW)).toEqual([]);

@@ -39,13 +39,17 @@ export type WebhookState = Readonly<{ state: "in-place" | "attention" | "recomme
  * because Clavia switched it off after five days of failures: that one needs the operator, an operator's own does not.
  */
 export function webhookState(
-  webhook: Pick<Webhook, "is_enabled" | "disabled_reason" | "failing_since">,
+  webhook: Pick<Webhook, "is_enabled" | "disabled_reason" | "failing_since"> & Partial<Pick<Webhook, "disabled_at">>,
   now: number,
 ): WebhookState {
   if (!webhook.is_enabled) {
-    return webhook.disabled_reason === "failing"
-      ? { state: "attention", label: "Switched off by Clavia" }
-      : { state: "recommended", label: "Off" };
+    if (webhook.disabled_reason === "failing") return { state: "attention", label: "Switched off by Clavia" };
+    // Since when, where Clavia says (0.15, `disabled_at`): as "Failing for" says how long (issue 253).
+    const offSince = webhook.disabled_at ?? null;
+    return {
+      state: "recommended",
+      label: offSince === null ? "Off" : `Off for ${shortSpan(now - Date.parse(offSince))}`,
+    };
   }
   if (webhook.failing_since !== null) {
     return { state: "attention", label: `Failing for ${shortSpan(now - Date.parse(webhook.failing_since))}` };
