@@ -91,7 +91,8 @@ export function rotateDialog({ active, next, now }: { active: Key; next: Key | n
 
 /**
  * Rotate and revoke, for a key that may be exposed: a fresh key signs, never the next key (whatever exposed the active
- * key may have exposed it), and both are revoked at once. The word to type is "revoke", as Clavia's console asks.
+ * key may have exposed it), and both are revoked at once. The word to type is "revoke", following the dashboard's typed
+ * confirmations as the design draws this one (the canvas board `KeyRotateRevoke`).
  */
 export function rotateAndRevokeDialog({ active, next }: { active: Key; next: Key | null }): DialogContent {
   const exposed = next === null ? 1 : 2;
