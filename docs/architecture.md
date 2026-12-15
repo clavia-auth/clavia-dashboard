@@ -19,7 +19,7 @@ src/
 │   └── openfga/       OpenFgaModelLanguage (OpenFGA's syntax transformer)
 ├── server/        the composition root, the data access layer and the server action helpers
 ├── app/           routes: the primary adapters; auth/[action] mounts @clavia-auth/next's routes
-└── components/    UI: clavia/ is the Clavia design system, ui/ is shadcn's (until every section has moved), shell/ the frame, app/ shared pieces, audit/ the log's
+└── components/    UI: clavia/ is the Clavia design system (the only one), shell/ the frame, app/ shared pieces, audit/ the log's
 ```
 
 Dependencies point inwards. `core` imports only the SDKs' types. `adapters` implement `core`'s
@@ -169,8 +169,8 @@ engine does not answer now.
 ## Rendering
 
 Every page is rendered on demand: the dashboard shows live data to a signed-in operator, so
-there is nothing to prerender. Navigation stays fast thanks to `loading.tsx` skeletons per
-section, Suspense boundaries around independent reads (the overview's figures stream in one by
+there is nothing to prerender. Navigation stays fast thanks to the console's `loading.tsx`
+skeleton, shown at once on every navigation, Suspense boundaries around independent reads (the overview's figures stream in one by
 one), optimistic toggles, and transitions around searches and filters.
 
 **Cache Components and partial prerendering are off.** The Content Security Policy is strict and

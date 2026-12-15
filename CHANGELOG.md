@@ -9,6 +9,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
+- **The whole dashboard on the Clavia design system, and nothing else** (#160). The last pieces of the previous
+  components went: a page loading shows the head and card it will fill, a list loading shows its rows, and a time's exact
+  instant is its hover title. shadcn, Radix and Tailwind are no longer part of the dashboard, nor the Geist typeface: it
+  ships a third of the CSS it did (50 KB, from 158 KB) and 6% less JavaScript. Nothing to do on upgrading: no new scope, no new
+  setting.
 - **An API's authorization, on the Clavia design system** (#156). Its four views (Model, Versions, Relationships, Try a
   decision) are one segmented choice under the API's tabs, with On or Off and the API's store beside them. The model is
   written in an editor with line numbers and OpenFGA's language coloured (keywords, types, relations, the types a
