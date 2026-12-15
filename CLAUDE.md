@@ -324,9 +324,14 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   sign-ins, why sign-ins were refused and what changed recently. **A figure opens the set it counts**: each is a link
   to the list it counts, with the same filters and period (`_overview/figures.ts`; the audit log reads `period=24h` from
   when it renders, as the figure counts from when the overview did), a test parsing each link with the audit log's own
-  `queryFrom()`. The refusals are read (the latest 500) and grouped by the reason Clavia records on each; the audit API
-  does not aggregate. A part the operator's scopes keep from them is left out and a notice names its scope. Nothing is
-  shown that the Management API does not say (how many sign-ins had a second factor).
+  `queryFrom()`. A tile's caption is about the set the tile opens: under the sign-ins, their share with a second factor
+  (`amr=mfa` over the same count, the sign-ins' own total read once; "No sign-ins in the last 24 hours" rather than a
+  share of nothing); under the people, how many joined this week (`created_since`, the week starting on Monday at
+  midnight UTC, as the chart cuts its days: `weekStart()`). A caption a Clavia without the filter refuses (`400`), or a
+  token without its scope (`403`), is left out, never an error (`leftOutIfRefused()` in `_overview/data.ts`). The
+  refusals are read (the latest 500) and grouped by the reason Clavia records on each; the audit API does not
+  aggregate. A part the operator's scopes keep from them is left out and a notice names its scope. Nothing is shown that
+  the Management API does not say.
 - **The developer pages**: Endpoints starts with the issuer and discovery (`endpointsOverview()`), then what discovery
   publishes and what Clavia serves on the Management API's host (SCIM, and the Authorization API only where Clavia
   registered it); the **Token inspector** (`/tools/token-inspector`, was `/tools/jwt`) reads or builds a token in the

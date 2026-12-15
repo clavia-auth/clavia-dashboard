@@ -22,7 +22,15 @@ import { load } from "@/server/load";
 import { managementApiRegistration } from "@/server/management-api-registration";
 import { signedIn } from "@/server/operator";
 
-import { periodStart, REFUSED_SIGN_INS } from "./figures";
+import {
+  type AuditFigure,
+  auditFigureQuery,
+  joinedThisWeekQuery,
+  periodStart,
+  REFUSED_SIGN_INS,
+  SECOND_FACTOR_SIGN_INS,
+  SIGN_INS,
+} from "./figures";
 
 /** The moment the overview is read at: every figure, the posture and the refusals count from it. */
 export const overviewNow = cache(() => Date.now());
@@ -104,6 +112,54 @@ export const posture = cache(async (): Promise<Posture> => {
     failed: results.filter((lines) => lines === null).length,
   };
 });
+
+/**
+ * An audit figure's count, read once per request: the sign-ins' tile and their share with a second factor both need
+ * {@link SIGN_INS}' total. Keyed by the figure, one of the module's constants.
+ */
+export const figureTotal = cache(async (figure: AuditFigure): Promise<number> => {
+  const { api } = await signedIn();
+
+  return (await load(api.auditEvents.list(auditFigureQuery(figure, overviewNow())))).total;
+});
+
+/**
+ * A figure the page can do without: a Clavia older than the filter it reads refuses it (`400`), and a token without
+ * its scope is refused (`403`); either way the figure is left out, never an error on the page. Anything else is
+ * thrown, as the other figures' failures are.
+ */
+async function leftOutIfRefused<T>(read: () => Promise<T>): Promise<T | null> {
+  try {
+    return await read();
+  } catch (error) {
+    unstable_rethrow(error);
+    if (isManagementError(error, "invalid") || isManagementError(error, "forbidden")) return null;
+    throw error;
+  }
+}
+
+export type SecondFactorShare = Readonly<{ withSecondFactor: number; signIns: number }>;
+
+/**
+ * The period's sign-ins, and how many of them were completed with a second factor: two counts in parallel (`amr=mfa`
+ * from Clavia 0.16), the first shared with the sign-ins' tile. `null` when Clavia refuses the filter.
+ */
+export const secondFactorShare = cache((): Promise<SecondFactorShare | null> =>
+  leftOutIfRefused(async () => {
+    const [withSecondFactor, signIns] = await Promise.all([figureTotal(SECOND_FACTOR_SIGN_INS), figureTotal(SIGN_INS)]);
+
+    return { withSecondFactor, signIns };
+  }),
+);
+
+/** How many accounts were created since the week started (`created_since` from Clavia 0.16); `null` when refused. */
+export const joinedThisWeek = cache((): Promise<number | null> =>
+  leftOutIfRefused(async () => {
+    const { api } = await signedIn();
+
+    return (await load(api.users.list(joinedThisWeekQuery(overviewNow())))).total;
+  }),
+);
 
 export type Refusals = Readonly<{
   /** The refused sign-ins read, newest first: all of the period's, or the latest {@link MOST_PAGES} pages. */

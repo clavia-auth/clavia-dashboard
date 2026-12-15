@@ -123,6 +123,8 @@ export type WebhookUpdate = Schemas["WebhookUpdate"];
 export type WebhookDelivery = Schemas["WebhookDelivery"];
 export type AuditOutcome = Schemas["AuditOutcome"];
 export type AuditTargetType = Schemas["AuditTargetType"];
+/** How a person signed in (RFC 8176), as an event's `details.amr` lists it and the audit trail filters on it. */
+export type AuthenticationMethod = Schemas["AuthenticationMethod"];
 
 export type Problem = Schemas["Problem"];
 

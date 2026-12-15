@@ -7,6 +7,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **The overview's two missing figures** (#258), from Clavia 0.16 (clavia-auth/clavia#449): under the sign-ins of the
+  last 24 hours, the share completed with a second factor ("71% with a second factor", or "No sign-ins in the last 24
+  hours" when there were none); under the people, how many joined this week, the week starting on Monday at midnight
+  UTC, as the sign-in chart cuts its days. Each is a count of one request, beside the overview's others. Against an
+  older Clavia, which refuses the filters, or for an operator whose roles do not grant `read:audit_events` or
+  `read:users`, they are left out as before.
+
 ### Changed
 
 - **A change made over someone else's** (#256): since Clavia 0.15 (clavia-auth/clavia#472), Clavia refuses to save an

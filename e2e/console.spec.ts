@@ -166,6 +166,15 @@ test("the overview shows the posture first, charts the week's sign-ins, and says
   await expect(page.getByText(/^Operators must sign in with a second factor|^Operators may sign in/)).toBeVisible();
   // Whether breached passwords are screened, as the Management API reports the server's setting.
   await expect(page.getByText(/^Breached-password screening is off$|^Breached passwords are refused$/)).toBeVisible();
+
+  // The operator signed in with a second factor (the stack's Management API asks for one), so there is a share to give.
+  const figures = page.getByRole("region", { name: "Figures" });
+  await expect(
+    figures.getByRole("link", { name: /^Sign-ins · 24 h/ }).getByText(/^\d{1,3}% with a second factor$/),
+  ).toBeVisible();
+  await expect(
+    figures.getByRole("link", { name: /^People/ }).getByText(/^(?:[\d,]+|No one) joined this week$/),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Sign-ins, last 7 days" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Sign-ins and refused sign-ins by day" })).toBeAttached();
   await expect(page.getByRole("heading", { level: 2, name: "What changed recently" })).toBeVisible();

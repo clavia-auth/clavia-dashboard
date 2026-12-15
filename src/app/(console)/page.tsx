@@ -14,17 +14,18 @@ import { config } from "@/server/config";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
-import { overviewNow, posture, refusals, signInDays } from "./_overview/data";
+import { figureTotal, joinedThisWeek, posture, refusals, secondFactorShare, signInDays } from "./_overview/data";
 import {
   APPLICATIONS,
   type AuditFigure,
   auditFigureHref,
-  auditFigureQuery,
   CHANGE_TYPES,
+  joinedCaption,
   type ListFigure,
   overviewGaps,
   PEOPLE,
   REFUSED_SIGN_INS,
+  secondFactorCaption,
   SIGN_INS,
 } from "./_overview/figures";
 import { Greeting } from "./_overview/greeting";
@@ -72,12 +73,12 @@ export default async function OverviewPage() {
         <section aria-label="Figures" className="cl-figures">
           {canAudit ? (
             <>
-              <AuditTile figure={SIGN_INS} />
+              <AuditTile figure={SIGN_INS} caption={<ShareWithSecondFactor />} />
               <AuditTile figure={REFUSED_SIGN_INS} caption={<BusiestAddress />} />
             </>
           ) : null}
           {lists.map((figure) => (
-            <ListTile key={figure.href} figure={figure} />
+            <ListTile key={figure.href} figure={figure} caption={figure === PEOPLE ? <JoinedThisWeek /> : undefined} />
           ))}
         </section>
       ) : null}
@@ -165,10 +166,25 @@ function AuditTile({ figure, caption }: { figure: AuditFigure; caption?: React.R
 }
 
 async function AuditCount({ figure }: { figure: AuditFigure }) {
-  const { api } = await signedIn();
-  const page = await load(api.auditEvents.list(auditFigureQuery(figure, overviewNow())));
+  return <>{(await figureTotal(figure)).toLocaleString("en")}</>;
+}
 
-  return <>{page.total.toLocaleString("en")}</>;
+/** The share of the period's sign-ins completed with a second factor; left out where Clavia cannot count it. */
+async function ShareWithSecondFactor() {
+  const share = await secondFactorShare();
+  if (share === null) return null;
+
+  return (
+    <span className="cl-figure-caption cl-muted">{secondFactorCaption(share.withSecondFactor, share.signIns)}</span>
+  );
+}
+
+/** How many of the people joined this week; left out where Clavia cannot count it. */
+async function JoinedThisWeek() {
+  const count = await joinedThisWeek();
+  if (count === null) return null;
+
+  return <span className="cl-figure-caption cl-muted">{joinedCaption(count)}</span>;
 }
 
 /** Where the period's refusals came from, when one address sent more than one of them and every refusal was read. */
@@ -184,7 +200,7 @@ async function BusiestAddress() {
   );
 }
 
-function ListTile({ figure }: { figure: ListFigure }) {
+function ListTile({ figure, caption }: { figure: ListFigure; caption?: React.ReactNode }) {
   return (
     <Link href={figure.href} className="cl-figure">
       <span className="cl-figure-label">{figure.label}</span>
@@ -193,6 +209,7 @@ function ListTile({ figure }: { figure: ListFigure }) {
           <ListCount figure={figure} />
         </Suspense>
       </span>
+      {caption === undefined ? null : <Suspense fallback={null}>{caption}</Suspense>}
     </Link>
   );
 }

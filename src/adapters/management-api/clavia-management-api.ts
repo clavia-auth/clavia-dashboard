@@ -63,7 +63,16 @@ export class ClaviaManagementApi implements ManagementApi {
     });
 
     this.users = {
-      list: (query) => byIds(query, () => call(api.users.list({ ...listParameters(query), ...idsParameter(query) }))),
+      list: (query) =>
+        byIds(query, () =>
+          call(
+            api.users.list({
+              ...listParameters(query),
+              ...idsParameter(query),
+              ...(query?.createdSince === undefined ? {} : { created_since: query.createdSince.toISOString() }),
+            }),
+          ),
+        ),
       get: (userId) => call(api.users.get(userId)),
       create: (user) => call(api.users.create(user)),
       update: (userId, changes) => call(api.users.update(userId, changes)),
@@ -286,6 +295,7 @@ function auditParameters(query: AuditQuery | undefined) {
     ...(query.outcome === undefined ? {} : { outcome: query.outcome }),
     ...(query.since === undefined ? {} : { since: query.since.toISOString() }),
     ...(query.until === undefined ? {} : { until: query.until.toISOString() }),
+    ...(query.amr === undefined ? {} : { amr: query.amr }),
   };
 }
 

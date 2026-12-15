@@ -4,6 +4,7 @@ import type {
   AuthorizationModelPage,
   AuditOutcome,
   AuditTargetType,
+  AuthenticationMethod,
   Client,
   ClientRegistrationAccess,
   ClientRegistrationPolicy,
@@ -97,8 +98,14 @@ export type ListQuery = Readonly<{ page?: number; perPage?: number; search?: str
  */
 export type ByIdsQuery = ListQuery & Readonly<{ ids?: readonly string[] }>;
 
+/**
+ * The users list's filters; they combine. `createdSince` keeps the accounts created from that instant, included: the
+ * `total` of a page of one is how many joined since then.
+ */
+export type UserListQuery = ByIdsQuery & Readonly<{ createdSince?: Date }>;
+
 export interface UsersApi {
-  list(query?: ByIdsQuery): Promise<Page<User>>;
+  list(query?: UserListQuery): Promise<Page<User>>;
   get(userId: string): Promise<User>;
   create(user: UserCreate): Promise<User>;
   update(userId: string, changes: UserUpdate): Promise<User>;
@@ -347,6 +354,8 @@ export type AuditQuery = Readonly<{
   outcome?: AuditOutcome;
   since?: Date;
   until?: Date;
+  /** A method the event's `details.amr` lists: `mfa` keeps the sign-ins completed with a second factor. */
+  amr?: AuthenticationMethod;
 }>;
 
 export interface AuditEventsApi {

@@ -6,21 +6,29 @@ import {
   auditFigureHref,
   auditFigureQuery,
   CHANGE_TYPES,
+  joinedCaption,
+  joinedThisWeekQuery,
   overviewGaps,
   PEOPLE,
   REFUSED_SIGN_INS,
+  SECOND_FACTOR_SIGN_INS,
+  secondFactorCaption,
+  secondFactorPercent,
   SIGN_INS,
+  weekStart,
 } from "@/app/(console)/_overview/figures";
 import { busiestAddress, reasonLabel, refusalReasons } from "@/app/(console)/_overview/refusals";
 import { greetingAt } from "@/app/(console)/_overview/greeting";
 import { PostureBoard } from "@/app/(console)/_overview/posture-board";
 import { queryFrom, type Search } from "@/app/(console)/audit/query";
-import type { AuditQuery, ListQuery } from "@/core/management/management-api";
+import { ManagementError } from "@/core/management/errors";
+import type { AuditQuery, UserListQuery } from "@/core/management/management-api";
 import type { AuditEvent, ManagementScope } from "@/core/management/schemas";
 import type { PostureLine } from "@/core/posture";
 
 import { renderWhole } from "../support/render";
 
+// A Sunday: the week it ends started on Monday 7 December.
 const NOW = Date.parse("2026-12-13T09:30:00Z");
 const DAY = 86_400_000;
 const at = (offset: number) => new Date(NOW + offset).toISOString();
@@ -30,6 +38,7 @@ const state = vi.hoisted(() => ({
   amr: ["hwk", "mfa"] as string[],
   api: {} as Record<string, unknown>,
   audits: [] as unknown[],
+  users: [] as unknown[],
   registration: null as null | { id: string; format: string; mfaPolicy: string },
   breachedPasswordCheck: false,
 }));
@@ -94,11 +103,13 @@ const CHANGE = {
 
 function fakeApi() {
   state.audits = [];
+  state.users = [];
   state.api = {
     auditEvents: {
       list: async (query: AuditQuery) => {
         state.audits.push(query);
         const types = query.types ?? [];
+        if (query.amr === "mfa") return { items: [], total: 912, page: 1, per_page: 1 };
         if (types.length > 1) return { items: [CHANGE], total: 1, page: 1, per_page: 8 };
         if (types[0] === "authentication.failed") {
           return query.perPage === 1
@@ -109,7 +120,10 @@ function fakeApi() {
       },
     },
     users: {
-      list: async (query: ListQuery) => ({ items: [], total: 18402, page: 1, per_page: query.perPage }),
+      list: async (query: UserListQuery) => {
+        state.users.push(query);
+        return { items: [], total: query.createdSince === undefined ? 18402 : 64, page: 1, per_page: query.perPage };
+      },
       get: async () => ({ email: "ada@acme.example" }),
     },
     clients: {
@@ -234,6 +248,21 @@ describe("the overview's figures open the set they count", () => {
     expect(state.audits).toContainEqual(auditFigureQuery(SIGN_INS, NOW));
     expect(state.audits).toContainEqual(auditFigureQuery(REFUSED_SIGN_INS, NOW));
   });
+
+  it("the share with a second factor: the sign-ins of the same period, with mfa among their methods", () => {
+    expect(auditFigureQuery(SECOND_FACTOR_SIGN_INS, NOW)).toEqual({
+      ...auditFigureQuery(SIGN_INS, NOW),
+      amr: "mfa",
+    });
+  });
+
+  it("counts the share over the sign-ins' own total, and the people who joined since Monday", async () => {
+    await renderWhole(await OverviewPage());
+
+    expect(state.audits).toContainEqual(auditFigureQuery(SECOND_FACTOR_SIGN_INS, NOW));
+    expect(state.audits).toContainEqual(auditFigureQuery(SIGN_INS, NOW));
+    expect(state.users).toContainEqual({ perPage: 1, createdSince: new Date("2026-12-07T00:00:00Z") });
+  });
 });
 
 describe("the overview", () => {
@@ -256,14 +285,14 @@ describe("the overview", () => {
     const markup = await renderWhole(await OverviewPage());
 
     expect(markup).toMatch(
-      /<a class="cl-figure" href="\/audit\?type=authentication\.succeeded&period=24h"><span class="cl-figure-label">Sign-ins · 24 h<\/span><span class="cl-metric">1,284<\/span>/,
+      /<a class="cl-figure" href="\/audit\?type=authentication\.succeeded&period=24h"><span class="cl-figure-label">Sign-ins · 24 h<\/span><span class="cl-metric">1,284<\/span><span class="cl-figure-caption cl-muted">71% with a second factor<\/span><\/a>/,
     );
     expect(markup).toMatch(
       /<a class="cl-figure" href="\/audit\?type=authentication\.failed&period=24h"><span class="cl-figure-label">Refused sign-ins · 24 h<\/span><span class="cl-metric">4<\/span>/,
     );
     expect(markup).toContain('3 came from one address, <span class="cl-mono">203.0.113.24</span>');
     expect(markup).toMatch(
-      /href="\/users"><span class="cl-figure-label">People<\/span><span class="cl-metric">18,402</,
+      /href="\/users"><span class="cl-figure-label">People<\/span><span class="cl-metric">18,402<\/span><span class="cl-figure-caption cl-muted">64 joined this week<\/span><\/a>/,
     );
     expect(markup).toMatch(
       /href="\/applications"><span class="cl-figure-label">Applications<\/span><span class="cl-metric">23</,
@@ -315,9 +344,11 @@ describe("the overview", () => {
     expect(markup).toContain('<span class="cl-figure-label">People</span>');
     expect(markup).not.toContain("Sign-ins · 24 h");
     expect(markup).not.toContain("What changed recently");
+    expect(markup).not.toContain("% with a second factor");
+    expect(markup).toContain("64 joined this week");
     expect(markup).toContain("Some of the overview is not shown");
     expect(markup).toContain(
-      'Your roles do not grant <code class="cl-word">read:audit_events</code>, which shows the sign-ins, why they were refused and what changed recently.',
+      'Your roles do not grant <code class="cl-word">read:audit_events</code>, which shows the sign-ins, how many had a second factor, why they were refused and what changed recently.',
     );
     expect(markup).toContain('<code class="cl-word">read:clients</code>, which shows how many applications there are.');
     expect(markup).toContain(
@@ -327,6 +358,43 @@ describe("the overview", () => {
     expect(markup).not.toContain("Nothing needs your attention.");
     expect(markup).not.toContain("All checks");
     expect(state.audits).toEqual([]);
+  });
+
+  it("says there were no sign-ins rather than a share of nothing", async () => {
+    const list = state.api.auditEvents as { list: (query: AuditQuery) => Promise<unknown> };
+    state.api.auditEvents = {
+      list: async (query: AuditQuery) =>
+        query.types?.[0] === "authentication.succeeded" && query.until === undefined
+          ? { items: [], total: 0, page: 1, per_page: 1 }
+          : list.list(query),
+    };
+    const markup = await renderWhole(await OverviewPage());
+
+    expect(markup).toMatch(
+      /Sign-ins · 24 h<\/span><span class="cl-metric">0<\/span><span class="cl-figure-caption cl-muted">No sign-ins in the last 24 hours<\/span>/,
+    );
+    expect(markup).not.toContain("with a second factor");
+  });
+
+  it.each([
+    ["a Clavia older than the filters refuses them", "invalid"],
+    ["the token lacks the scope", "forbidden"],
+  ] as const)("leaves the two figures out, and keeps the rest, when %s", async (_, kind) => {
+    const audits = state.api.auditEvents as { list: (query: AuditQuery) => Promise<unknown> };
+    const users = state.api.users as { list: (query: UserListQuery) => Promise<unknown> };
+    const refuse = () => Promise.reject(new ManagementError(kind, "Refused."));
+    state.api.auditEvents = { list: (query: AuditQuery) => (query.amr === undefined ? audits.list(query) : refuse()) };
+    state.api.users = {
+      ...users,
+      list: (query: UserListQuery) => (query.createdSince === undefined ? users.list(query) : refuse()),
+    };
+    const markup = await renderWhole(await OverviewPage());
+
+    expect(markup).toMatch(/Sign-ins · 24 h<\/span><span class="cl-metric">1,284<\/span><\/a>/);
+    expect(markup).toMatch(/People<\/span><span class="cl-metric">18,402<\/span><\/a>/);
+    expect(markup).not.toContain("% with a second factor");
+    expect(markup).not.toContain("joined this week");
+    expect(markup).toContain("What changed recently");
   });
 
   it("says when Clavia does not answer a check, and keeps the others", async () => {
@@ -389,6 +457,40 @@ describe("why sign-ins were refused", () => {
   it("finds the address most refusals came from, only when it sent more than one", () => {
     expect(busiestAddress(REFUSALS)).toEqual({ address: "203.0.113.24", count: 3 });
     expect(busiestAddress([refusal(1, "x", "a"), refusal(2, "x", "b"), refusal(3, "x", null)])).toBeNull();
+  });
+});
+
+describe("the overview's captions", () => {
+  it("gives the share with a second factor in whole percent, never 0% or 100% unless it is", () => {
+    expect(secondFactorPercent(912, 1284)).toBe(71);
+    expect(secondFactorPercent(0, 1284)).toBe(0);
+    expect(secondFactorPercent(1284, 1284)).toBe(100);
+    expect(secondFactorPercent(1, 1000)).toBe(1);
+    expect(secondFactorPercent(999, 1000)).toBe(99);
+    // A sign-in recorded between the two counts cannot make the share pass the whole.
+    expect(secondFactorPercent(13, 12)).toBe(100);
+    expect(secondFactorPercent(0, 0)).toBeNull();
+    expect(secondFactorPercent(3, 0)).toBeNull();
+  });
+
+  it("words the share, and says when there was nothing to take a share of", () => {
+    expect(secondFactorCaption(912, 1284)).toBe("71% with a second factor");
+    expect(secondFactorCaption(0, 0)).toBe("No sign-ins in the last 24 hours");
+  });
+
+  it("words how many joined this week", () => {
+    expect(joinedCaption(64)).toBe("64 joined this week");
+    expect(joinedCaption(1204)).toBe("1,204 joined this week");
+    expect(joinedCaption(0)).toBe("No one joined this week");
+  });
+
+  it("starts the week on Monday at midnight UTC, whatever the day and the hour", () => {
+    expect(weekStart(Date.parse("2026-12-13T23:59:59.999Z"))).toEqual(new Date("2026-12-07T00:00:00Z"));
+    expect(weekStart(Date.parse("2026-12-14T00:00:00Z"))).toEqual(new Date("2026-12-14T00:00:00Z"));
+    expect(weekStart(Date.parse("2026-12-16T15:20:00Z"))).toEqual(new Date("2026-12-14T00:00:00Z"));
+    // Across a month and a year.
+    expect(weekStart(Date.parse("2027-01-02T08:00:00Z"))).toEqual(new Date("2026-12-28T00:00:00Z"));
+    expect(joinedThisWeekQuery(NOW)).toEqual({ perPage: 1, createdSince: new Date("2026-12-07T00:00:00Z") });
   });
 });
 
