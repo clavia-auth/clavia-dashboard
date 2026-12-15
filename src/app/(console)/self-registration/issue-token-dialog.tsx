@@ -64,7 +64,7 @@ export function IssuedTokenDialog({
       }
       facts={
         endpoint !== null ? (
-          <dl className="cl-facts">
+          <dl className="cl-facts cl-facts-stacked">
             <dt>Registration endpoint</dt>
             <dd>
               <Identifier value={endpoint} name="the registration endpoint" />

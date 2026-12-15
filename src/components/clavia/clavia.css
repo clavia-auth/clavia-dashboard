@@ -1091,6 +1091,22 @@
     margin-top: 10px;
   }
 }
+/* Facts whose values are long identifiers (a fingerprint, a URL), in a dialog too narrow for a name beside them: each
+   value under its name at every width, as above, filling the line with its copy button at its end. */
+.cl-facts.cl-facts-stacked {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.cl-facts.cl-facts-stacked dd + dt {
+  margin-top: 10px;
+}
+.cl-facts-stacked .cl-id {
+  display: flex;
+}
+.cl-facts-stacked .cl-id-value {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
 /* Code: a command or a document the operator copies. */
 .cl-code {
