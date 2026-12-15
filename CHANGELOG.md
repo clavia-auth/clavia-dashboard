@@ -58,6 +58,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   the new one once), **Switch off…** and **Delete webhook…**, whose name must be typed. Nothing to do on upgrading: no
   new scope, no new setting.
 
+### Fixed
+
+- **An empty list no longer repeats its page's action** (#212): on APIs, Roles and Self-registration, the empty list
+  said what to do with a second **Create API**, **Create role** or **Issue access token…** under the page's own; it
+  now says what to do, and the page's head holds the one button.
+
 ## [0.14.2] - 2026-12-14
 
 How an account outside a password pool signs in, on its Profile tab. Nothing to do on upgrading: no new scope, no new

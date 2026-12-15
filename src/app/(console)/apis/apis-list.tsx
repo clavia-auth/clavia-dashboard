@@ -5,12 +5,11 @@ import Link from "next/link";
 import { Badge, Button, EmptyState, Pager } from "@/components/clavia";
 import type { Page, ResourceServer } from "@/core/management/schemas";
 
-import { CreateApiDialog } from "./create-api-dialog";
-
 /**
  * One page of APIs as the list's card shows it: the table (name and audience, how many permissions, its facts) and its
  * pager, or why there is nothing to show (none yet, as an operator who can create one or one who cannot; or no match
- * for the search, with the way back).
+ * for the search, with the way back). Creating one is the page head's button alone: the empty list says what to do, and
+ * never offers it a second time.
  */
 export function ApisList({
   apis,
@@ -31,8 +30,8 @@ export function ApisList({
     }
 
     return canCreate ? (
-      <EmptyState title="No APIs yet" action={<CreateApiDialog variant="secondary" />}>
-        Register one, define its permissions, then decide who may get a token for it.
+      <EmptyState title="No APIs yet">
+        Create the first, define its permissions, then decide who may get a token for it.
       </EmptyState>
     ) : (
       <EmptyState title="No APIs yet">

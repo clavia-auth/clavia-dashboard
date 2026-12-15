@@ -6,11 +6,10 @@ import { RelativeTime } from "@/components/app/relative-time";
 import { Badge, Button, EmptyState, Pager } from "@/components/clavia";
 import type { Page, Role } from "@/core/management/schemas";
 
-import { CreateRoleDialog } from "./create-role-dialog";
-
 /**
  * One page of roles as the list's card shows it: the table and its pager, or why there is nothing to show (no roles
- * yet, as an operator who can create one or one who cannot; or no match for the search, with the way back).
+ * yet, as an operator who can create one or one who cannot; or no match for the search, with the way back). Creating
+ * one is the page head's button alone: the empty list says what to do, and never offers it a second time.
  */
 export function RolesList({
   roles,
@@ -31,8 +30,8 @@ export function RolesList({
     }
 
     return canCreate ? (
-      <EmptyState title="No roles yet" action={<CreateRoleDialog variant="secondary" />}>
-        Create one, choose the permissions it grants, then give it to people.
+      <EmptyState title="No roles yet">
+        Create the first, choose the permissions it grants, then give it to people.
       </EmptyState>
     ) : (
       <EmptyState title="No roles yet">

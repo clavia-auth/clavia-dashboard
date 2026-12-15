@@ -7,6 +7,7 @@ import RoleHoldersPage from "@/app/(console)/roles/[roleId]/holders/page";
 import RoleLayout from "@/app/(console)/roles/[roleId]/layout";
 import RoleSettingsPage from "@/app/(console)/roles/[roleId]/page";
 import RolePermissionsPage from "@/app/(console)/roles/[roleId]/permissions/page";
+import RolesPage from "@/app/(console)/roles/page";
 import { RolesList } from "@/app/(console)/roles/roles-list";
 import {
   changeBarText,
@@ -28,6 +29,8 @@ import type {
   User,
 } from "@/core/management/schemas";
 import { IDLE } from "@/server/action-state";
+
+import { buttonsNamed, settledMarkup } from "../support/settled";
 
 const signedIn = vi.hoisted(() => ({ scopes: [] as ManagementScope[], api: {} as Record<string, unknown> }));
 
@@ -250,13 +253,22 @@ describe("the roles list", () => {
     expect(markup).toContain('<span class="cl-badge cl-badge-outline">Directory may grant it</span>');
   });
 
-  it("says there are none yet, with the way to create one only for who may", async () => {
+  it("says there are none yet, what to do for who may, and the scope it takes for who may not", async () => {
     expect(await html(<RolesList roles={page([])} search={undefined} canCreate />)).toMatch(
-      /No roles yet.*Create role/,
+      /No roles yet.*Create the first, choose the permissions it grants/,
     );
     const readOnly = await html(<RolesList roles={page([])} search={undefined} canCreate={false} />);
-    expect(readOnly).not.toContain("Create role");
     expect(readOnly).toContain("create:roles");
+  });
+
+  it("offers Create role once when there are none: the head's button, never the empty list's too", async () => {
+    signedIn.scopes = ["read:roles", "create:roles"];
+    signedIn.api = { roles: { list: async () => page([]) } };
+
+    const markup = await settledMarkup(RolesPage({ searchParams: Promise.resolve({}) }));
+
+    expect(markup).toContain("No roles yet");
+    expect(buttonsNamed(markup, "Create role")).toBe(1);
   });
 
   it("says a search found nothing, with the way back", async () => {

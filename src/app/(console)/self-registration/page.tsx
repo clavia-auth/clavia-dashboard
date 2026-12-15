@@ -114,7 +114,7 @@ export default async function SelfRegistrationPage({
           <SearchField label="Search by description" />
         </div>
         <Suspense key={`${search ?? ""}:${page ?? ""}`} fallback={<TableSkeleton columns={5} rows={5} />}>
-          <TokensTable search={search} page={pageFrom(page)} canIssue={canIssue} endpoint={endpoint} />
+          <TokensTable search={search} page={pageFrom(page)} canIssue={canIssue} />
         </Suspense>
       </Card>
     </>
@@ -125,12 +125,10 @@ async function TokensTable({
   search,
   page,
   canIssue,
-  endpoint,
 }: {
   search: string | undefined;
   page: number;
   canIssue: boolean;
-  endpoint: string | null;
 }) {
   const { operator, api } = await signedIn();
   const tokens = await load(api.initialAccessTokens.list({ search, page, perPage: PER_PAGE }));
@@ -141,7 +139,6 @@ async function TokensTable({
       search={search}
       canIssue={canIssue}
       canRevoke={operator.can("delete:initial_access_tokens")}
-      endpoint={endpoint}
     />
   );
 }

@@ -4,7 +4,7 @@ import { useActionState, useEffect, useId, useState } from "react";
 
 import { ACCESS_TOKEN_FORMAT_OPTIONS } from "@/components/app/access-token-format";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Button, type ButtonVariant, Field, Modal, Switch } from "@/components/clavia";
+import { Button, Field, Modal, Switch } from "@/components/clavia";
 import type { AccessTokenFormat } from "@/core/management/schemas";
 import { fieldError, IDLE } from "@/server/action-state";
 
@@ -12,17 +12,17 @@ import { createApi } from "./actions";
 
 /**
  * A new API: its name, its audience (never changed afterwards), whether it enforces roles and its token format. Its
- * permissions are defined next, on its Permissions tab, where creating it leads. The head's button is the page's
- * primary one; an empty list's, `secondary`.
+ * permissions are defined next, on its Permissions tab, where creating it leads. Its button is the page head's primary
+ * one, the only way in: an empty list says what to do rather than offering it again.
  */
-export function CreateApiDialog({ variant = "primary" }: { variant?: ButtonVariant }) {
+export function CreateApiDialog() {
   const titleId = useId();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   return (
     <>
-      <Button variant={variant} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button variant="primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         Create API
       </Button>
       <Modal open={open} onDismiss={busy ? undefined : () => setOpen(false)} labelledBy={titleId}>
