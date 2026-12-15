@@ -20,6 +20,12 @@ export type ManagementErrorKind =
   | "not_found"
   /** A uniqueness or state conflict (a duplicate address, a role in use). */
   | "conflict"
+  /**
+   * The change was worked out from a copy of the thing that changed before it was saved (another operator's change,
+   * or a self-registered client's own through RFC 7592): Clavia refused it and changed nothing. The thing is to be
+   * read again and the change sent again. Only an operation documented so says it (issue 256): its 409 means this.
+   */
+  | "changed"
   /** The request was refused as invalid; `fields` says where. */
   | "invalid"
   /** A limit is reached (429): nothing was done, and trying again later may work. */

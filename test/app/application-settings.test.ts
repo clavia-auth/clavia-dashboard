@@ -6,6 +6,7 @@ import {
   consequencesOf,
   draftOf,
   isInPlay,
+  keptOver,
   patchOf,
   type SettingsDraft,
 } from "@/app/(console)/applications/[clientId]/settings";
@@ -211,5 +212,42 @@ describe("the change bar", () => {
       "Sign-in strength and Require DPoP can stop Acme Reports working if it is not ready for them. Saving asks you first.",
     );
     expect(text.saveLabel).toBe("Save 3 changes…");
+  });
+});
+
+describe("the draft over a newer copy, after a save refused because the application changed meanwhile", () => {
+  it("keeps each setting the operator changed and shows the others as Clavia holds them now", () => {
+    const before = client();
+    const after = client({
+      name: "Acme Reports (renamed)",
+      backchannel_logout_uri: "https://reports.acme.example/bcl",
+    });
+    const mine = edit(before, { mfa_policy: "required", dpop_bound_access_tokens: true });
+
+    const kept = keptOver(draftOf(before), mine, draftOf(after));
+
+    expect(kept).toEqual({ ...draftOf(after), mfa_policy: "required", dpop_bound_access_tokens: true });
+    // Saving again sends only the operator's changes: never the name someone else just gave it.
+    expect(patchOf(kept, changesOf(after, kept, WEB))).toEqual({
+      mfa_policy: "required",
+      dpop_bound_access_tokens: true,
+    });
+  });
+
+  it("reads a setting as Clavia does: a list only reworded in its blank lines is not the operator's change", () => {
+    const before = client();
+    const after = client({ redirect_uris: ["https://reports.acme.example/new-callback"] });
+    const mine = edit(before, { redirect_uris: `${draftOf(before).redirect_uris}\n\n` });
+
+    expect(keptOver(draftOf(before), mine, draftOf(after)).redirect_uris).toBe(
+      "https://reports.acme.example/new-callback",
+    );
+  });
+
+  it("keeps the operator's value where both changed the same setting", () => {
+    const before = client();
+    const mine = edit(before, { name: "Reports" });
+
+    expect(keptOver(draftOf(before), mine, draftOf(client({ name: "Acme Reporting" }))).name).toBe("Reports");
   });
 });

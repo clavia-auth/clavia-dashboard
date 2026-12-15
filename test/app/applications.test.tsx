@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Verbatim } from "@/components/clavia";
+import { ManagementError } from "@/core/management/errors";
 import type { ClientsApi } from "@/core/management/management-api";
 import type { Client, Page } from "@/core/management/schemas";
 import { Operator } from "@/core/operator";
@@ -454,5 +455,26 @@ describe("saving the settings", () => {
 
     expect(state.status).toBe("error");
     expect(update).not.toHaveBeenCalled();
+  });
+  it("reloads the page when the application changed meanwhile, and says the changes are kept to save again", async () => {
+    const update = vi.fn<ClientsApi["update"]>(async () => {
+      throw new ManagementError(
+        "changed",
+        "The client changed while this change was made: read it again and send it again.",
+      );
+    });
+    context.clients = { update };
+
+    const state = await saveApplicationSettings("acme-reports", { name: "Acme Reports 2" });
+
+    expect(navigation.refreshed).toBe(1);
+    expect(state).toEqual({
+      status: "error",
+      message:
+        "This application was changed while you were editing it, by another operator or by the application itself, so your changes were not saved. What is shown now is the application as it is, with your changes kept: review them and save again.",
+      fields: {},
+      at: expect.any(Number),
+      reloaded: true,
+    });
   });
 });

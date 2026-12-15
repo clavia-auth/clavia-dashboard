@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 
 import { ACCENT_COLOR, LOGO_MAX_BYTES, LOGO_TYPES } from "@/core/branding";
+import { changedMeanwhile } from "@/core/changed-meanwhile";
 import { type ActionState, parse, perform } from "@/server/actions";
 
 const accentSchema = z
@@ -39,20 +40,23 @@ export async function saveLook(clientId: string, _: ActionState, form: FormData)
   }
   const bytes = logo === null ? null : await logo.arrayBuffer();
 
-  return perform(async ({ api }) => {
-    if (colour) {
-      await api.clients.update(clientId, { accent_color: accent.data.accent_color });
-      refresh();
-    }
-    if (logo !== null && bytes !== null) {
-      await api.clients.setLogo(clientId, { type: logo.type, bytes });
-      refresh();
-    }
-    if (colour && logo !== null) return "Colour and logo saved.";
-    if (logo !== null) return "Logo saved.";
+  return perform(
+    async ({ api }) => {
+      if (colour) {
+        await api.clients.update(clientId, { accent_color: accent.data.accent_color });
+        refresh();
+      }
+      if (logo !== null && bytes !== null) {
+        await api.clients.setLogo(clientId, { type: logo.type, bytes });
+        refresh();
+      }
+      if (colour && logo !== null) return "Colour and logo saved.";
+      if (logo !== null) return "Logo saved.";
 
-    return accent.data.accent_color === null ? "Its pages use Clavia's colour again." : "Colour saved.";
-  });
+      return accent.data.accent_color === null ? "Its pages use Clavia's colour again." : "Colour saved.";
+    },
+    { changed: changedMeanwhile("application") },
+  );
 }
 
 /** Its pages show Clavia's logo again. */

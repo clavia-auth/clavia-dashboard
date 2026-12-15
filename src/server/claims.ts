@@ -7,7 +7,7 @@ import type { ApplicationClaimMapping, ClaimMapping } from "@/core/management/sc
 import { CLAIM_DESTINATIONS, type ClaimDraft, MAX_MAPPINGS, mappingsOf, SOURCE_KINDS } from "@/core/claims/claims";
 import type { ManagementApi } from "@/core/management/management-api";
 
-import { type ActionState, parse, perform } from "./actions";
+import { type ActionState, parse, perform, type PerformOptions } from "./actions";
 
 /** What the editor sends: untrusted, so its shape is checked before its meaning. */
 const draftsSchema = z
@@ -25,12 +25,13 @@ const draftsSchema = z
 /**
  * Replace a list of mappings with the editor's rows. What the dashboard can tell is refused
  * at the row; the rest is Clavia's, whose refusals come back pointing at an entry
- * (`/claims/2`) and are shown there.
+ * (`/claims/2`) and are shown there. `options` words a refusal because the record changed meanwhile.
  */
 export async function saveClaims(
   drafts: unknown,
   application: boolean,
   send: (api: ManagementApi, mappings: (ClaimMapping | ApplicationClaimMapping)[]) => Promise<unknown>,
+  options: PerformOptions = {},
 ): Promise<ActionState> {
   const shaped = parse(draftsSchema, drafts);
   if (!shaped.ok) {
@@ -56,5 +57,5 @@ export async function saveClaims(
     refresh();
 
     return "Claims saved.";
-  });
+  }, options);
 }

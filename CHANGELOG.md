@@ -7,6 +7,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Changed
+
+- **A change made over someone else's** (#256): since Clavia 0.15 (clavia-auth/clavia#472), Clavia refuses to save an
+  application's or a sign-in method's change over one committed meanwhile, by another operator or by a self-registered
+  application itself. The form that sent it (an application's Settings, Branding, Claims and Signed requests, a sign-in
+  method's Settings) now reads the record again and shows it as it is, with the operator's changes kept on top and a
+  notice saying so, for them to review and save again. Every one of those forms sends only what the operator changed,
+  so a save never restates a setting someone else just changed. Switching a sign-in method on or off says so too.
+
 ## [0.15.2] - 2026-12-15
 
 Since when a webhook is off, where Clavia 0.15 says. It works with Clavia 0.14 too, where it reads as 0.15.1 did.

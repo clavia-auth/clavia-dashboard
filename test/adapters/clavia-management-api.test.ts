@@ -110,6 +110,26 @@ describe("ClaviaManagementApi", () => {
     });
   });
 
+  it("tells a client or a connection changed meanwhile from any other conflict (issue 256)", async () => {
+    const { api } = server(() =>
+      json(
+        {
+          type: "about:blank",
+          title: "Conflict",
+          status: 409,
+          detail: "The client changed while this change was made: read it again and send it again.",
+        },
+        409,
+      ),
+    );
+
+    await expect(api.clients.update("acme-reports", { name: "Reports" })).rejects.toMatchObject({ kind: "changed" });
+    await expect(api.connections.update("password", { display_name: "Customers" })).rejects.toMatchObject({
+      kind: "changed",
+    });
+    await expect(api.clients.rotateSecret("acme-reports")).rejects.toMatchObject({ kind: "conflict" });
+  });
+
   it("asks Clavia to mail a user a password link and says which mail went out", async () => {
     const { requests, api } = server(() => json({ kind: "invitation" }, 202));
 

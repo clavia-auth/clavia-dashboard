@@ -1,8 +1,10 @@
 import "server-only";
 
+import { refresh } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 
+import { CHANGED_MEANWHILE } from "@/core/changed-meanwhile";
 import { isManagementError } from "@/core/management/errors";
 
 import type { ActionState } from "./action-state";
@@ -10,12 +12,28 @@ import { signedIn, type SignedIn, stepUp } from "./operator";
 
 export { type ActionState, IDLE } from "./action-state";
 
+/** How {@link perform} words what it says. */
+export type PerformOptions = Readonly<{
+  /**
+   * What to say when Clavia refuses the change because its record changed meanwhile (`changed`): which record, and
+   * what the form does about it. The words are `core/changed-meanwhile.ts`'s.
+   */
+  changed?: string;
+}>;
+
 /**
  * Run a mutation on behalf of the signed-in operator, turning the API's refusals into a
  * state the form can show. The operator is re-read here, whatever the page showed: an
  * action is an endpoint anyone can POST to.
+ *
+ * A change refused because its record changed meanwhile (issue 256) re-reads the page in the
+ * same round trip (`refresh()`), so the form gets Clavia's current copy with the refusal, and
+ * says so with `reloaded`: the form keeps the operator's edits over that copy (`useKeptDraft`).
  */
-export async function perform(work: (context: SignedIn) => Promise<string>): Promise<ActionState> {
+export async function perform(
+  work: (context: SignedIn) => Promise<string>,
+  options: PerformOptions = {},
+): Promise<ActionState> {
   const context = await signedIn();
   try {
     return { status: "success", message: await work(context), at: Date.now() };
@@ -29,6 +47,17 @@ export async function perform(work: (context: SignedIn) => Promise<string>): Pro
     }
     if (error.kind === "step_up_required") {
       await stepUp(error);
+    }
+    if (error.kind === "changed") {
+      refresh();
+
+      return {
+        status: "error",
+        message: options.changed ?? CHANGED_MEANWHILE,
+        fields: {},
+        at: Date.now(),
+        reloaded: true,
+      };
     }
     const fields: Record<string, string> = {};
     for (const field of error.fields) {

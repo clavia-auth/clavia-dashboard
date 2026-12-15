@@ -23,7 +23,7 @@ import type {
   WebhooksApi,
 } from "@/core/management/management-api";
 
-import { managementError } from "./problems";
+import { type ConflictMeaning, managementError } from "./problems";
 
 /** The operator's access token, or where to read it: asked before every call. */
 export type AccessToken = string | (() => string | Promise<string>);
@@ -92,7 +92,7 @@ export class ClaviaManagementApi implements ManagementApi {
         ),
       get: (clientId) => call(api.clients.get(clientId)),
       create: (client) => call(api.clients.create(client)),
-      update: (clientId, changes) => call(api.clients.update(clientId, changes)),
+      update: (clientId, changes) => call(api.clients.update(clientId, changes), "changed"),
       delete: (clientId) => call(api.clients.delete(clientId)),
       rotateSecret: (clientId) => call(api.clients.rotateSecret(clientId)),
       replaceConnections: (clientId, connections) =>
@@ -155,7 +155,7 @@ export class ClaviaManagementApi implements ManagementApi {
       list: () => call(api.connections.list()),
       get: (name) => call(api.connections.get(name)),
       create: (connection) => call(api.connections.create(connection)),
-      update: (name, changes) => call(api.connections.update(name, changes)),
+      update: (name, changes) => call(api.connections.update(name, changes), "changed"),
       delete: (name) => call(api.connections.delete(name)),
       refreshMetadata: (name) => call(api.connections.refreshMetadata(name)),
     };
@@ -248,13 +248,13 @@ function auditParameters(query: AuditQuery | undefined) {
   };
 }
 
-/** The SDK's answer, or its refusal as the dashboard's {@link ManagementError}. */
-async function call<T>(request: Promise<T>): Promise<T> {
+/** The SDK's answer, or its refusal as the dashboard's {@link ManagementError}; `conflict` says what a 409 means. */
+async function call<T>(request: Promise<T>, conflict: ConflictMeaning = "conflict"): Promise<T> {
   try {
     return await request;
   } catch (error) {
     if (error instanceof CoreManagementError) {
-      throw managementError(error);
+      throw managementError(error, conflict);
     }
     throw error;
   }

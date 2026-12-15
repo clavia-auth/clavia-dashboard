@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ACCENT_COLOR, accentTextColor, logoPreview } from "@/core/branding";
+import { ACCENT_COLOR, accentTextColor, keptColour, logoPreview } from "@/core/branding";
 
 describe("an application's accent colour", () => {
   it("is # and six hexadecimal digits, nothing else", () => {
@@ -30,5 +30,19 @@ describe("a chosen logo's preview", () => {
 
   it("keeps the file's type, Clavia judging it when it is saved", async () => {
     expect(await logoPreview(new Blob(["GIF89a"], { type: "image/gif" }))).toBe("data:image/gif;base64,R0lGODlh");
+  });
+});
+
+describe("the colour over a newer copy, after a save refused because the application changed meanwhile", () => {
+  const ours = "#1f4e8c";
+  const theirs = "#7a2e8f";
+
+  it("keeps the colour the operator typed, emptied included", () => {
+    expect(keptColour("", ours, theirs)).toBe(ours);
+    expect(keptColour(theirs.toUpperCase(), "", ours)).toBe("");
+  });
+
+  it("takes the application's colour now where the operator left it alone, case and spaces aside", () => {
+    expect(keptColour(ours, ` ${ours.toUpperCase()} `, theirs)).toBe(theirs);
   });
 });

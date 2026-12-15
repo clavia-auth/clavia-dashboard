@@ -11,6 +11,7 @@ import {
   DESTINATION_LABELS,
   draftOf,
   droppedNames,
+  keptClaims,
   mappingsOf,
   MAX_MAPPINGS,
   PROFILE_FIELDS,
@@ -18,12 +19,23 @@ import {
   sourceLabel,
   type SourceKind,
 } from "@/core/claims/claims";
-import { type ActionState, IDLE } from "@/server/action-state";
+import { type ActionState, IDLE, wasReloaded } from "@/server/action-state";
 
+import { ChangedMeanwhileNotice } from "./changed-meanwhile-notice";
 import { useActionFeedback } from "./use-action-feedback";
+import { useKeptDraft } from "./use-kept-draft";
 import { useStartOver } from "./use-start-over";
 
 type Row = ClaimDraft & { key: number };
+
+const draftsOf = (rows: readonly Row[]): ClaimDraft[] =>
+  rows.map((row) => ({ name: row.name, kind: row.kind, detail: row.detail, value: row.value, in: row.in }));
+
+const rowsOf = (drafts: readonly ClaimDraft[]): Row[] => drafts.map((draft, key) => ({ ...draft, key }));
+
+/** The rows over a newer copy of the claims, after a save refused because they changed meanwhile (`keptClaims`). */
+const keptRows = (base: Row[], mine: Row[], theirs: Row[]): Row[] =>
+  rowsOf(keptClaims(draftsOf(base), draftsOf(mine), draftsOf(theirs)));
 
 const NEW_CLAIM: ClaimDraft = { name: "", kind: "app_metadata", detail: "", value: "", in: CLAIM_DESTINATIONS };
 
@@ -31,7 +43,9 @@ const NEW_CLAIM: ClaimDraft = { name: "", kind: "app_metadata", detail: "", valu
  * The custom claims of an application (or an API), as a table: each claim's name, where its value comes from, and,
  * for an application, where it goes. A claim is added or changed in a dialog, removed from its row, and the table is
  * saved whole with the card's button; saving one that takes a claim away is confirmed first, since whoever reads the
- * tokens stops getting it. Clavia holds each claim to its rules and says which one it refuses, under its row.
+ * tokens stops getting it. Clavia holds each claim to its rules and says which one it refuses, under its row. When it
+ * refuses a save because the claims changed meanwhile, the table shows them as they are now with the operator's
+ * changes kept, claim by claim (issue 256).
  */
 export function ClaimsTable({
   application,
@@ -55,23 +69,22 @@ export function ClaimsTable({
   preview: ((search: string, drafts: ClaimDraft[]) => Promise<ClaimsPreview>) | null;
   previewUnavailable?: React.ReactNode;
 }) {
-  const initial = () => mappings.map((mapping, key) => ({ ...draftOf(mapping), key }));
-  const [rows, setRows] = useState<Row[]>(initial);
-  const [next, setNext] = useState(mappings.length);
   const [editing, setEditing] = useState<{ key: number | null; draft: ClaimDraft } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [state, setState] = useState<ActionState>(IDLE);
   const [saving, startSaving] = useTransition();
   useActionFeedback(state, () => setConfirming(false));
-  // What Clavia holds changed (this save, or another's): the table starts again from it, the outcome kept.
-  useStartOver(JSON.stringify(mappings), () => {
-    setRows(initial());
-    setNext(mappings.length);
-    setEditing(null);
-  });
+  // What Clavia holds changed (this save, or another's): the table starts again from it, the outcome kept, unless the
+  // save was refused because the claims changed meanwhile, when the operator's changes are kept over it.
+  const {
+    draft: rows,
+    setDraft: setRows,
+    discard,
+  } = useKeptDraft(rowsOf(mappings.map(draftOf)), state, saving, keptRows);
+  // The dialog edits a row as the table had it: it closes when Clavia's copy changes.
+  useStartOver(JSON.stringify(mappings), () => setEditing(null));
 
-  const drafts = (): ClaimDraft[] =>
-    rows.map((row) => ({ name: row.name, kind: row.kind, detail: row.detail, value: row.value, in: row.in }));
+  const drafts = (): ClaimDraft[] => draftsOf(rows);
   const saved = mappings.map(draftOf);
   const changed = JSON.stringify(drafts()) !== JSON.stringify(saved);
   const dropped = droppedNames(saved, drafts());
@@ -101,7 +114,7 @@ export function ClaimsTable({
                 disabled={!changed || saving}
                 onClick={() => {
                   setState(IDLE);
-                  setRows(initial());
+                  discard();
                 }}
               >
                 Discard
@@ -126,6 +139,11 @@ export function ClaimsTable({
               <code className="cl-word">{application ? "update:clients" : "update:resource_servers"}</code>, which
               changing the claims needs.
             </Notice>
+          </div>
+        ) : null}
+        {changed && wasReloaded(state) ? (
+          <div className="cl-card-notice">
+            <ChangedMeanwhileNotice state={state} />
           </div>
         ) : null}
         {fields.claims !== undefined && !rowErrors ? (
@@ -249,8 +267,7 @@ export function ClaimsTable({
           onDone={(draft) => {
             setState(IDLE);
             if (editing.key === null) {
-              setRows((current) => [...current, { ...draft, key: next }]);
-              setNext(next + 1);
+              setRows((current) => [...current, { ...draft, key: Math.max(-1, ...current.map((row) => row.key)) + 1 }]);
             } else {
               setRows((current) => current.map((row) => (row.key === editing.key ? { ...draft, key: row.key } : row)));
             }

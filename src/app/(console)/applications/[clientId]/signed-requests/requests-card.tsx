@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 
+import { ChangedMeanwhileNotice } from "@/components/app/changed-meanwhile-notice";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
+import { useKeptDraft } from "@/components/app/use-kept-draft";
 import { Button, Card, ConsequenceDialog, Field, Notice, Switch } from "@/components/clavia";
 import {
   DEFAULT_CONTENT_ENCRYPTION,
@@ -18,12 +20,15 @@ import type {
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { saveRequests } from "./actions";
+import { keptRequests, type RequestsDraft, requestsDraftOf, requestsPatchOf } from "./requests";
 
 /**
  * What Clavia requires of the application's request objects and what it accepts (RFC 9101): whether every
  * authorization request must come signed, the one algorithm it signs with, and how it encrypts them to Clavia's
  * encryption key, when it declared that (OpenID Connect Dynamic Client Registration §2). Requiring signed requests is
- * confirmed first: Clavia then refuses everything else it sends.
+ * confirmed first: Clavia then refuses everything else it sends. Saving sends only what changed; when Clavia refuses
+ * it because the application changed meanwhile, the card shows the application as it is now with the operator's
+ * changes kept (issue 256).
  */
 export function RequestsCard({
   clientId,
@@ -48,25 +53,34 @@ export function RequestsCard({
   editable: boolean;
   dashboard: boolean;
 }) {
-  const [require, setRequire] = useState(requireSigned);
-  const [declared, setDeclared] = useState<string>(encryptionAlgorithm ?? "any");
+  const copy = requestsDraftOf({
+    require_signed_request_object: requireSigned,
+    request_object_signing_alg: algorithm,
+    request_object_encryption_alg: encryptionAlgorithm,
+    request_object_encryption_enc: contentEncryption,
+  });
   const [confirming, setConfirming] = useState(false);
-  const confirmed = useRef(false);
-  const form = useRef<HTMLFormElement>(null);
   const [state, submit, saving] = useActionState(saveRequests.bind(null, clientId), IDLE);
+  const { draft, setDraft } = useKeptDraft(copy, state, saving, keptRequests);
   useActionFeedback(state, () => setConfirming(false));
-  const requiring = require && !requireSigned;
+  const set = <K extends keyof RequestsDraft>(setting: K, value: RequestsDraft[K]) =>
+    setDraft((current) => ({ ...current, [setting]: value }));
+  const patch = requestsPatchOf(copy, draft);
+  const changed = Object.keys(patch).length > 0;
+  const requiring = draft.require_signed_request_object && !requireSigned;
+  const declared = draft.request_object_encryption_alg;
+  const send = () => startTransition(() => submit(patch));
 
   return (
     <form
-      ref={form}
-      action={submit}
       onSubmit={(event) => {
-        if (requiring && !confirmed.current) {
-          event.preventDefault();
+        event.preventDefault();
+        if (!changed || saving) return;
+        if (requiring) {
           setConfirming(true);
+        } else {
+          send();
         }
-        confirmed.current = false;
       }}
     >
       <Card
@@ -74,7 +88,7 @@ export function RequestsCard({
         description={`What Clavia requires of the request objects ${name} sends, and what it accepts. Signing proves a request was not changed on its way; encrypting it to Clavia's encryption key keeps it from anyone else, the browser's address bar included.${requirePushed ? " It pushes its requests, so a signed one goes to /oauth2/par." : ""}`}
         footer={
           editable ? (
-            <Button type="submit" variant="primary" disabled={saving} aria-busy={saving}>
+            <Button type="submit" variant="primary" disabled={!changed || saving} aria-busy={saving}>
               Save requests
             </Button>
           ) : null
@@ -86,6 +100,7 @@ export function RequestsCard({
             needs.
           </Notice>
         ) : null}
+        {changed ? <ChangedMeanwhileNotice state={state} /> : null}
         <fieldset className="cl-fieldset cl-form" disabled={!editable || saving}>
           <Switch
             name="require_signed_request_object"
@@ -97,8 +112,8 @@ export function RequestsCard({
                   ? "Clavia refuses any authorization request it does not sign, at /oauth2/par and /oauth2/authorize. A signed request stays signed through sign-in and consent."
                   : "Register its keys first: Clavia needs them to verify what it signs."
             }
-            checked={require}
-            onChange={setRequire}
+            checked={draft.require_signed_request_object}
+            onChange={(checked) => set("require_signed_request_object", checked)}
             disabled={dashboard || (!hasKeys && !requireSigned)}
           />
           {fieldError(state, "require_signed_request_object") !== undefined ? (
@@ -111,7 +126,14 @@ export function RequestsCard({
             help="Pinning one stops a key being used under another. Its keys must suit it."
             error={fieldError(state, "request_object_signing_alg")}
           >
-            <select className="cl-select cl-narrow" name="request_object_signing_alg" defaultValue={algorithm ?? "any"}>
+            <select
+              className="cl-select cl-narrow"
+              name="request_object_signing_alg"
+              value={draft.request_object_signing_alg}
+              onChange={(event) =>
+                set("request_object_signing_alg", event.target.value as RequestsDraft["request_object_signing_alg"])
+              }
+            >
               <option value="any">Any its keys suit</option>
               {REQUEST_OBJECT_ALGORITHMS.map((alg) => (
                 <option key={alg} value={alg}>
@@ -129,7 +151,12 @@ export function RequestsCard({
               className="cl-select cl-narrow"
               name="request_object_encryption_alg"
               value={declared}
-              onChange={(event) => setDeclared(event.target.value)}
+              onChange={(event) =>
+                set(
+                  "request_object_encryption_alg",
+                  event.target.value as RequestsDraft["request_object_encryption_alg"],
+                )
+              }
             >
               <option value="any">Any Clavia accepts</option>
               {REQUEST_OBJECT_ENCRYPTION_ALGORITHMS.map((alg) => (
@@ -151,7 +178,13 @@ export function RequestsCard({
             <select
               className="cl-select cl-narrow"
               name="request_object_encryption_enc"
-              defaultValue={contentEncryption ?? "default"}
+              value={draft.request_object_encryption_enc}
+              onChange={(event) =>
+                set(
+                  "request_object_encryption_enc",
+                  event.target.value as RequestsDraft["request_object_encryption_enc"],
+                )
+              }
               disabled={declared === "any"}
             >
               <option value="default">{DEFAULT_CONTENT_ENCRYPTION} (the default)</option>
@@ -178,8 +211,7 @@ export function RequestsCard({
         onConfirm={() => {
           // The dialog closes and the card's own button says it is saving; a refusal shows in the card.
           setConfirming(false);
-          confirmed.current = true;
-          form.current?.requestSubmit();
+          send();
         }}
         onCancel={() => setConfirming(false)}
       />
