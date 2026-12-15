@@ -91,7 +91,8 @@ test.describe("webhooks", () => {
         .getByRole("dialog", { name: `Switch off ${description}?` })
         .getByRole("button", { name: "Switch off" })
         .click();
-      await expect(page.locator(".cl-head-meta").getByText("Off", { exact: true })).toBeVisible();
+      // "Off for …" where Clavia says since when (0.15, `disabled_at`), "Off" where it does not (#253).
+      await expect(page.locator(".cl-head-meta").getByText(/^Off( for .+)?$/)).toBeVisible();
       await page.getByRole("button", { name: "More" }).click();
       await expect(page.getByRole("menuitem", { name: /Send a test event/ })).toBeDisabled();
       await page.keyboard.press("Escape");

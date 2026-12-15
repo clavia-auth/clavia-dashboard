@@ -7,6 +7,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Changed
+
+- **Since when a webhook is off** (#253): one an operator switched off reads "Off for 2 days" on its page, and the
+  overview's check for one Clavia switched off says how long ago, where Clavia 0.15 says when (`disabled_at`).
+  Otherwise, and against an older Clavia, they read as before.
+
 ## [0.15.1] - 2026-12-15
 
 A webhook switched on, and the day Clavia switched one off, from Clavia 0.15.0. It works with Clavia 0.14 too, where
