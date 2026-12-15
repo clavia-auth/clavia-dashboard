@@ -281,16 +281,13 @@ export function HoldersList({ holders, removed }: { holders: Holders; removed: r
   const grants = holders.grants.status === "read" ? holders.grants.items : [];
   const losing = holdersOf(removed, roles, grants);
   const known = holders.roles.status === "read" && holders.grants.status === "read";
-  const partial =
-    (holders.roles.status === "read" && !holders.roles.complete) ||
-    (holders.grants.status === "read" && !holders.grants.complete);
+  const partial = holders.grants.status === "read" && !holders.grants.complete;
 
   return (
     <ul className="cl-losers">
       {losing.roles.map((role) => (
         <li key={`role:${role.id}`}>
-          Role <strong>{role.name}</strong>
-          {role.holders === null ? null : `, held by ${counted(role.holders, "person", "people")}`}:{" "}
+          Role <strong>{role.name}</strong>, held by {counted(role.holders, "person", "people")}:{" "}
           <code className="cl-mono">{role.losing.join(" ")}</code>
         </li>
       ))}
@@ -305,7 +302,7 @@ export function HoldersList({ holders, removed }: { holders: Holders; removed: r
       ) : null}
       {holders.roles.status === "unread" ? <li>{holders.roles.reason}</li> : null}
       {holders.grants.status === "unread" ? <li>{holders.grants.reason}</li> : null}
-      {partial ? <li>Only the first 500 roles and grants were read: there may be more.</li> : null}
+      {partial ? <li>Only the first 500 grants were read: there may be more.</li> : null}
     </ul>
   );
 }

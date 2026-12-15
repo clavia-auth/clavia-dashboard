@@ -11,6 +11,8 @@ import { shortKid } from "@/core/keys";
 import { isManagementError } from "@/core/management/errors";
 import { type ActionState, parse, perform } from "@/server/actions";
 
+import type { RevocationCount } from "./words";
+
 /**
  * Whether the operator's own token still works after a revocation. When the Management API issues JWT access tokens,
  * revoking a key revokes every one it signed, the dashboard session's own included; the token is never read here to
@@ -140,4 +142,24 @@ export async function prepareNextEncryptionKey(): Promise<ActionState> {
 
     return `Next encryption key ${shortKid(next.kid)} published. The next rotation promotes it.`;
   });
+}
+
+/**
+ * How many live access tokens revoking the key now would revoke, for the revoke dialogs to say when they open: Clavia
+ * counts them on demand (`GET /signing-keys/{kid}/revocation`), never with the list. `failed` when it could not, and
+ * the dialog then says it without a number.
+ */
+export async function revocationCount(kid: string): Promise<RevocationCount> {
+  const parsed = parse(z.string().min(1).max(64), kid);
+  if (!parsed.ok) return { status: "failed" };
+
+  let count: RevocationCount = { status: "failed" };
+  await perform(async ({ api }) => {
+    const preview = await api.signingKeys.previewRevocation(parsed.data);
+    count = { status: "counted", tokens: preview.access_tokens };
+
+    return "";
+  });
+
+  return count;
 }

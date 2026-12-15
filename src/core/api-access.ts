@@ -1,24 +1,21 @@
 import { actsForPeople, mayReach, usesClientCredentials } from "@/core/client-grants";
-import type { Client, ClientGrant, ResourceServer, RoleWithPermissions } from "@/core/management/schemas";
+import type { Client, ClientGrant, ListedRole, ResourceServer, RoleWithPermissions } from "@/core/management/schemas";
 
 /**
  * Who reaches an API, as far as the Management API says: the roles that hold its permissions, the applications that
  * hold a grant on it, and the applications that could get a token for it at all. An API's page asks it before a change
  * that takes something away (removing a permission, deleting the API), so the confirmation names who loses what.
  *
- * Clavia has no query for any of it: a role's permissions are read role by role, and the people behind a role are its
- * holders. These rules work on what the pages read; reading it is the server's.
+ * Clavia lists the roles granting something on an API (`GET /roles?resource_server=`), each with how many people hold
+ * it (`user_count`); a role's permissions are read with the role. These rules work on what the pages read; reading it
+ * is the server's.
  */
 
-/** A role holding at least one of an API's permissions: which, and how many people hold the role (null: unknown). */
-export type RoleOnApi = Readonly<{ id: string; name: string; values: readonly string[]; holders: number | null }>;
+/** A role holding at least one of an API's permissions: which, and how many people hold the role. */
+export type RoleOnApi = Readonly<{ id: string; name: string; values: readonly string[]; holders: number }>;
 
-/** Every role holding a permission of the API, with the values it holds there, by name. */
-export function rolesOnApi(
-  apiId: string,
-  roles: readonly RoleWithPermissions[],
-  holders: Readonly<Record<string, number | null>> = {},
-): RoleOnApi[] {
+/** Every role holding a permission of the API, with the values it holds there and its holders, by name. */
+export function rolesOnApi(apiId: string, roles: readonly RoleWithPermissions[]): RoleOnApi[] {
   return roles
     .map((role) => ({
       id: role.id,
@@ -26,7 +23,7 @@ export function rolesOnApi(
       values: role.permissions
         .filter((permission) => permission.resource_server_id === apiId)
         .map((permission) => permission.value),
-      holders: holders[role.id] ?? null,
+      holders: role.user_count,
     }))
     .filter((role) => role.values.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -101,21 +98,29 @@ export function applicationsWithAccess(
 }
 
 /**
- * How many people a token for the API could be issued to through their roles: everyone holding a role that holds one
- * of its permissions, each counted once. `complete` is false when a role's holders were not all read: the count is then
- * a floor.
+ * How many people a token for the API could be issued to through their roles, from the roles granting something on it.
+ * Clavia counts each role's holders (`user_count`), not the people across roles: someone holding two of them is in both
+ * counts. So the people are at least the most any one role has, and at most the holders of every role added up; the
+ * two agree when at most one role has holders.
  */
-export function peopleThroughRoles(holders: readonly (readonly string[])[], complete: boolean): PeopleCount {
-  return { kind: "counted", count: new Set(holders.flat()).size, complete };
+export function peopleThroughRoles(roles: readonly Pick<ListedRole, "user_count">[]): PeopleCount {
+  const counts = roles.map((role) => role.user_count);
+
+  return {
+    kind: "counted",
+    roles: roles.length,
+    least: Math.max(0, ...counts),
+    most: counts.reduce((sum, count) => sum + count, 0),
+  };
 }
 
 /**
- * The people who lose access with an API: counted through their roles where the API enforces them; anyone signing in
- * through an application that reaches it where it does not (their roles do not narrow anything there); or unknown, when
- * the operator's roles do not let the dashboard read roles.
+ * The people who lose access with an API: counted through its roles where the API enforces them, between the bounds
+ * {@link peopleThroughRoles} gives; anyone signing in through an application that reaches it where it does not (their
+ * roles do not narrow anything there); or unknown, when the operator's roles do not let the dashboard read roles.
  */
 export type PeopleCount =
-  | Readonly<{ kind: "counted"; count: number; complete: boolean }>
+  | Readonly<{ kind: "counted"; roles: number; least: number; most: number }>
   | Readonly<{ kind: "anyone" }>
   | Readonly<{ kind: "unknown"; scope: string }>;
 
@@ -125,20 +130,36 @@ export type AccessAtStake = Readonly<{
   people: PeopleCount;
 }>;
 
-/** "1 application", "2 people", "at least 500 people". */
+/** "1 application", "1,204 people", "at least 500 applications". */
 export function counted(count: number, one: string, many: string, complete = true): string {
-  return `${complete ? "" : "at least "}${count} ${count === 1 ? one : many}`;
+  return `${complete ? "" : "at least "}${count.toLocaleString("en")} ${count === 1 ? one : many}`;
+}
+
+/** "12 people", or "between 120 and 148 people" when someone may hold more than one of the roles. */
+function peopleWords(people: Extract<PeopleCount, { kind: "counted" }>): string {
+  return people.least === people.most
+    ? counted(people.most, "person", "people")
+    : `between ${people.least.toLocaleString("en")} and ${people.most.toLocaleString("en")} people`;
+}
+
+/** Why the people are a range: the roles' holders added up count twice whoever holds two of them. */
+function rangeWords(people: Extract<PeopleCount, { kind: "counted" }>): string {
+  return people.least === people.most
+    ? ""
+    : ` Its ${people.roles} roles have ${people.most.toLocaleString("en")} holders between them, and someone holding two counts in both.`;
 }
 
 /**
  * What deleting the API stops, in a sentence: the applications and the people who lose access, or what is not known and
- * why. "Tokens for Reports API: 2 applications and 148 people lose access."
+ * why. "Tokens for Reports API: 2 applications and 148 people lose access."; "…: 2 applications and between 120 and 148
+ * people lose access. Its 3 roles have 148 holders between them, and someone holding two counts in both."
  */
 export function deletionStops(name: string, stake: AccessAtStake): string {
   const { applications, people } = stake;
   const apps = "unknown" in applications ? null : applications;
   const appsWords = apps === null ? null : counted(apps.count, "application", "applications", apps.complete);
-  const peopleWords = people.kind === "counted" ? counted(people.count, "person", "people", people.complete) : null;
+  const peoplePart = people.kind === "counted" ? peopleWords(people) : null;
+  const range = people.kind === "counted" ? rangeWords(people) : "";
   const scopes = [
     ...("unknown" in applications ? [applications.unknown] : []),
     ...(people.kind === "unknown" ? [people.scope] : []),
@@ -161,14 +182,14 @@ export function deletionStops(name: string, stake: AccessAtStake): string {
           apps?.count === 1 ? "it" : "them"
         } everyone who signs in through ${apps?.count === 1 ? "it" : "them"}, since ${name} does not enforce roles.${unread}`;
   }
-  if (apps?.count === 0 && apps.complete && people.kind === "counted" && people.count === 0) {
-    return `Nothing live: no application can get a token for ${name}, and no role grants anything on it.`;
+  if (apps?.count === 0 && apps.complete && people.kind === "counted" && people.most === 0) {
+    return `Nothing live: no application can get a token for ${name}, and nobody holds a role granting anything on it.`;
   }
-  const parts = [appsWords, peopleWords].filter((part): part is string => part !== null);
+  const parts = [appsWords, peoplePart].filter((part): part is string => part !== null);
   if (parts.length === 0) {
     return `Tokens for ${name}, whoever holds them.${unread}`;
   }
-  const one = parts.length === 1 && (apps?.count ?? (people.kind === "counted" ? people.count : 0)) === 1;
+  const one = parts.length === 1 && (apps?.count ?? (people.kind === "counted" ? people.most : 0)) === 1;
 
-  return `Tokens for ${name}: ${parts.join(" and ")} ${one ? "loses" : "lose"} access.${unread}`;
+  return `Tokens for ${name}: ${parts.join(" and ")} ${one ? "loses" : "lose"} access.${range}${unread}`;
 }

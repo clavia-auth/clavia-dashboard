@@ -168,6 +168,24 @@ export class Management {
     return id;
   }
 
+  /** A role under a name no other test uses, granting these permissions of an API, given to these people: its id and name. */
+  async createRoleOn(
+    apiId: string,
+    permissions: readonly string[],
+    userIds: readonly string[],
+  ): Promise<{ id: string; name: string }> {
+    const name = `e2e-${Math.random().toString(36).slice(2, 10)}`;
+    const { id } = await this.call<{ id: string }>("POST", "/roles", {
+      name,
+      description: "Made by an end-to-end test.",
+      provisionable: false,
+      permissions: permissions.map((value) => ({ resource_server_id: apiId, value })),
+    });
+    if (userIds.length > 0) await this.call("POST", `/roles/${id}/users`, { user_ids: [...userIds] });
+
+    return { id, name };
+  }
+
   /** Signs a person out of Clavia everywhere, and has it tell the applications they signed in to. */
   async endSessions(userId: string): Promise<void> {
     await this.call("DELETE", `/users/${userId}/sessions`);
@@ -186,8 +204,14 @@ export class Management {
     return (await this.createApiNamed(permissions)).id;
   }
 
-  /** An API under a name no other test uses, with these permissions: its id, name and identifier. */
-  async createApiNamed(permissions: readonly string[] = []): Promise<{ id: string; name: string; identifier: string }> {
+  /**
+   * An API under a name no other test uses, with these permissions: its id, name and identifier. It enforces roles only
+   * when asked, as Clavia's default is.
+   */
+  async createApiNamed(
+    permissions: readonly string[] = [],
+    options: { enforceRoles?: boolean } = {},
+  ): Promise<{ id: string; name: string; identifier: string }> {
     const run = Math.random().toString(36).slice(2, 10);
     const name = `e2e API ${run}`;
     const identifier = `https://e2e-${run}.clavia.test/`;
@@ -196,6 +220,7 @@ export class Management {
       identifier,
       permissions: permissions.map((value) => ({ value, description: "" })),
       access_token_format: "opaque",
+      enforce_policies: options.enforceRoles ?? false,
     });
 
     return { id, name, identifier };

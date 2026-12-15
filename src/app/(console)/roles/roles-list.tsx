@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { RelativeTime } from "@/components/app/relative-time";
 import { Badge, Button, EmptyState, Pager } from "@/components/clavia";
-import type { Page, Role } from "@/core/management/schemas";
+import type { ListedRole, Page } from "@/core/management/schemas";
 
 /**
  * One page of roles as the list's card shows it: the table and its pager, or why there is nothing to show (no roles
@@ -16,7 +16,7 @@ export function RolesList({
   search,
   canCreate,
 }: {
-  roles: Page<Role>;
+  roles: Page<ListedRole>;
   search: string | undefined;
   canCreate: boolean;
 }) {
@@ -49,6 +49,9 @@ export function RolesList({
           <thead>
             <tr>
               <th scope="col">Role</th>
+              <th scope="col" className="cl-num">
+                Holders
+              </th>
               <th scope="col">Notes</th>
               <th scope="col">Created</th>
               <th scope="col">
@@ -68,7 +71,7 @@ export function RolesList({
   );
 }
 
-function RoleRow({ role }: { role: Role }) {
+function RoleRow({ role }: { role: ListedRole }) {
   const href = `/roles/${role.id}` as Route;
 
   return (
@@ -79,6 +82,7 @@ function RoleRow({ role }: { role: Role }) {
           {role.description !== "" ? <span className="cl-sub">{role.description}</span> : null}
         </Link>
       </td>
+      <td className="cl-num">{role.user_count.toLocaleString("en")}</td>
       <td>
         {role.provisionable ? (
           <Badge outline>Directory may grant it</Badge>

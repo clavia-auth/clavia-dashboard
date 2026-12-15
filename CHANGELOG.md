@@ -15,6 +15,21 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   method's Settings) now reads the record again and shows it as it is, with the operator's changes kept on top and a
   notice saying so, for them to review and save again. Every one of those forms sends only what the operator changed,
   so a save never restates a setting someone else just changed. Switching a sign-in method on or off says so too.
+- **The facts Clavia 0.16 gives, in place of the dashboard's workarounds** (#214), with `@clavia-auth/core` 0.18 and
+  `@clavia-auth/next` 0.16, generated from Clavia 0.16.0 (clavia-auth/clavia#431), which this release needs:
+  - **Who loses an API**: Delete API… and removing a permission read the roles Clavia lists on the API, each with how
+    many people hold it, instead of every role (up to 500) and each one's holders. Nothing is capped any more, so no
+    count is "at least". Clavia counts holders per role, and someone holding two of the API's roles is in both counts,
+    so where several roles have holders the dialog gives the people as a range ("between 120 and 148 people") and
+    says why. The roles list gains a Holders column, and a role's page counts its holders from the role itself.
+  - **Self-registration** says how the server is set (off, token or open) and how long it keeps unused registrations,
+    as Clavia reports them, instead of guessing from discovery and stating the defaults; the access tokens filter by
+    state.
+  - **Keys**: Rotate… says until when the active key stays published, as a date; Revoke… and A key may be exposed…
+    say how many live access tokens the revocation takes ("12 tokens, and about 1,900 older ones"), counted by Clavia
+    when the dialog opens.
+  - **The overview** checks whether breached passwords are refused, with `read:connections`, and recommends turning
+    `CLAVIA_BREACHED_PASSWORD_CHECK` on where it is off.
 - **An API's Authorization tab, from what Clavia 0.16 says** (#249, clavia-auth/clavia#453): Try a decision shows the
   version of the model the decision was asked against, as Clavia names it in the answer, under "Model version"; it no
   longer reads the model in force apart, which could be a version saved since. Relationships names the people,

@@ -146,7 +146,19 @@ export class ClaviaManagementApi implements ManagementApi {
     };
 
     this.roles = {
-      list: (query) => byIds(query, () => call(api.roles.list({ ...listParameters(query), ...idsParameter(query) }))),
+      list: (query = {}) => {
+        const { resourceServer, ...rest } = query;
+
+        return byIds(query, () =>
+          call(
+            api.roles.list({
+              ...listParameters(rest),
+              ...idsParameter(rest),
+              ...(resourceServer === undefined ? {} : { resource_server: resourceServer }),
+            }),
+          ),
+        );
+      },
       get: (roleId) => call(api.roles.get(roleId)),
       create: (role) => call(api.roles.create(role)),
       update: (roleId, changes) => call(api.roles.update(roleId, changes)),
@@ -163,6 +175,7 @@ export class ClaviaManagementApi implements ManagementApi {
       update: (name, changes) => call(api.connections.update(name, changes), "changed"),
       delete: (name) => call(api.connections.delete(name)),
       refreshMetadata: (name) => call(api.connections.refreshMetadata(name)),
+      passwordScreening: () => call(api.connections.getPasswordScreening()),
     };
 
     this.signingKeys = {
@@ -170,6 +183,7 @@ export class ClaviaManagementApi implements ManagementApi {
       rotate: (options) => call(api.signingKeys.rotate(options?.revoke === true ? { revoke: true } : undefined)),
       prepareNext: () => call(api.signingKeys.prepareNext()),
       revoke: (kid) => call(api.signingKeys.revoke(kid)),
+      previewRevocation: (kid) => call(api.signingKeys.previewRevocation(kid)),
     };
 
     this.samlKeys = {
@@ -184,7 +198,9 @@ export class ClaviaManagementApi implements ManagementApi {
     };
 
     this.initialAccessTokens = {
-      list: (query) => call(api.initialAccessTokens.list(listParameters(query))),
+      list: ({ state, ...query } = {}) =>
+        call(api.initialAccessTokens.list({ ...listParameters(query), ...(state === undefined ? {} : { state }) })),
+      policy: () => call(api.initialAccessTokens.getClientRegistration()),
       issue: (token) => call(api.initialAccessTokens.issue(token)),
       revoke: (tokenId) => call(api.initialAccessTokens.revoke(tokenId)),
     };

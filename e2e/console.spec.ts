@@ -127,6 +127,13 @@ test("a next signing key is published before it signs", async ({ page }) => {
   await expect(page.getByRole("cell", { name: "Next", exact: true })).toBeVisible();
   await expect(page.getByText(/^The next key (has been|was) published/)).toBeVisible();
   await expect(page.getByText("There is no next key")).toHaveCount(0);
+
+  // Rotating would retire the active key until a date Clavia gives; the dialog says it, and nothing is rotated here.
+  await page.getByRole("button", { name: "Rotate…" }).click();
+  const rotate = page.getByRole("dialog", { name: "Rotate the signing key?" });
+  await expect(rotate.getByText(/retires: still published until \d{1,2} \w+ \d{4}, it verifies/)).toBeVisible();
+  await rotate.getByRole("button", { name: "Cancel" }).click();
+  await expect(rotate).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -157,6 +164,8 @@ test("the overview shows the posture first, charts the week's sign-ins, and says
   // Every check on demand: the operator the tests share reads them all.
   await page.getByRole("button", { name: /^All checks · \d+$/ }).click();
   await expect(page.getByText(/^Operators must sign in with a second factor|^Operators may sign in/)).toBeVisible();
+  // Whether breached passwords are screened, as the Management API reports the server's setting.
+  await expect(page.getByText(/^Breached-password screening is off$|^Breached passwords are refused$/)).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Sign-ins, last 7 days" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Sign-ins and refused sign-ins by day" })).toBeAttached();
   await expect(page.getByRole("heading", { level: 2, name: "What changed recently" })).toBeVisible();

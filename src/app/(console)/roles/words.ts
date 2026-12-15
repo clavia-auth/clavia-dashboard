@@ -17,9 +17,8 @@ export function fromPermissionKey(key: string): PermissionRef {
   return { resource_server_id: key.slice(0, at), value: key.slice(at + 1) };
 }
 
-/** "nobody", "1 holder", "1,204 holders"; "its holders" when the count is not known. */
-export function holdersPhrase(count: number | null): string {
-  if (count === null) return "its holders";
+/** "nobody", "1 holder", "1,204 holders". */
+export function holdersPhrase(count: number): string {
   if (count === 0) return "nobody";
 
   return count === 1 ? "1 holder" : `${count.toLocaleString("en")} holders`;
@@ -43,7 +42,7 @@ const TOKENS_BEFORE = "Tokens issued before keep their scopes until they expire.
  */
 export function changeBarText(
   role: string,
-  holders: number | null,
+  holders: number,
   { added, removed }: PermissionChanges,
 ): { title: string; body: string } {
   const count = added.length + removed.length;
@@ -57,12 +56,7 @@ export function changeBarText(
     return { title, body: `Nobody holds ${role} yet, so saving changes no one's token.` };
   }
   const one = holders === 1;
-  const who =
-    holders === null
-      ? `${role}'s holders`
-      : one
-        ? `The one person holding ${role}`
-        : `${role}'s ${holdersPhrase(holders)}`;
+  const who = one ? `The one person holding ${role}` : `${role}'s ${holdersPhrase(holders)}`;
   const [get, lose] = one ? ["gets", "loses"] : ["get", "lose"];
   const them = (keys: readonly string[]) => (keys.length === 1 ? "it" : "them");
   const what =

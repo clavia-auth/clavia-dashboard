@@ -80,6 +80,46 @@ describe("ClaviaManagementApi", () => {
     expect(new URL(requests[1]!.url).search).toBe("?page=2");
   });
 
+  it("lists the roles granting something on one API, each with how many hold it", async () => {
+    const { requests, api } = server(() =>
+      json({
+        items: [
+          {
+            id: "r1",
+            name: "Analyst",
+            description: "",
+            provisionable: false,
+            created_at: "2026-01-01T00:00:00Z",
+            user_count: 12,
+          },
+        ],
+        total: 1,
+        page: 1,
+        per_page: 100,
+      }),
+    );
+
+    const roles = await api.roles.list({ resourceServer: "rs_A7d2Kq9Lm4Xp1Zt8", page: 1, perPage: 100 });
+    await api.roles.list({ search: "analyst" });
+
+    expect(Object.fromEntries(new URL(requests[0]!.url).searchParams)).toEqual({
+      page: "1",
+      per_page: "100",
+      resource_server: "rs_A7d2Kq9Lm4Xp1Zt8",
+    });
+    expect(new URL(requests[1]!.url).search).toBe("?q=analyst");
+    expect(roles.items[0]?.user_count).toBe(12);
+  });
+
+  it("reads whether new passwords are screened against breached ones", async () => {
+    const { requests, api } = server(() => json({ breached_password_check: false }));
+
+    expect(await api.connections.passwordScreening()).toEqual({ breached_password_check: false });
+    expect(`${requests[0]?.method} ${requests[0]?.url}`).toBe(
+      "GET https://management.clavia.test/api/v1/password-screening",
+    );
+  });
+
   it("filters the audit trail with every parameter the contract defines", async () => {
     const { requests, api } = server(() => json(PAGE));
 
@@ -343,6 +383,22 @@ describe("ClaviaManagementApi", () => {
       ]);
     });
 
+    it("previews a key's revocation by its id, revoking nothing", async () => {
+      const preview = {
+        kid: "a/b",
+        status: "retired",
+        signed_from: "2026-01-15T10:00:00Z",
+        signed_until: "2026-03-01T00:00:00Z",
+        access_tokens: { exact: 12, estimated: 1890 },
+      };
+      const { requests, api } = server(() => json(preview));
+
+      expect(await api.signingKeys.previewRevocation("a/b")).toEqual(preview);
+      expect(`${requests[0]?.method} ${requests[0]?.url}`).toBe(
+        "GET https://management.clavia.test/api/v1/signing-keys/a%2Fb/revocation",
+      );
+    });
+
     it("says so when the keys live at another provider", async () => {
       const { api } = server(() =>
         json(
@@ -504,6 +560,29 @@ describe("ClaviaManagementApi", () => {
       expect(new URL(requests[0]!.url).pathname).toBe("/api/v1/initial-access-tokens");
       expect(new URL(requests[0]!.url).search).toBe("?page=2&per_page=25&q=acme");
       expect(page.items[0]?.description).toBe("Acme");
+    });
+
+    it("lists only the tokens in a state, when asked", async () => {
+      const { requests, api } = server(() => json(PAGE));
+
+      await api.initialAccessTokens.list({ state: "used_up", search: "acme" });
+
+      expect(Object.fromEntries(new URL(requests[0]!.url).searchParams)).toEqual({ q: "acme", state: "used_up" });
+    });
+
+    it("reads how registration is open on the server, and how long unused registrations are kept", async () => {
+      const policy = {
+        mode: "open",
+        unused_lifetime_days: 30,
+        open_unused_lifetime_days: 1,
+        open_idle_lifetime_days: 45,
+      };
+      const { requests, api } = server(() => json(policy));
+
+      expect(await api.initialAccessTokens.policy()).toEqual(policy);
+      expect(`${requests[0]?.method} ${requests[0]?.url}`).toBe(
+        "GET https://management.clavia.test/api/v1/client-registration",
+      );
     });
 
     it("issues a token with what was asked, and hands back its value", async () => {

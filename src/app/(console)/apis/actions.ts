@@ -86,7 +86,7 @@ export async function saveApiSettings(id: string, changes: unknown): Promise<Act
 
 /**
  * Who loses access if the API is deleted, for its confirmation to say: read when the dialog opens, never with the page,
- * since it reads every role and application. Null, with Clavia's reason, when it could not be read.
+ * since it reads the API's roles and every application. Null, with Clavia's reason, when it could not be read.
  */
 export async function accessAtStake(id: string): Promise<{ stake: AccessAtStake | null; message: string | null }> {
   const target = apiId.safeParse(id);

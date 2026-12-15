@@ -30,7 +30,7 @@ export function PermissionsEditor({
 }: {
   roleId: string;
   roleName: string;
-  holders: number | null;
+  holders: number;
   provisionable: boolean;
   apis: readonly Api[];
   /** The role's permissions, as `permissionKey`s, on every API, those not shown here included. */
@@ -99,7 +99,7 @@ export function PermissionsEditor({
         onClose={() => setConfirming(false)}
         title={`Take ${changes.removed.length === 1 ? "a permission" : `${changes.removed.length} permissions`} from ${roleName}?`}
         steps={[
-          `${holders === null ? "Its holders lose" : holders === 1 ? "The one person holding it loses" : `Its ${holdersPhrase(holders)} lose`} ${changes.removed.length === 1 ? "it" : "them"} from their next token, unless another of their roles grants ${changes.removed.length === 1 ? "it" : "them"}.`,
+          `${holders === 1 ? "The one person holding it loses" : `Its ${holdersPhrase(holders)} lose`} ${changes.removed.length === 1 ? "it" : "them"} from their next token, unless another of their roles grants ${changes.removed.length === 1 ? "it" : "them"}.`,
           ...(changes.added.length > 0
             ? [
                 `They get the ${changes.added.length === 1 ? "permission" : `${changes.added.length} permissions`} you added.`,

@@ -8,6 +8,7 @@ import { isManagementError } from "@/core/management/errors";
 import type { AuditEvent, ManagementScope, Page } from "@/core/management/schemas";
 import {
   operatorLines,
+  passwordScreeningLines,
   pkceLines,
   POSTURE_SCOPES,
   type PostureCheckName,
@@ -77,6 +78,7 @@ export const posture = cache(async (): Promise<Posture> => {
       if (registration === null) throw new Error("The Management API's registration could not be read.");
       return operatorLines(registration, amr);
     },
+    passwords: async () => passwordScreeningLines(await load(api.connections.passwordScreening())),
     pkce: async () => {
       const { items, total } = await firstPages((page) => api.clients.list({ page, perPage: PER_PAGE }));
       return pkceLines(items, total);

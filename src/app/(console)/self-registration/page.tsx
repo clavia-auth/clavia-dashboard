@@ -5,36 +5,41 @@ import { Suspense } from "react";
 import { Restricted } from "@/components/app/restricted";
 import { Card, Identifier, Notice, pageFrom, SearchField, TableSkeleton } from "@/components/clavia";
 import { publishedUrl } from "@/core/endpoints";
+import type { InitialAccessTokenState } from "@/core/management/schemas";
 import { discovery } from "@/server/discovery";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { IssueTokenDialog } from "./issue-token-dialog";
+import { StateFilter } from "./state-filter";
 import { TokensList } from "./tokens-list";
-import { openness, whoMayRegister } from "./words";
+import { stateFrom, unusedRegistrations, whoMayRegister } from "./words";
 
 export const metadata: Metadata = { title: "Self-registration" };
 
 const PER_PAGE = 25;
 
 /**
- * Software registering itself as an application (RFC 7591): how registration is open, as far as Clavia says, and the
- * initial access tokens that let a partner's software in, a page at a time.
+ * Software registering itself as an application (RFC 7591): how registration is open on the server and how long unused
+ * registrations are kept (`GET /client-registration`), the address discovery publishes, and the initial access tokens
+ * that let a partner's software in, a page at a time, by state.
  */
 export default async function SelfRegistrationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; state?: string }>;
 }) {
   const { operator, api } = await signedIn();
   if (!operator.can("read:initial_access_tokens")) {
     return <Restricted scope="read:initial_access_tokens" what="self-registration" />;
   }
-  const { q, page } = await searchParams;
+  const { q, page, state: asked } = await searchParams;
   const search = q?.trim() || undefined;
-  // How many applications registered with no token: the Management API's only sign of `open` registration, past or
-  // present, since it does not say how the server is set. The total of a one-row page.
-  const [metadata, unvetted] = await Promise.all([
+  const state = stateFrom(asked);
+  // How many applications registered with no token, whether registration is open now or was: the total of a one-row
+  // page.
+  const [policy, metadata, unvetted] = await Promise.all([
+    load(api.initialAccessTokens.policy()),
     discovery(),
     operator.can("read:clients")
       ? load(api.clients.list({ registration: "open", perPage: 1 })).then((page) => page.total)
@@ -63,16 +68,16 @@ export default async function SelfRegistrationPage({
         <dl className="cl-facts">
           <dt>Registration endpoint</dt>
           <dd>
-            {endpoint !== null ? (
-              <Identifier value={endpoint} name="the registration endpoint" />
-            ) : metadata === null ? (
-              "Unknown: Clavia's discovery document could not be read."
-            ) : (
+            {policy.mode === "off" ? (
               "None: Clavia publishes none while registration is off."
+            ) : endpoint !== null ? (
+              <Identifier value={endpoint} name="the registration endpoint" />
+            ) : (
+              "Unknown: Clavia's discovery document could not be read."
             )}
           </dd>
           <dt>Who may register</dt>
-          <dd>{whoMayRegister(openness(metadata !== null, endpoint))}</dd>
+          <dd>{whoMayRegister(policy.mode)}</dd>
           {unvetted !== null ? (
             <>
               <dt>Unvetted applications</dt>
@@ -91,8 +96,8 @@ export default async function SelfRegistrationPage({
           ) : null}
           <dt>Unused registrations</dt>
           <dd>
-            Deleted when never used: after 30 days, or a day if unvetted, unless the server says otherwise. The
-            server&apos;s daily <code className="cl-word">bin/clavia clients:purge-unused</code> does it.
+            {unusedRegistrations(policy)} The server&apos;s daily{" "}
+            <code className="cl-word">bin/clavia clients:purge-unused</code> does it.
           </dd>
         </dl>
         <Notice title="Set on the server">
@@ -110,9 +115,13 @@ export default async function SelfRegistrationPage({
       >
         <div className="cl-toolbar">
           <SearchField label="Search by description" />
+          <StateFilter />
         </div>
-        <Suspense key={`${search ?? ""}:${page ?? ""}`} fallback={<TableSkeleton columns={5} rows={5} />}>
-          <TokensTable search={search} page={pageFrom(page)} canIssue={canIssue} />
+        <Suspense
+          key={`${search ?? ""}:${page ?? ""}:${state ?? ""}`}
+          fallback={<TableSkeleton columns={5} rows={5} />}
+        >
+          <TokensTable search={search} state={state} page={pageFrom(page)} canIssue={canIssue} />
         </Suspense>
       </Card>
     </>
@@ -121,20 +130,23 @@ export default async function SelfRegistrationPage({
 
 async function TokensTable({
   search,
+  state,
   page,
   canIssue,
 }: {
   search: string | undefined;
+  state: InitialAccessTokenState | undefined;
   page: number;
   canIssue: boolean;
 }) {
   const { operator, api } = await signedIn();
-  const tokens = await load(api.initialAccessTokens.list({ search, page, perPage: PER_PAGE }));
+  const tokens = await load(api.initialAccessTokens.list({ search, state, page, perPage: PER_PAGE }));
 
   return (
     <TokensList
       tokens={tokens}
       search={search}
+      state={state}
       canIssue={canIssue}
       canRevoke={operator.can("delete:initial_access_tokens")}
     />

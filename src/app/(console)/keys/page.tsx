@@ -13,14 +13,8 @@ import { prepareNextSigningKey, revokeSigningKey, rotateAndRevokeSigningKey, rot
 import { CertificateButton } from "./certificate-dialog";
 import { keyCounts, renderedAt, signingKeys } from "./data";
 import { KeysFrame } from "./frame";
-import {
-  prepareNextDialog,
-  revokeDialog,
-  rotateAndRevokeDialog,
-  rotateDialog,
-  signingKeyDoes,
-  signingKeyLeaves,
-} from "./words";
+import { RevocationButton } from "./revocation-button";
+import { prepareNextDialog, rotateDialog, signingKeyDoes, signingKeyLeaves } from "./words";
 
 export const metadata: Metadata = { title: "Keys" };
 
@@ -57,11 +51,14 @@ export default async function SigningKeysPage() {
               action={rotateSigningKey}
             />
             {canDelete ? (
-              <ConsequenceButton
+              <RevocationButton
                 label="A key may be exposed…"
-                variant="danger-outline"
                 size="md"
-                {...rotateAndRevokeDialog({ active, next })}
+                revocation={{
+                  kind: "rotate-and-revoke",
+                  active: { kid: active.kid, created_at: active.created_at },
+                  next: next === null ? null : { kid: next.kid, created_at: next.created_at },
+                }}
                 action={rotateAndRevokeSigningKey}
               />
             ) : null}
@@ -185,11 +182,10 @@ function SigningState({ status }: { status: SigningKey["status"] }) {
 function KeyAction({ signingKey: key, canRevoke }: { signingKey: SigningKey; canRevoke: boolean }) {
   if (key.status === "retired" && canRevoke) {
     return (
-      <ConsequenceButton
+      <RevocationButton
         label="Revoke…"
-        variant="danger-outline"
         accessibleName={`Revoke key ${shortKid(key.kid)}`}
-        {...revokeDialog(key)}
+        revocation={{ kind: "revoke", key: { kid: key.kid, retired_at: key.retired_at } }}
         action={revokeSigningKey.bind(null, key.kid)}
       />
     );

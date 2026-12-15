@@ -21,7 +21,7 @@ export function RoleActions({
 }: {
   roleId: string;
   name: string;
-  holders: number | null;
+  holders: number;
   provisionable: boolean;
   canDelete: boolean;
 }) {
@@ -29,7 +29,7 @@ export function RoleActions({
   const items: MoreMenuItem[] = canDelete
     ? [{ label: "Delete role…", onSelect: () => setDeleting(true), danger: true }]
     : [];
-  const who = holders === null ? "everyone who holds it" : `its ${holdersPhrase(holders)}`;
+  const who = `its ${holdersPhrase(holders)}`;
 
   return (
     <>

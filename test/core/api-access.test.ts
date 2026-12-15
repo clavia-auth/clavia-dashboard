@@ -13,13 +13,13 @@ import type { Client, ClientGrant, ResourceServer, RoleWithPermissions } from "@
 
 import { client } from "../support/clients";
 
-const role = (id: string, name: string, permissions: [string, string][]): RoleWithPermissions => ({
+const role = (id: string, name: string, permissions: [string, string][], holders = 0): RoleWithPermissions => ({
   id,
   name,
   description: "",
   provisionable: false,
   created_at: "2026-03-14T09:00:00Z",
-  user_count: 0,
+  user_count: holders,
   permissions: permissions.map(([resource_server_id, value]) => ({
     resource_server_id,
     resource_server_identifier: `https://${resource_server_id}.test/`,
@@ -58,24 +58,25 @@ const unvetted = client({
 const idle = client({ client_id: "nightly-export", name: "Nightly export", grant_types: ["client_credentials"] });
 
 describe("who holds an API's permissions", () => {
-  it("keeps the roles holding one, with what they hold there, by name", () => {
-    const roles = rolesOnApi(
-      "rs_reports",
-      [
-        role("r2", "Support", [["rs_reports", "read:reports"]]),
-        role("r1", "Analyst", [
+  it("keeps the roles holding one, with what they hold there and how many hold them, by name", () => {
+    const roles = rolesOnApi("rs_reports", [
+      role("r2", "Support", [["rs_reports", "read:reports"]]),
+      role(
+        "r1",
+        "Analyst",
+        [
           ["rs_reports", "read:reports"],
           ["rs_reports", "export:reports"],
           ["rs_billing", "read:invoices"],
-        ]),
-        role("r3", "Billing", [["rs_billing", "read:invoices"]]),
-      ],
-      { r1: 12 },
-    );
+        ],
+        12,
+      ),
+      role("r3", "Billing", [["rs_billing", "read:invoices"]], 4),
+    ]);
 
     expect(roles).toEqual([
       { id: "r1", name: "Analyst", values: ["read:reports", "export:reports"], holders: 12 },
-      { id: "r2", name: "Support", values: ["read:reports"], holders: null },
+      { id: "r2", name: "Support", values: ["read:reports"], holders: 0 },
     ]);
   });
 
@@ -136,12 +137,18 @@ describe("the applications that can get a token for an API", () => {
     ]);
   });
 
-  it("counts people once, whatever number of roles they hold", () => {
-    expect(peopleThroughRoles([["u1", "u2"], ["u2", "u3"], []], true)).toEqual({
+  it("counts people between the most any role has and every role's holders added up, Clavia counting per role", () => {
+    expect(peopleThroughRoles([{ user_count: 120 }, { user_count: 28 }, { user_count: 0 }])).toEqual({
       kind: "counted",
-      count: 3,
-      complete: true,
+      roles: 3,
+      least: 120,
+      most: 148,
     });
+  });
+
+  it("counts people exactly when at most one role has holders, and nobody without a role", () => {
+    expect(peopleThroughRoles([{ user_count: 12 }, { user_count: 0 }])).toMatchObject({ least: 12, most: 12 });
+    expect(peopleThroughRoles([])).toEqual({ kind: "counted", roles: 0, least: 0, most: 0 });
   });
 });
 
@@ -150,24 +157,37 @@ describe("what deleting an API says it stops", () => {
     expect(
       deletionStops("Reports API", {
         applications: { count: 2, complete: true },
-        people: { kind: "counted", count: 148, complete: true },
+        people: { kind: "counted", roles: 1, least: 148, most: 148 },
       }),
     ).toBe("Tokens for Reports API: 2 applications and 148 people lose access.");
     expect(
       deletionStops("Reports API", {
-        applications: { count: 1, complete: true },
-        people: { kind: "counted", count: 500, complete: false },
+        applications: { count: 500, complete: false },
+        people: { kind: "counted", roles: 2, least: 1, most: 1 },
       }),
-    ).toBe("Tokens for Reports API: 1 application and at least 500 people lose access.");
+    ).toBe("Tokens for Reports API: at least 500 applications and 1 person lose access.");
+  });
+
+  it("gives the people as a range when someone may hold two of the roles, and says why", () => {
+    expect(
+      deletionStops("Reports API", {
+        applications: { count: 2, complete: true },
+        people: { kind: "counted", roles: 3, least: 1204, most: 1480 },
+      }),
+    ).toBe(
+      "Tokens for Reports API: 2 applications and between 1,204 and 1,480 people lose access. Its 3 roles have 1,480 holders between them, and someone holding two counts in both.",
+    );
   });
 
   it("says nothing live stops when nothing reaches it", () => {
     expect(
       deletionStops("Reports API", {
         applications: { count: 0, complete: true },
-        people: { kind: "counted", count: 0, complete: true },
+        people: { kind: "counted", roles: 1, least: 0, most: 0 },
       }),
-    ).toBe("Nothing live: no application can get a token for Reports API, and no role grants anything on it.");
+    ).toBe(
+      "Nothing live: no application can get a token for Reports API, and nobody holds a role granting anything on it.",
+    );
   });
 
   it("says anyone signing in loses it where the API does not enforce roles", () => {
@@ -199,6 +219,7 @@ describe("what deleting an API says it stops", () => {
 
   it("words a count", () => {
     expect(counted(1, "person", "people")).toBe("1 person");
-    expect(counted(500, "person", "people", false)).toBe("at least 500 people");
+    expect(counted(500, "application", "applications", false)).toBe("at least 500 applications");
+    expect(counted(1204, "person", "people")).toBe("1,204 people");
   });
 });

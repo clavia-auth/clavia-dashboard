@@ -27,3 +27,19 @@ export async function everyPage<T>(
 
   return { items, complete: false };
 }
+
+/**
+ * Every item of a list the Management API pages, however many pages it takes, one page after the other: for a list
+ * Clavia has already narrowed to what a view counts (the roles granting something on one API), where a cap would make
+ * the count a floor.
+ */
+export async function allPages<T>(read: (page: number, perPage: number) => Promise<Page<T>>): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 1; ; page++) {
+    const answer = await load(read(page, PER_PAGE));
+    items.push(...answer.items);
+    if (items.length >= answer.total || answer.items.length === 0) {
+      return items;
+    }
+  }
+}

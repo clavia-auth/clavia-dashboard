@@ -6,7 +6,7 @@ import { Restricted } from "@/components/app/restricted";
 import { Badge, Identifier } from "@/components/clavia";
 import { signedIn } from "@/server/operator";
 
-import { holderCount, roleById } from "./data";
+import { roleById } from "./data";
 import { RoleActions } from "./role-actions";
 
 export async function generateMetadata({ params }: { params: Promise<{ roleId: string }> }): Promise<Metadata> {
@@ -32,12 +32,12 @@ export default async function RoleLayout({
     return <Restricted scope="read:roles" what="roles" />;
   }
   const { roleId } = await params;
-  const [role, holders] = await Promise.all([roleById(roleId), holderCount(roleId)]);
+  const role = await roleById(roleId);
   const base = `/roles/${role.id}`;
   const tabs = [
     { label: "Settings", href: base as Route },
     { label: "Permissions", href: `${base}/permissions` as Route, count: role.permissions.length },
-    { label: "Holders", href: `${base}/holders` as Route, count: holders ?? undefined },
+    { label: "Holders", href: `${base}/holders` as Route, count: role.user_count },
     ...(operator.can("read:audit_events") ? [{ label: "Activity", href: `${base}/activity` as Route }] : []),
   ];
 
@@ -62,7 +62,7 @@ export default async function RoleLayout({
           <RoleActions
             roleId={role.id}
             name={role.name}
-            holders={holders}
+            holders={role.user_count}
             provisionable={role.provisionable}
             canDelete={operator.can("delete:roles")}
           />

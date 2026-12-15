@@ -288,9 +288,13 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   page wrapping itself in `KeysFrame` with the three lists' counts (`keyCounts()`, each list read once per request); a
   list a key management service holds (`409`) is said in place of the table. The signing keys' posture line is
   `signingPosture()` in `core/keys.ts`: a next key published for longer than relying parties keep the key set (an hour)
-  is in place. Each dialog's words are built in `keys/words.ts` and handed to a `ConsequenceButton`. **Self-registration**
-  (`app/(console)/self-registration/`) reads whether registration is on from the `registration_endpoint` discovery
-  publishes (`server/discovery.ts`): the Management API does not say whether the server is set to `token` or `open`.
+  is in place. Each dialog's words are built in `keys/words.ts` and handed to a `ConsequenceButton`; Rotate… dates when
+  the active key leaves the key set (its `retires_until`), and the two revocations (`RevocationButton`) ask Clavia how
+  many live access tokens they revoke when the dialog opens (`revocationCount`, `GET /signing-keys/{kid}/revocation`):
+  "12 tokens" counted exactly, "about 1,900" estimated. **Self-registration** (`app/(console)/self-registration/`) reads
+  how registration is open (`off`, `token`, `open`) and how long unused registrations are kept from the Management API
+  (`GET /client-registration`), the endpoint's address from discovery (`server/discovery.ts`), and filters the tokens by
+  state (`?state=`).
 - **A settings page saving as a whole** (a role's Permissions first): the editor keeps the choice in the browser, and
   the `ChangeBar`, placed last in the page's column, appears with the first change; its words say what saving does to
   the people concerned (`roles/words.ts`, `changeBarText`). A save that takes something live away from people goes
@@ -304,22 +308,25 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   a page of its own (`/applications/new`), not a dialog.
 - **An API's page** (`app/(console)/apis/[apiId]/`): the header names the audience, Roles enforced, the token format
   and whom it admits; More holds Delete API…, which counts the applications and people who lose access when it opens
-  (`accessAtStake`, rules in `core/api-access.ts`). Settings saves through one `ChangeBar` (`settings.ts`), asking first
-  for what can stop something live (JWT to opaque, roles enforced, unvetted applications refused, a stronger sign-in)
-  and saying what the API must then do. Permissions saves whole with its card's button, a removal confirmed with the
-  roles and grants that lose it, read while the tab shows (`holdersOnApi`). Machine access and Access for people are
+  (`accessAtStake`, rules in `core/api-access.ts`): the people from the roles Clavia lists on the API with their
+  `user_count`, a range when someone may hold two of them, never read holder by holder. Settings saves through one
+  `ChangeBar` (`settings.ts`), asking first for what can stop something live (JWT to opaque, roles enforced, unvetted
+  applications refused, a stronger sign-in) and saying what the API must then do. Permissions saves whole with its
+  card's button, a removal confirmed with the roles (and their holders) and grants that lose it, read while the tab
+  shows (`holdersOnApi`). Machine access and Access for people are
   `ClientGrantEditor` cards; switching whom the API admits is confirmed both ways (`user-access/words.ts`). Claims is
   `ClaimsTable`; Activity the API's own events (grants and tokens are recorded against the application).
 - **The overview** (`app/(console)/page.tsx`, its parts in `app/(console)/_overview/`): the security posture first
   (`core/posture.ts`: provisioning tokens Clavia flags as expiring, failing webhooks, the signing keys' rotation, the
-  Management API's sign-in strength, applications without PKCE; each check only with its scope, the attention lines
-  shown and every check on demand, a line's one action a link to where it is done), then the figures, then the week's
+  Management API's sign-in strength, breached-password screening (`GET /password-screening`), applications without
+  PKCE; each check only with its scope, the attention lines shown and every check on demand, a line's one action a link
+  to where it is done), then the figures, then the week's
   sign-ins, why sign-ins were refused and what changed recently. **A figure opens the set it counts**: each is a link
   to the list it counts, with the same filters and period (`_overview/figures.ts`; the audit log reads `period=24h` from
   when it renders, as the figure counts from when the overview did), a test parsing each link with the audit log's own
   `queryFrom()`. The refusals are read (the latest 500) and grouped by the reason Clavia records on each; the audit API
   does not aggregate. A part the operator's scopes keep from them is left out and a notice names its scope. Nothing is
-  shown that the Management API does not say (breached-password screening, how many sign-ins had a second factor).
+  shown that the Management API does not say (how many sign-ins had a second factor).
 - **The developer pages**: Endpoints starts with the issuer and discovery (`endpointsOverview()`), then what discovery
   publishes and what Clavia serves on the Management API's host (SCIM, and the Authorization API only where Clavia
   registered it); the **Token inspector** (`/tools/token-inspector`, was `/tools/jwt`) reads or builds a token in the
