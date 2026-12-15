@@ -7,6 +7,17 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-15
+
+**Every page on the Clavia design system.** The APIs, their authorization (a model editor with OpenFGA highlighting),
+keys, self-registration, the audit log, webhooks, the overview and the developer pages are rebuilt like the sections
+before them, and shadcn and Tailwind are gone: the dashboard ships a third of the CSS it did. For Clavia 0.15.0,
+released beside it; it works with Clavia 0.14 too.
+
+**Upgrading from 0.14**: nothing to do. No new scope, no new setting. Pages that moved keep their old addresses as
+permanent redirects: `/signing-keys` is `/keys`, `/initial-access-tokens` is `/self-registration`, `/tools/jwt` is
+`/tools/token-inspector`, and `/tools/authorization-request` is `/tools/try-sign-in`.
+
 ### Changed
 
 - **The whole dashboard on the Clavia design system, and nothing else** (#160). The last pieces of the previous
@@ -21,7 +32,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   its error on the line it points at. **Save and put in force** writes a new version. **Switch off…** says every decision
   is then refused; **Delete the store…** cannot be undone and asks for the API's name. **Versions** opens each version's
   model; **Relationships** names the people and roles a relationship names; **Try a decision** gives the answer as a
-  notice, with the kind of denial and the version of the model that answered. Nothing to do on upgrading: no new scope,
+  notice, with the kind of denial and the model in force when asked. Nothing to do on upgrading: no new scope,
   no new setting.
 - **An id nobody named reads as an id in every list** (#240): where the operator may not read a person's or an
   application's name, the overview and the role, API, webhook and sign-in method activities show the start of its id
@@ -799,7 +810,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.2...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.2...v0.15.0
 [0.14.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.13.1...v0.14.0
