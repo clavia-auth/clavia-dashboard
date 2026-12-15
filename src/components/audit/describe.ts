@@ -102,6 +102,10 @@ export type Tone = "neutral" | "positive" | "warning" | "danger";
 /** The periods the audit log offers, by their value in the URL. */
 export const PERIODS = { "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days" } as const;
 
+export function isPeriod(value: string): value is keyof typeof PERIODS {
+  return Object.hasOwn(PERIODS, value);
+}
+
 /** Every event type the dashboard knows, in the order the filter lists them. */
 export const ALL_EVENT_TYPES = Object.keys(EVENT_TYPES) as AuditEventType[];
 
@@ -137,38 +141,50 @@ export function targetLabel(type: string): string {
   return Object.hasOwn(TARGET_TYPES, type) ? TARGET_TYPES[type as keyof typeof TARGET_TYPES] : type;
 }
 
-const TARGET_PATHS: Readonly<Partial<Record<AuditTargetType, string>>> = {
-  user: "/users",
-  client: "/applications",
-  resource_server: "/apis",
-  role: "/roles",
-  connection: "/connections",
-  webhook: "/webhooks",
-};
+/** Every kind of target the contract names, in the order the audit log's filters list them. */
+export const AUDIT_TARGET_TYPES = Object.keys(TARGET_TYPES) as AuditTargetType[];
 
-/**
- * Where an event's target lives in the dashboard; null for what has no page (a key, an initial access token, a
- * provisioning token) and for a kind the dashboard does not know.
- */
-export function targetHref(type: string, id: string): Route | null {
-  const path = Object.hasOwn(TARGET_PATHS, type) ? TARGET_PATHS[type as AuditTargetType] : undefined;
-
-  return path === undefined ? null : (`${path}/${encodeURIComponent(id)}` as Route);
+export function isTargetType(value: string): value is AuditTargetType {
+  return Object.hasOwn(TARGET_TYPES, value);
 }
 
-/** Who acted, in a few words. */
-export function actorLabel(actor: AuditEvent["actor"]): string {
-  switch (actor.kind) {
-    case "person":
-      return "User";
-    case "application":
-      return "Application";
-    case "provisioning":
-      return "Directory";
-    case "system":
-      return "System";
-    case "anonymous":
-      return "Anonymous";
+/**
+ * Where an event's target lives in the dashboard. A user, an application, an API, a role, a sign-in method and a
+ * webhook have a page of their own; a key, an initial access token and a provisioning token are a row of a list, so
+ * the link is to that list (a provisioning token's, its sign-in method's Provisioning tab, when the event names the
+ * method). Null for a kind the dashboard does not know.
+ */
+export function targetHref(type: string, id: string, details: AuditEvent["details"] = {}): Route | null {
+  const own = (path: string) => `${path}/${encodeURIComponent(id)}` as Route;
+  switch (type) {
+    case "user":
+      return own("/users");
+    case "client":
+      return own("/applications");
+    case "resource_server":
+      return own("/apis");
+    case "role":
+      return own("/roles");
+    case "connection":
+      return own("/connections");
+    case "webhook":
+      return own("/webhooks");
+    case "signing_key":
+      return "/keys";
+    case "encryption_key":
+      return "/keys/encryption";
+    case "saml_key":
+      return "/keys/saml";
+    case "initial_access_token":
+      return "/self-registration";
+    case "provisioning_token": {
+      const connection = details.connection;
+      return typeof connection === "string" && connection !== ""
+        ? (`/connections/${encodeURIComponent(connection)}/provisioning` as Route)
+        : null;
+    }
+    default:
+      return null;
   }
 }
 

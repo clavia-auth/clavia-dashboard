@@ -1,42 +1,28 @@
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { RelativeTime } from "@/components/app/relative-time";
+import { Notice } from "@/components/clavia";
+import { formatDate } from "@/core/connections";
+import { secondSecretUntil } from "@/core/webhooks";
 import { signedIn } from "@/server/operator";
 
+import { renderedAt } from "../data";
 import { webhookById } from "./data";
 import { WebhookSettingsForm } from "./settings-form";
 
+/**
+ * A webhook's Settings: its address, its description and the events it hears, saved with the card's button. While a
+ * rotated secret still signs, a notice says until when.
+ */
 export default async function WebhookSettingsPage({ params }: { params: Promise<{ webhookId: string }> }) {
   const { operator } = await signedIn();
   const { webhookId } = await params;
   const webhook = await webhookById(webhookId);
+  const twoSecrets = secondSecretUntil(webhook, renderedAt());
 
   return (
     <>
-      {webhook.disabled_reason === "failing" ? (
-        <Alert variant="destructive">
-          <AlertTitle>Clavia switched this webhook off</AlertTitle>
-          <AlertDescription>
-            Every delivery to it failed for five days. Switch it on again once the receiver answers: its deliveries show
-            why they failed.
-          </AlertDescription>
-        </Alert>
-      ) : webhook.failing_since !== null ? (
-        <Alert>
-          <AlertTitle>Deliveries are failing</AlertTitle>
-          <AlertDescription>
-            Every delivery since <RelativeTime value={webhook.failing_since} /> has failed. After five days Clavia
-            switches the webhook off.
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {webhook.previous_secret_until !== null && new Date(webhook.previous_secret_until) > new Date() ? (
-        <Alert>
-          <AlertTitle>A secret was rotated</AlertTitle>
-          <AlertDescription>
-            The previous one signs beside the new one until <RelativeTime value={webhook.previous_secret_until} />, so
-            the receiver can switch without missing a delivery.
-          </AlertDescription>
-        </Alert>
+      {twoSecrets !== null ? (
+        <Notice title="Two secrets sign every delivery">
+          {`The secret was rotated: the previous one signs beside the new one until ${formatDate(twoSecrets.toISOString())}, so the receiver can switch without missing a delivery.`}
+        </Notice>
       ) : null}
       <WebhookSettingsForm
         webhook={webhook}

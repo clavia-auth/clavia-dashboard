@@ -1,22 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
-import { TextField } from "@/components/app/form-fields";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
+import { useStartOver } from "@/components/app/use-start-over";
+import { Button, Card, Field, Notice } from "@/components/clavia";
 import { EventPicker } from "@/components/webhooks/event-picker";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { FieldGroup } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
 import type { Webhook } from "@/core/management/schemas";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { updateWebhook } from "../actions";
 
 /**
- * Where an endpoint points and what it hears. `retarget` is whether the operator may change those
- * (Clavia also asks for `read:audit_events`); without it only the description is theirs to edit.
+ * Where a webhook posts, what it is, and what it hears, saved with the card's button. `editable` is whether the
+ * operator may change it at all (`update:webhooks`); `retarget` whether they may change the address and the events,
+ * which Clavia also asks `read:audit_events` for: streaming the log is reading it. The fields start again from
+ * Clavia's copy whenever it changes.
  */
 export function WebhookSettingsForm({
   webhook,
@@ -29,53 +28,79 @@ export function WebhookSettingsForm({
 }) {
   const [state, action, pending] = useActionState(updateWebhook.bind(null, webhook.id, editable && retarget), IDLE);
   useActionFeedback(state);
+  // Controlled, so a refusal keeps what was typed: React resets an uncontrolled form once its action is done.
+  const [url, setUrl] = useState(webhook.url);
+  const [description, setDescription] = useState(webhook.description);
+  useStartOver(webhook.updated_at, () => {
+    setUrl(webhook.url);
+    setDescription(webhook.description);
+  });
 
   return (
-    <Card>
-      <form action={action}>
-        <CardHeader>
-          <CardTitle>Settings</CardTitle>
-          <CardDescription>
-            {retarget
-              ? "A new URL is checked as at creation. Changing the events applies to what happens from now on."
-              : "Your roles do not grant read:audit_events, which Clavia asks for before the URL or the events change."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="py-6">
-          <fieldset disabled={!editable || pending}>
-            <FieldGroup>
-              <TextField
-                name="url"
-                label="URL"
-                type="url"
-                inputMode="url"
-                defaultValue={webhook.url}
-                required
-                maxLength={2048}
-                disabled={!retarget}
-                error={fieldError(state, "url")}
-              />
-              <TextField
-                name="description"
-                label="Description"
-                defaultValue={webhook.description}
-                maxLength={120}
-                className="max-w-md"
-                error={fieldError(state, "description")}
-              />
-              <EventPicker defaultValue={webhook.events} disabled={!retarget} error={fieldError(state, "events")} />
-            </FieldGroup>
-          </fieldset>
-        </CardContent>
-        {editable ? (
-          <CardFooter className="justify-end border-t">
-            <Button type="submit" disabled={pending}>
-              {pending ? <Spinner /> : null}
+    <form action={action}>
+      <Card
+        title="Settings"
+        description="Changing the address or the events needs read:audit_events as well: streaming the log is reading it."
+        footer={
+          editable ? (
+            <Button variant="primary" type="submit" disabled={pending} aria-busy={pending}>
               Save settings
             </Button>
-          </CardFooter>
-        ) : null}
-      </form>
-    </Card>
+          ) : undefined
+        }
+      >
+        <div className="cl-form">
+          {!editable ? (
+            <Notice title="Read only">
+              Your roles do not grant <code className="cl-word">update:webhooks</code>, so you can see this webhook but
+              not change it.
+            </Notice>
+          ) : !retarget ? (
+            <Notice title="The address and the events are read only">
+              Your roles do not grant <code className="cl-word">read:audit_events</code>, which Clavia asks for before
+              they change. The description is yours to edit.
+            </Notice>
+          ) : null}
+          <fieldset className="cl-fieldset" disabled={!editable || pending}>
+            <div className="cl-form">
+              <Field
+                label="URL"
+                help="https only. An address on a private network is refused, now and before every delivery."
+                error={fieldError(state, "url")}
+              >
+                <input
+                  className="cl-input cl-input-mono"
+                  name="url"
+                  type="url"
+                  inputMode="url"
+                  required
+                  maxLength={2048}
+                  autoComplete="off"
+                  disabled={!retarget}
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                />
+              </Field>
+              <Field label="Description" optional error={fieldError(state, "description")}>
+                <input
+                  className="cl-input"
+                  name="description"
+                  maxLength={120}
+                  autoComplete="off"
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </Field>
+              <EventPicker
+                defaultValue={webhook.events}
+                version={webhook.updated_at}
+                disabled={!retarget}
+                error={fieldError(state, "events")}
+              />
+            </div>
+          </fieldset>
+        </div>
+      </Card>
+    </form>
   );
 }

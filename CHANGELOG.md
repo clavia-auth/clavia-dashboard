@@ -44,6 +44,19 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   and expiry; **Issue access token…** shows the new token once, with the registration endpoint to give the partner,
   and revoking one asks for its description. The old addresses, `/signing-keys` and `/initial-access-tokens`, lead to
   the new ones. Nothing to do on upgrading: no new scope, no new setting.
+- **Audit log and webhooks on the Clavia design system** (#158). The **audit log** filters by kind of event
+  (Sign-ins, Refusals, Tokens issued, Consents, Changes to people, to applications, to settings, Keys) or by one event
+  type, by outcome and by period; a filter another page sets (the thing an event is about, the person, the
+  application) shows as a chip you can remove. Its columns are When, Event, Who, To what and From, and each event
+  opens whole: its type, outcome, who acted and through which application, from which address and browser, its
+  details and ID, and links to everything about the same thing, person or application. Filtering on an encryption or
+  SAML key, an initial access token, a provisioning token or a webhook now works: those filters were shown and
+  ignored. **Export CSV** downloads every event the filters match, up to 10,000; past that the button says to narrow
+  the period or the filters. A **webhook** now has a notice while its deliveries fail (for how long, what the receiver
+  answers, and the day Clavia switches it off), and tabs Settings, Deliveries and a new Activity. Its actions move to
+  More: **Send a test event**, **Rotate the signing secret…** (which says both secrets sign for 24 hours, then shows
+  the new one once), **Switch off…** and **Delete webhook…**, whose name must be typed. Nothing to do on upgrading: no
+  new scope, no new setting.
 
 ## [0.14.2] - 2026-12-14
 

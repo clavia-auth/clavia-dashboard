@@ -1965,3 +1965,101 @@
 .cl-skeleton-code {
   height: 96px;
 }
+
+/* Audit log and webhooks */
+/* A time in a table: its digits aligned, on one line. */
+.cl-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* What a toolbar holds at its far end: an export beside the filters. */
+.cl-toolbar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+/* The filters no select shows, as chips under the toolbar, and the way back to everything. */
+.cl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cl-filter-chip {
+  height: 26px;
+  padding-right: 4px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cl-filter-chip a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-muted);
+}
+.cl-filter-chip a:hover {
+  color: var(--ink);
+  background: var(--line-soft);
+}
+.cl-chips-clear {
+  font-size: 12.5px;
+  color: var(--link);
+}
+.cl-audit-table {
+  min-width: 900px;
+}
+/* The chevron of a row that opens a dialog rather than a page: a button that looks like the link. */
+.cl-table button.cl-row-open {
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+.cl-table button.cl-row-open:hover {
+  color: var(--ink);
+  background: var(--line-soft);
+}
+.cl-table button.cl-row-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Links side by side, wrapping: the audit log filtered on what an event names. */
+.cl-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* Which events a webhook hears: the switch, then the types by section and group. */
+.cl-event-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.cl-event-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cl-event-section + .cl-event-section {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-soft);
+}
+.cl-event-group {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
