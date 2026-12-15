@@ -7,6 +7,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-15
+
+What Clavia 0.16 says, in place of the dashboard's workarounds: who loses an API and how many hold each role, how
+clients may register, when a key retires and what revoking it takes, whether passwords are screened, which model
+answered a decision, the people behind a relationship in one request, and the overview's second-factor share and new
+accounts. A change saved over someone else's now shows the record as it is, the operator's edits kept on top.
+**Upgrading from 0.15.2**: this release needs **Clavia 0.16.0**, whose Management API it reads (the registration
+policy, a revocation's preview, the password screening, the roles on an API); run Clavia 0.16.0 first. Clavia
+0.16.0's deploy kits already name this release.
+
 ### Added
 
 - **The overview's two missing figures** (#258), from Clavia 0.16 (clavia-auth/clavia#449): under the sign-ins of the
@@ -879,7 +889,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.2...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.2...v0.15.0
