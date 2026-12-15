@@ -86,8 +86,9 @@ test("try a sign-in builds a request Clavia takes", async ({ page, context }) =>
   const clavia = await context.newPage();
   await clavia.goto((await address.textContent()) ?? "");
 
-  // Clavia took the request: it asks who is signing in, rather than showing an error.
-  await expect(clavia.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  // Clavia took the request: it holds it and asks who is signing in, rather than showing an error at
+  // /oauth2/authorize. Found by its address, not its heading's words, which Clavia rewords and translates.
+  await expect(clavia).toHaveURL(/\/auth\/login\?/);
   await clavia.close();
 
   await page
