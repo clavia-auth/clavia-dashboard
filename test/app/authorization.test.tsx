@@ -166,12 +166,13 @@ describe("the views of an API's authorization", () => {
     expect(markup).not.toContain('class="cl-tabs" aria-label="Authorization"');
   });
 
-  it("say Off and no store when authorization was never switched on", async () => {
+  it("say Off and no more when authorization was never switched on: the view says there is no store (#243)", async () => {
     authorization = null;
     const markup = await render(AuthorizationLayout({ params, children: null }));
 
     expect(markup).toMatch(/>Off</);
-    expect(markup).toContain("No store yet");
+    expect(markup).not.toContain("No store yet");
+    expect(markup).not.toContain("the store&#x27;s ID");
   });
 
   it("are not offered on a system API", async () => {

@@ -2095,6 +2095,18 @@
   max-width: 100%;
   overflow-x: auto;
 }
+/* At a phone's width the four views take two rows of two rather than scroll out of sight (issue 243). */
+@media (max-width: 480px) {
+  .cl-segmented.cl-views {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    overflow-x: visible;
+  }
+  .cl-segmented.cl-views a {
+    justify-content: center;
+  }
+}
 .cl-segmented a {
   display: inline-flex;
   align-items: center;

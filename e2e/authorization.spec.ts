@@ -70,7 +70,7 @@ test.describe("an API's authorization", () => {
 
     await page.goto(`apis/${api.id}/authorization/versions`);
 
-    await expect(page.getByText("No store yet").first()).toBeVisible();
+    await expect(page.getByText("No store yet")).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -124,6 +124,9 @@ test.describe("an API's authorization", () => {
     await expect(confirm).toBeDisabled();
     await deletion.getByLabel(`Type ${api.name} to confirm`).fill(api.name);
     await confirm.click();
+    // The store is gone: a view that reads it says so (the status line says Off, and no more, #243).
+    await expect(page.getByText("Off", { exact: true })).toBeVisible();
+    await views(page).getByRole("link", { name: "Versions" }).click();
     await expect(page.getByText("No store yet")).toBeVisible();
     expect(errors).toEqual([]);
   });

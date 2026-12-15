@@ -45,9 +45,8 @@ export default async function AuthorizationLayout({ params, children }: Props) {
           ) : (
             <StatusChip state="recommended">Off</StatusChip>
           )}
-          {authorization === null ? (
-            <span className="cl-muted">No store yet</span>
-          ) : (
+          {/* Without a store the line says Off and no more: the view below says what that means (#243). */}
+          {authorization === null ? null : (
             <Identifier
               value={authorization.store_id}
               shown={shortUlid(authorization.store_id)}

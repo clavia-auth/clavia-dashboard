@@ -80,6 +80,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Fixed
 
+- **An API's authorization views all show on a phone, and "No store yet" is said once** (#243): under 480 px the four
+  views (Model, Versions, Relationships, Try a decision) take two rows of two instead of scrolling out of sight, and
+  without a store the line beside them says Off and leaves the explanation to the view.
 - **A secret shown once is readable on a phone** (#231): its box shared the row with **Show** and **Copy** and was left
   about 134 px, four lines for a 43-character secret; it now takes the row when the dialog is that narrow, the two
   buttons under it, and keeps them beside it on a wider screen.
