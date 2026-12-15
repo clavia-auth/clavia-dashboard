@@ -133,6 +133,7 @@ describe("ClaviaManagementApi", () => {
       outcome: "failure",
       since: new Date("2026-01-01T00:00:00Z"),
       until: new Date("2026-01-02T00:00:00Z"),
+      amr: "mfa",
     });
 
     expect(Object.fromEntries(new URL(requests[0]!.url).searchParams)).toEqual({
@@ -146,6 +147,18 @@ describe("ClaviaManagementApi", () => {
       outcome: "failure",
       since: "2026-01-01T00:00:00.000Z",
       until: "2026-01-02T00:00:00.000Z",
+      amr: "mfa",
+    });
+  });
+
+  it("lists the users created from an instant, when asked", async () => {
+    const { requests, api } = server(() => json(PAGE));
+
+    await api.users.list({ perPage: 1, createdSince: new Date("2026-12-14T00:00:00Z") });
+
+    expect(Object.fromEntries(new URL(requests[0]!.url).searchParams)).toEqual({
+      per_page: "1",
+      created_since: "2026-12-14T00:00:00.000Z",
     });
   });
 
