@@ -115,4 +115,10 @@
   [hidden]:where(:not([hidden="until-found"])) {
     display: none !important;
   }
+  /* The design system's ring, for whatever a cl- class gives none of its own: a link in prose, a summary (issue 246).
+     A cl- control's own ring, outside this layer, wins. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }

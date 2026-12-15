@@ -85,6 +85,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Fixed
 
+- **The keyboard focus ring is the design system's everywhere** (#246): since shadcn left, an element no design-system
+  style covers (a link in a sentence, a disclosure) showed the browser's own ring; it now shows the same ring as every
+  button and field.
 - **An API's authorization views all show on a phone, and "No store yet" is said once** (#243): under 480 px the four
   views (Model, Versions, Relationships, Try a decision) take two rows of two instead of scrolling out of sight, and
   without a store the line beside them says Off and leaves the explanation to the view.

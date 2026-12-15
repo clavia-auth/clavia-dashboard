@@ -833,11 +833,15 @@
   align-items: start;
 }
 /* Cards one above the other, in one column of .cl-columns. */
+/* A column of blocks or cards, one per item (an API an application may call); a list reads as one too (issue 246). */
 .cl-stack {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .cl-row {
   display: grid;
@@ -1414,15 +1418,6 @@
 }
 .cl-command .cl-code {
   align-self: stretch;
-}
-/* Cards one under another, one per item (an API an application may call). */
-.cl-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 /* A heading over a run of cards, and what they are about. */
 .cl-section-head {
