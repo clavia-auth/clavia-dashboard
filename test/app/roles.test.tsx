@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RoleActivityPage from "@/app/(console)/roles/[roleId]/activity/page";
-import { byWhom, whatHappened } from "@/app/(console)/roles/[roleId]/activity/what-happened";
+import { whatHappened } from "@/app/(console)/roles/[roleId]/activity/what-happened";
 import RoleHoldersPage from "@/app/(console)/roles/[roleId]/holders/page";
 import RoleLayout from "@/app/(console)/roles/[roleId]/layout";
 import RoleSettingsPage from "@/app/(console)/roles/[roleId]/page";
@@ -437,13 +437,19 @@ describe("a role's activity", () => {
     expect(whatHappened(event({ type: "role.deleted", details: {} }))).toBe("Deleted");
   });
 
-  it("says who acted: a person by their address when it is known", () => {
-    expect(byWhom(event({}).actor, { [ADA.id]: ADA.email })).toBe(ADA.email);
-    expect(byWhom(event({}).actor, {})).toBe("An operator");
-  });
+  it("names who acted as every list does: a person by their address, Clavia, someone not signed in", async () => {
+    signedIn.scopes = [...signedIn.scopes, "read:audit_events"];
+    const nobody = { user_id: null, client_id: null, provisioning_token_id: null } as const;
+    events = page([
+      event({}),
+      event({ id: "e2", actor: { kind: "system", ...nobody } }),
+      event({ id: "e3", actor: { kind: "anonymous", ...nobody } }),
+    ]);
+    const markup = await html(RoleActivityPage({ params }));
 
-  it("names the system actor Clavia: a shell command or the server on its own, nobody in the dashboard", () => {
-    expect(byWhom({ ...event({}).actor, kind: "system", user_id: null }, {})).toBe("Clavia");
+    expect(markup).toContain(`<td>${ADA.email}</td>`);
+    expect(markup).toContain("<td>Clavia</td>");
+    expect(markup).toContain("<td>Someone not signed in</td>");
   });
 
   it("lists the role's events and opens the audit log filtered on it", async () => {

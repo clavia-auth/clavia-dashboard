@@ -2,6 +2,7 @@ import type { Route } from "next";
 
 import type { AuditEvent } from "@/core/management/schemas";
 
+import { actorName, shortId } from "./actor";
 import { describeEvent, detailLabel, detailValue, targetHref, targetLabel } from "./describe";
 import { eventMark, type EventMark, REFUSALS } from "./marks";
 import type { AuditNames } from "./names";
@@ -32,11 +33,6 @@ export type AuditRow = Readonly<{
   everything: readonly Everything[];
 }>;
 
-/** An id as a table shows it when nothing names it: its first eight characters. */
-export function shortId(id: string): string {
-  return id.length > 14 ? `${id.slice(0, 8)}…` : id;
-}
-
 function named(label: string | undefined, id: string, href: Route | null, sub: string | null): Named {
   return { label: label ?? shortId(id), href, sub, mono: label === undefined };
 }
@@ -66,41 +62,34 @@ function targetName(type: string, id: string, names: AuditNames): string | undef
 }
 
 /**
- * Who acted: a person (by their address when the operator may read it), an application acting as itself, a directory
- * through its provisioning token, Clavia itself (a shell command, or something it did on its own, with nobody behind
- * it), or nobody signed in yet; a refused sign-in says why under it.
+ * Who acted, named as every list names them (`actorName()`), with a link where they have a page and a line under it: why
+ * a sign-in was refused, that an application acted as itself, the directory's provisioning token, or what Clavia acting
+ * means.
  */
 function whoActed(event: AuditEvent, names: AuditNames): Named {
   const { actor } = event;
+  const { label, mono } = actorName(actor, names);
   const refusal =
     event.type === "authentication.failed" && typeof event.details.reason === "string"
       ? (REFUSALS[event.details.reason] ?? event.details.reason)
       : null;
+  const who = (href: Route | null, sub: string | null): Named => ({ label, href, sub, mono });
   switch (actor.kind) {
     case "person":
-      return actor.user_id === null
-        ? named("A person", "", null, refusal)
-        : named(
-            names.users[actor.user_id],
-            actor.user_id,
-            `/users/${encodeURIComponent(actor.user_id)}` as Route,
-            refusal,
-          );
+      return who(actor.user_id !== null ? (`/users/${encodeURIComponent(actor.user_id)}` as Route) : null, refusal);
     case "application":
-      return actor.client_id === null
-        ? named("An application", "", null, null)
-        : application(actor.client_id, names, "Acting as itself");
+      return actor.client_id !== null
+        ? who(`/applications/${encodeURIComponent(actor.client_id)}` as Route, "Acting as itself")
+        : who(null, null);
     case "provisioning":
-      return named(
-        "Directory",
-        "",
+      return who(
         null,
         actor.provisioning_token_id !== null ? `Provisioning token ${shortId(actor.provisioning_token_id)}` : null,
       );
     case "system":
-      return named("Clavia", "", null, "From the shell, or on its own");
+      return who(null, "From the shell, or on its own");
     case "anonymous":
-      return named("Anonymous", "", null, refusal);
+      return who(null, refusal);
   }
 }
 

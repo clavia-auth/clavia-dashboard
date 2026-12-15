@@ -1,3 +1,4 @@
+import { byActor } from "@/components/audit/actor";
 import { describeEvent } from "@/components/audit/describe";
 import type { AuditEvent } from "@/core/management/schemas";
 
@@ -119,9 +120,9 @@ export function whatHappened(
 }
 
 /**
- * Who acted, when it was not the application nor someone acting through it: an operator, another application, a
- * directory, or Clavia itself (a shell command, or something it did on its own). Null when the sentence already says
- * who.
+ * Who acted, when it was not the application nor someone acting through it, named as every list names them
+ * (`byActor()`): a person, another application, a directory, or Clavia itself. Null when the sentence already says
+ * who, and for nobody known (a refused sign-in).
  */
 export function byWhom(
   event: Pick<AuditEvent, "actor" | "target">,
@@ -132,16 +133,7 @@ export function byWhom(
   // Through the application, or the person the sentence is about (a sign-in): the sentence says who.
   if (actor.client_id === clientId) return null;
   if (actor.user_id !== null && event.target?.type === "user" && event.target.id === actor.user_id) return null;
-  switch (actor.kind) {
-    case "person":
-      return actor.user_id === null ? null : `By ${names.users[actor.user_id] ?? actor.user_id}`;
-    case "application":
-      return actor.client_id !== null ? `By ${names.clients[actor.client_id] ?? actor.client_id}` : "By an application";
-    case "provisioning":
-      return "By a directory";
-    case "system":
-      return "By Clavia";
-    case "anonymous":
-      return null;
-  }
+  if (actor.kind === "anonymous" || (actor.kind === "person" && actor.user_id === null)) return null;
+
+  return byActor(actor, names);
 }

@@ -57,6 +57,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   More: **Send a test event**, **Rotate the signing secret…** (which says both secrets sign for 24 hours, then shows
   the new one once), **Switch off…** and **Delete webhook…**, whose name must be typed. Nothing to do on upgrading: no
   new scope, no new setting.
+- **Who acted reads the same in every list** (#223). The audit log, the overview and the activity of a role, an API, a
+  webhook, a sign-in method, a user and an application now name each kind of actor alike. Someone not signed in (a
+  refused sign-in) was "Anonymous" in the audit log and "Nobody signed in" in the overview; a person the trail names
+  no id for was "An operator" there, though a sign-in's actor is the person signing in, and is now "A person"; a
+  person or an application whose name the operator may not read is the start of its id everywhere, as the audit log
+  showed it and filters on it (the overview said "An operator", a sign-in method's activity the whole id). The
+  overview and the role, API and webhook activities now name an application by its name, where they said "An
+  application". A directory is "A directory", and Clavia stays "Clavia".
 
 ### Fixed
 
