@@ -472,6 +472,12 @@ describe("a webhook's Activity", () => {
     expect(whatHappened(event("webhook.disabled", { reason: "failing", days: 5 }))).toBe(
       "Switched off by Clavia: every delivery failed for 5 days",
     );
+    expect(whatHappened(event("webhook.disabled", { reason: "failing" }))).toBe(
+      "Switched off by Clavia: every delivery kept failing",
+    );
+    // An operator's switch-off, since Clavia #448: theirs, never told as Clavia's (#235).
+    expect(whatHappened(event("webhook.disabled", { reason: "operator" }))).toBe("Switched off");
+    expect(whatHappened(event("webhook.disabled"))).toBe("Switched off");
     expect(whatHappened(event("webhook.deleted", { host: "h.example" }))).toBe("Deleted; it posted to h.example");
   });
 });
