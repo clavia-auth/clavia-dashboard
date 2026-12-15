@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { actorName, byActor } from "@/components/audit/actor";
+import { actorName, byActor, nameOrId } from "@/components/audit/actor";
 import type { AuditEvent } from "@/core/management/schemas";
 
 const ADA = "4a7c0e2b-0000-4000-8000-000000000001";
@@ -66,5 +66,11 @@ describe("an actor, as every list names them", () => {
     expect(byActor(actor({ kind: "provisioning" }), NAMES)).toBe("By a directory");
     expect(byActor(actor({ kind: "system" }), NAMES)).toBe("By Clavia");
     expect(byActor(actor({ kind: "anonymous" }), NAMES)).toBe("By someone not signed in");
+  });
+
+  it("names or shows an id by one rule, for an actor and a target alike (#240)", () => {
+    expect(nameOrId("Acme Reports", "acme_reports")).toEqual({ label: "Acme Reports", mono: false });
+    expect(nameOrId(undefined, ADA)).toEqual({ label: "4a7c0e2b…", mono: true });
+    expect(nameOrId(undefined, "short_id")).toEqual({ label: "short_id", mono: true });
   });
 });

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { RelativeTime } from "@/components/app/relative-time";
 import { actorName } from "@/components/audit/actor";
+import { ActorLabel } from "@/components/audit/actor-label";
 import { describeEvent, targetHref } from "@/components/audit/describe";
 import { Badge, Button, Card, EmptyState, Notice } from "@/components/clavia";
 import type { AuditEvent } from "@/core/management/schemas";
@@ -287,7 +288,9 @@ async function RecentChanges() {
                 <td className="cl-nowrap cl-muted">
                   <RelativeTime value={event.occurred_at} />
                 </td>
-                <td>{actorName(event.actor, names).label}</td>
+                <td>
+                  <ActorLabel name={actorName(event.actor, names)} />
+                </td>
                 <td>
                   {described.label}
                   <Target target={event.target} names={names} />

@@ -3,6 +3,7 @@ import type { Metadata, Route } from "next";
 import { RelativeTime } from "@/components/app/relative-time";
 import { Restricted } from "@/components/app/restricted";
 import { actorName } from "@/components/audit/actor";
+import { ActorLabel } from "@/components/audit/actor-label";
 import { describeEvent } from "@/components/audit/describe";
 import { Badge, Button, Card, EmptyState, StatusChip } from "@/components/clavia";
 import { isKind, KIND_LABELS } from "@/core/connections";
@@ -73,7 +74,9 @@ export default async function ConnectionActivityPage({ params }: { params: Promi
                         <Badge>{describeEvent(event.type).label}</Badge>
                       )}
                     </td>
-                    <td>{actorName(event.actor, names).label}</td>
+                    <td>
+                      <ActorLabel name={actorName(event.actor, names)} />
+                    </td>
                     <td>{whatChanged(event)}</td>
                   </tr>
                 ))}

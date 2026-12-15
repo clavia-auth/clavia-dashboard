@@ -3,6 +3,7 @@ import type { Metadata, Route } from "next";
 import { RelativeTime } from "@/components/app/relative-time";
 import { Restricted } from "@/components/app/restricted";
 import { actorName } from "@/components/audit/actor";
+import { ActorLabel } from "@/components/audit/actor-label";
 import { Button, Card, EmptyState } from "@/components/clavia";
 import { webhookName } from "@/core/webhooks";
 import { auditNames } from "@/server/audit-names";
@@ -68,7 +69,9 @@ export default async function WebhookActivityPage({ params }: { params: Promise<
                     <td className="cl-nowrap">
                       <RelativeTime value={event.occurred_at} />
                     </td>
-                    <td>{actorName(event.actor, names).label}</td>
+                    <td>
+                      <ActorLabel name={actorName(event.actor, names)} />
+                    </td>
                     <td>{whatHappened(event)}</td>
                   </tr>
                 ))}
