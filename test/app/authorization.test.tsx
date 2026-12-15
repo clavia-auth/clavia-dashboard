@@ -44,6 +44,7 @@ const { default: VersionsPage } = await import("@/app/(console)/apis/[apiId]/aut
 const { VersionContent } = await import("@/app/(console)/apis/[apiId]/authorization/versions/version-dialog");
 const { default: RelationshipsPage } = await import("@/app/(console)/apis/[apiId]/authorization/relationships/page");
 const { default: DecisionsPage } = await import("@/app/(console)/apis/[apiId]/authorization/decisions/page");
+const { subjectNames } = await import("@/app/(console)/apis/[apiId]/authorization/data");
 const { AnswerCard } = await import("@/app/(console)/apis/[apiId]/authorization/decisions/decision-panel");
 const { default: Loading } = await import("@/app/(console)/apis/[apiId]/authorization/loading");
 const { answerSentence, deleteStoreDialog, shortUlid, switchOffDialog } =
@@ -322,6 +323,55 @@ describe("the Relationships view", () => {
 
     expect(markup).not.toContain("Grace Hopper");
     expect(markup).toContain('<a class="cl-mono" href="/users/u-grace">user:u-grace</a>');
+  });
+
+  it("reaches nothing for a subject type named after an object's own properties: it is shown by its id", async () => {
+    const get = vi.fn(async () => ({ id: "x", email: "x@acme.example", name: "Somebody" }));
+    signedIn.api = {
+      ...signedIn.api,
+      users: { get },
+      clients: { get },
+      roles: { get },
+      authorization: {
+        ...(signedIn.api.authorization as object),
+        relationships: async () => ({
+          items: ["constructor", "__proto__", "toString", "hasOwnProperty"].map((type) => ({
+            resource: { type: "report", id: "q4-revenue" },
+            relation: "viewer",
+            subject: { type, id: "x" },
+          })),
+        }),
+      },
+    };
+
+    const names = await subjectNames([
+      { type: "constructor", id: "x" },
+      { type: "__proto__", id: "x" },
+      { type: "toString", id: "x" },
+      { type: "hasOwnProperty", id: "x" },
+    ]);
+    const markup = await relationships("report:q4-revenue");
+
+    expect(get).not.toHaveBeenCalled();
+    expect(names.size).toBe(0);
+    expect(markup).toContain('<span class="cl-mono">constructor:x</span>');
+    expect(markup).toContain('<span class="cl-mono">__proto__:x</span>');
+    expect(markup).not.toContain("Somebody");
+  });
+
+  it("keeps a name only when Clavia gave text", async () => {
+    signedIn.api = {
+      ...signedIn.api,
+      users: { get: async () => ({ id: "u-grace", email: "grace@acme.example", name: "Grace Hopper" }) },
+      roles: { get: async () => ({ id: "r-analyst", name: { not: "text" } }) },
+    };
+
+    const names = await subjectNames([
+      { type: "user", id: "u-grace" },
+      { type: "role", id: "r-analyst" },
+    ]);
+
+    expect([...names]).toEqual([["user:u-grace", "Grace Hopper"]]);
   });
 
   it("asks for an object, and refuses one of no type of the API's", async () => {

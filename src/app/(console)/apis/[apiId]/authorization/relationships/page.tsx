@@ -149,7 +149,7 @@ async function Relationships({
             {items.map((relationship) => {
               const subject = subjectNotation(relationship.subject);
               const href = subjectLink(relationship.subject, types, browse);
-              const name = names[`${relationship.subject.type}:${relationship.subject.id}`];
+              const name = names.get(`${relationship.subject.type}:${relationship.subject.id}`);
               const shown = name ?? subject;
 
               return (

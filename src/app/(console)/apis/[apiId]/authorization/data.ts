@@ -84,32 +84,40 @@ export const machineClients = cache(async (): Promise<Client[]> => {
  * The names of the people, applications and roles a page of relationships names, by `type:id`, where the operator's
  * roles let the dashboard read them (`read:users`, `read:clients`, `read:roles`): each read once, ten at a time. A
  * subject that is not found, or that the operator may not read, has no name, and is shown as written.
+ *
+ * The types come from what an API wrote, so they are only ever compared with the three Clavia knows (a `Map`, never an
+ * object's keys: a type named `constructor` or `__proto__` must reach nothing), and a name is kept only if it is text.
  */
-export async function subjectNames(subjects: readonly RelationshipSubject[]): Promise<Record<string, string>> {
+export async function subjectNames(subjects: readonly RelationshipSubject[]): Promise<ReadonlyMap<string, string>> {
   const { operator, api } = await signedIn();
-  const readers: Record<string, ((id: string) => Promise<string | null>) | undefined> = {
-    user: operator.can("read:users")
-      ? async (id) => {
-          const user = await orNull(api.users.get(id));
-          return user === null ? null : (user.name ?? user.email);
-        }
-      : undefined,
-    client: operator.can("read:clients") ? async (id) => (await orNull(api.clients.get(id)))?.name ?? null : undefined,
-    role: operator.can("read:roles") ? async (id) => (await orNull(api.roles.get(id)))?.name ?? null : undefined,
-  };
-  const wanted = [
-    ...new Set(
-      subjects
-        .filter((subject) => readers[subject.type] !== undefined && subject.id !== "*")
-        .map((subject) => `${subject.type}:${subject.id}`),
-    ),
-  ];
-  const found = await inBatches(wanted, async (notation) => {
-    const at = notation.indexOf(":");
-    const name = await readers[notation.slice(0, at)]!(notation.slice(at + 1));
+  const readers = new Map<string, (id: string) => Promise<unknown>>();
+  if (operator.can("read:users")) {
+    readers.set("user", async (id) => {
+      const user = await orNull(api.users.get(id));
+      return user === null ? null : (user.name ?? user.email);
+    });
+  }
+  if (operator.can("read:clients")) {
+    readers.set("client", async (id) => (await orNull(api.clients.get(id)))?.name ?? null);
+  }
+  if (operator.can("read:roles")) {
+    readers.set("role", async (id) => (await orNull(api.roles.get(id)))?.name ?? null);
+  }
 
-    return [notation, name] as const;
-  });
+  const wanted = new Map<string, { read: (id: string) => Promise<unknown>; id: string }>();
+  for (const subject of subjects) {
+    const read = readers.get(subject.type);
+    if (read !== undefined && subject.id !== "*") {
+      wanted.set(`${subject.type}:${subject.id}`, { read, id: subject.id });
+    }
+  }
+  const found = await inBatches([...wanted], async ([notation, { read, id }]) => [notation, await read(id)] as const);
+  const names = new Map<string, string>();
+  for (const [notation, name] of found) {
+    if (typeof name === "string" && name !== "") {
+      names.set(notation, name);
+    }
+  }
 
-  return Object.fromEntries(found.filter((entry): entry is readonly [string, string] => entry[1] !== null));
+  return names;
 }
