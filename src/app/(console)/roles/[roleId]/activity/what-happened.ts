@@ -32,7 +32,10 @@ export function whatHappened(event: Pick<AuditEvent, "type" | "details">): strin
   }
 }
 
-/** Who acted, in a few words: a person by their address when the operator may read it, else what kind of caller. */
+/**
+ * Who acted, in a few words: a person by their address when the operator may read it, else what kind of caller. The
+ * system actor is Clavia itself, a shell command or something it did on its own: nobody in the dashboard.
+ */
 export function byWhom(actor: AuditEvent["actor"], users: Readonly<Record<string, string>>): string {
   switch (actor.kind) {
     case "person":
@@ -42,7 +45,7 @@ export function byWhom(actor: AuditEvent["actor"], users: Readonly<Record<string
     case "provisioning":
       return "A directory";
     case "system":
-      return "Clavia's console";
+      return "Clavia";
     case "anonymous":
       return "Nobody signed in";
   }

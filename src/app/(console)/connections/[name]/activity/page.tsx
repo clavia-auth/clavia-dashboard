@@ -6,11 +6,12 @@ import { describeEvent } from "@/components/audit/describe";
 import { Badge, Button, Card, EmptyState, StatusChip } from "@/components/clavia";
 import { isKind, KIND_LABELS } from "@/core/connections";
 import type { AuditEvent } from "@/core/management/schemas";
-import { auditNames, type AuditNames } from "@/server/audit-names";
+import { auditNames } from "@/server/audit-names";
 import { find } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { connectionByName } from "../data";
+import { byWhom } from "./by-whom";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -88,23 +89,6 @@ export default async function ConnectionActivityPage({ params }: { params: Promi
       )}
     </Card>
   );
-}
-
-/** Who acted: a person by their address, an application by its name, as far as the operator may read them. */
-function byWhom(event: AuditEvent, names: AuditNames): string {
-  const { actor } = event;
-  switch (actor.kind) {
-    case "person":
-      return actor.user_id !== null ? (names.users[actor.user_id] ?? actor.user_id) : "A person";
-    case "application":
-      return actor.client_id !== null ? (names.clients[actor.client_id] ?? actor.client_id) : "An application";
-    case "provisioning":
-      return "A directory";
-    case "system":
-      return "The system";
-    case "anonymous":
-      return "Someone not signed in";
-  }
 }
 
 /** The fields a change touched, by name (the trail keeps names, never values), the kind it was added as, or nothing. */

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { byWhom } from "@/app/(console)/connections/[name]/activity/by-whom";
 import { maskSecret, Verbatim } from "@/components/clavia";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Connection, ManagementScope, ProvisioningToken } from "@/core/management/schemas";
@@ -360,5 +361,19 @@ describe("adding a sign-in method", () => {
     expect(html).toContain(">Upload the document…</label>");
     expect(html).toContain("No file chosen");
     expect(html).toContain("an XML file of at most 1 MiB");
+  });
+});
+
+describe("who changed a sign-in method", () => {
+  const names = { users: { ada: "ada@acme.example" }, clients: { "acme-reports": "Acme Reports" } };
+  const actor = { kind: "person", user_id: null, client_id: null, provisioning_token_id: null } as const;
+
+  it("names a person by their address, an application by its name", () => {
+    expect(byWhom({ actor: { ...actor, user_id: "ada" } }, names)).toBe("ada@acme.example");
+    expect(byWhom({ actor: { ...actor, kind: "application", client_id: "acme-reports" } }, names)).toBe("Acme Reports");
+  });
+
+  it("names the system actor Clavia: a shell command or the server on its own, nobody in the dashboard", () => {
+    expect(byWhom({ actor: { ...actor, kind: "system" } }, names)).toBe("Clavia");
   });
 });

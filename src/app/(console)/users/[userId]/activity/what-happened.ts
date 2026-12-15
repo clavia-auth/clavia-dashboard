@@ -117,8 +117,8 @@ export function whatHappened(event: Pick<AuditEvent, "type" | "details" | "actor
 }
 
 /**
- * Who acted, when it was not the person: an operator, a directory, an application, the console. Null for the person
- * themselves and for nobody known yet (a refused sign-in).
+ * Who acted, when it was not the person: an operator, a directory, an application, or Clavia itself (a shell command,
+ * or something it did on its own). Null for the person themselves and for nobody known yet (a refused sign-in).
  */
 export function byWhom(event: Pick<AuditEvent, "actor">, userId: string, names: ActivityNames): string | null {
   const { actor } = event;
@@ -132,7 +132,7 @@ export function byWhom(event: Pick<AuditEvent, "actor">, userId: string, names: 
     case "provisioning":
       return "By a directory";
     case "system":
-      return "By the console";
+      return "By Clavia";
     case "anonymous":
       return null;
   }

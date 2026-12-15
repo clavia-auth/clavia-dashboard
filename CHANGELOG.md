@@ -67,6 +67,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   provisioning token, a webhook's signing secret) and an ID with its copy button (a key ID, a client ID) break at any
   character, evenly, and keep each hyphen with the character after it: a browser preferred to break after one, which
   reads as hyphenation, so someone copying by hand could leave it out. The copy button is unchanged.
+- **What Clavia did on its own is said to be Clavia's** (#220). An event with no one behind it, a `bin/clavia` command
+  or something the server did itself (revoking a family after a replayed code, switching off a failing webhook), read
+  "Clavia's console" in the overview, the role and API activity and the audit log, as if an operator had done it in
+  the dashboard. It is now "Clavia" there (the audit log adds "From the shell, or on its own") and in a sign-in
+  method's activity (was "The system"), and "By Clavia" in a user's and an application's (was "By the console").
 
 ## [0.14.2] - 2026-12-14
 

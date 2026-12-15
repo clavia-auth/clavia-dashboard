@@ -440,7 +440,10 @@ describe("a role's activity", () => {
   it("says who acted: a person by their address when it is known", () => {
     expect(byWhom(event({}).actor, { [ADA.id]: ADA.email })).toBe(ADA.email);
     expect(byWhom(event({}).actor, {})).toBe("An operator");
-    expect(byWhom({ ...event({}).actor, kind: "system", user_id: null }, {})).toBe("Clavia's console");
+  });
+
+  it("names the system actor Clavia: a shell command or the server on its own, nobody in the dashboard", () => {
+    expect(byWhom({ ...event({}).actor, kind: "system", user_id: null }, {})).toBe("Clavia");
   });
 
   it("lists the role's events and opens the audit log filtered on it", async () => {

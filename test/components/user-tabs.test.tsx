@@ -239,7 +239,7 @@ describe("a user's activity", () => {
         USER.id,
         names,
       ),
-    ).toBe("By the console");
+    ).toBe("By Clavia");
   });
 });
 
