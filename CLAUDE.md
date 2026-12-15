@@ -385,7 +385,9 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   section, use the command menu, hit a 404, sign out and back in. Clavia asks the operator for a second
   factor (the Management API's `mfa_policy`), so the first sign-in enrols an authenticator app (`e2e/totp.ts`
   computes its codes) and keeps the key and the recovery codes in `e2e/.auth/` (`e2e/second-factor.ts`); each
-  later sign-in answers the challenge with a recovery code, which works once. Against a development stack kept
+  later sign-in answers the challenge with a recovery code, which works once. Clavia's pages are found by what Clavia
+  keeps stable (`e2e/support.ts`): a form's action, a field's name, a `data-` attribute its scripts read; never by
+  their words, which Clavia rewords and translates. Against a development stack kept
   between runs, whose operator is enrolled already, set `E2E_TOTP_SECRET` to the key of their authenticator.
   A test that needs something arranged without a screen (an operator of its own, a session ended from
   elsewhere) calls Clavia's Management API as the machine client `seed-dev` made (`e2e/clavia.ts`, from the file

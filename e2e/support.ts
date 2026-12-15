@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { answer, remember } from "./second-factor";
 import { totp } from "./totp";
@@ -13,6 +13,16 @@ export type Operator = { email: string; password: string };
 export const OPERATOR: Operator = { email: EMAIL, password: PASSWORD };
 
 /**
+ * One of Clavia's forms, by where it goes. The suite finds Clavia's pages by what Clavia keeps stable, which its
+ * own scripts and end-to-end scenarios read too: a form's action, a field's name, its `data-` attributes. Never
+ * by their words, which Clavia rewords and translates: a page reworded broke every run once
+ * (clavia-auth/clavia#433), with nothing wrong in the dashboard.
+ */
+function claviaForm(page: Page, action: string): Locator {
+  return page.locator(`form[action="${action}"]`);
+}
+
+/**
  * Goes to the dashboard, signs in on Clavia's login page, and takes what Clavia asks next: its consent, a
  * second factor to set up (the first time) or to answer (every time after), until the dashboard is open.
  */
@@ -20,10 +30,11 @@ export async function signIn(page: Page, path = "./", operator: Operator = OPERA
   await page.goto(path);
   await expect(page).toHaveURL(/\/auth\/login/);
 
-  await page.getByLabel("Email").fill(operator.email);
-  await page.getByLabel("Password").fill(operator.password);
-  // Not just "Sign in": the page has a "Sign in with a passkey" button too.
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  // The password form's one button: the passkey's and the emailed sign-in's are outside it.
+  const login = claviaForm(page, "/auth/login");
+  await login.locator('input[name="email"]').fill(operator.email);
+  await login.locator('input[name="password"]').fill(operator.password);
+  await login.locator('button[type="submit"]').click();
 
   await takeWhatClaviaAsks(page, operator);
 }
@@ -43,14 +54,17 @@ export async function takeWhatClaviaAsks(page: Page, operator: Operator = OPERAT
     if (pathname.startsWith("/auth/passkeys")) {
       await passkey(page);
     } else if (pathname.startsWith("/auth/consent")) {
-      await page.getByRole("button", { name: /^(allow|accept)$/i }).click();
+      // One form, two buttons: the decision is the value of the one pressed.
+      await claviaForm(page, "/auth/consent").locator('button[name="decision"][value="allow"]').click();
     } else if (pathname.startsWith("/auth/mfa/enroll")) {
       await enrol(page, operator);
     } else {
       // The challenge: a passkey when the sign-in needs one (the browser's authenticator answers), a code otherwise.
-      const usePasskey = page.getByRole("button", { name: /^Use (a|my) passkey$/ });
-      // "Six-digit code" on the challenge: a recovery code answers in the same field.
-      const code = page.getByRole("textbox", { name: /code$/i });
+      // The passkey's button is hidden until Clavia's script finds a browser that can use one (`passkeys.js`).
+      const usePasskey = claviaForm(page, "/auth/mfa/passkey").locator("button[data-webauthn-start]");
+      // The app's code; a recovery code answers in the same field.
+      const challenge = claviaForm(page, "/auth/mfa");
+      const code = challenge.locator('input[name="code"]');
       await expect(usePasskey.or(code).first()).toBeVisible();
       if (await usePasskey.isVisible()) {
         const from = page.url();
@@ -58,7 +72,7 @@ export async function takeWhatClaviaAsks(page: Page, operator: Operator = OPERAT
         await page.waitForURL((url) => url.href !== from);
       } else {
         await code.fill(answer(operator.email));
-        await page.getByRole("button", { name: "Continue" }).click();
+        await challenge.locator('button[type="submit"]').click();
       }
     }
   }
@@ -67,25 +81,25 @@ export async function takeWhatClaviaAsks(page: Page, operator: Operator = OPERAT
 }
 
 /**
- * Clavia's passkey pages on the way to the dashboard, told apart by where their forms go, since their buttons are
- * shown by a script: where the browser makes a passkey, "Create passkey" (the authenticator answers); a page that
- * goes on to the application (an offer, declined, or the recovery codes of a first passkey) is passed; and a
- * passkey the sign-in needs is started.
+ * Clavia's passkey pages on the way to the dashboard, told apart by where their forms go: where the browser makes
+ * a passkey, the ceremony's button, shown by Clavia's script (the authenticator answers); a page that goes on to
+ * the application (an offer, declined, or the recovery codes of a first passkey) is passed; and a passkey the
+ * sign-in needs is started.
  */
 async function passkey(page: Page): Promise<void> {
   const from = page.url();
-  const goOn = page.locator('form[action="/auth/mfa/enroll/continue"] button');
+  const goOn = claviaForm(page, "/auth/mfa/enroll/continue");
   if (new URL(from).pathname === "/auth/passkeys/new") {
-    const create = page.getByRole("button", { name: "Create passkey" });
+    const create = page.locator("form[data-webauthn-create] button[data-webauthn-start]");
     await expect(create).toBeVisible();
     await create.click();
   } else if ((await goOn.count()) > 0) {
     // The recovery codes of a first passkey ask for their box to be ticked first; an offer declined has none.
-    const saved = page.locator('form[action="/auth/mfa/enroll/continue"] input[type="checkbox"]');
+    const saved = goOn.locator('input[type="checkbox"]');
     if ((await saved.count()) > 0) await saved.check();
-    await goOn.click();
+    await goOn.locator('button[type="submit"]').click();
   } else {
-    await page.locator('form[action="/auth/passkeys/new"] button').click();
+    await claviaForm(page, "/auth/passkeys/new").locator('button[type="submit"]').click();
   }
   await page.waitForURL((url) => url.href !== from);
 }
@@ -109,24 +123,32 @@ export async function addVirtualAuthenticator(page: Page): Promise<void> {
   });
 }
 
-/** Sets up an authenticator app, and keeps its key and the recovery codes Clavia shows once. */
+/**
+ * Sets up an authenticator app, and keeps its key and the recovery codes Clavia shows once. On the way, Clavia
+ * first shows the factors that can be set up; the app's card is the form that goes to `/auth/mfa/enroll`.
+ */
 async function enrol(page: Page, operator: Operator): Promise<void> {
-  const start = page.getByRole("button", { name: "Set up an authenticator app" });
+  const start = claviaForm(page, "/auth/mfa/enroll").locator('button[type="submit"]');
   if (await start.isVisible()) {
     await start.click();
   }
 
-  const secret = (await page.getByText(/^[A-Z2-7]{16,}$/).innerText()).trim();
-  await page.getByRole("textbox").fill(totp(secret));
-  await page.getByRole("button", { name: "Turn on" }).click();
+  // The key, printed whole as it is copied (`<p class="secret">`), then the code that proves the app holds it.
+  const secret = (await page.locator("p.secret").innerText()).trim();
+  const confirm = claviaForm(page, "/auth/mfa/enroll/confirm");
+  await confirm.locator('input[name="code"]').fill(totp(secret));
+  await confirm.locator('button[type="submit"]').click();
 
-  await expect(page.getByRole("heading", { level: 1, name: "Save your recovery codes" })).toBeVisible();
   // The codes are the list Clavia's script reads to copy or download them; each item is a code and nothing else.
-  const recoveryCodes = await page.locator("[data-codes] li").allInnerTexts();
+  const codes = page.locator("[data-codes] li");
+  await expect(codes.first()).toBeVisible();
+  const recoveryCodes = await codes.allInnerTexts();
   remember(operator.email, { secret, recoveryCodes: recoveryCodes.map((code) => code.trim()) });
-  // The box is ticked before going on: the browser asks for it (`required`).
-  await page.getByLabel("I have saved them somewhere safe").check();
-  await page.getByRole("button", { name: /^(Continue|Done)/ }).click();
+  // The box is ticked before going on: the browser asks for it (`required`). On the way to the dashboard, the
+  // form goes back to the request Clavia holds.
+  const goOn = claviaForm(page, "/auth/mfa/enroll/continue");
+  await goOn.locator('input[type="checkbox"]').check();
+  await goOn.locator('button[type="submit"]').click();
 }
 
 /** Collects what the browser reports as broken while a test runs. */
