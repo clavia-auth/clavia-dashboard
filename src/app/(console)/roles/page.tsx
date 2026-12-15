@@ -14,8 +14,8 @@ export const metadata: Metadata = { title: "Roles" };
 const PER_PAGE = 25;
 
 /**
- * Every role, newest first, a page at a time. Clavia's list searches the name and the description, and gives neither
- * a role's permissions nor its holders: the list shows what it gives, never one call per row.
+ * Every role, newest first, a page at a time. Clavia's list searches the name and the description, and gives how many
+ * people hold each role but not its permissions: the list shows what it gives, never one call per row.
  */
 export default async function RolesPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
   const { operator } = await signedIn();
@@ -46,7 +46,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
         <div className="cl-toolbar">
           <SearchField label="Search by name or description" />
         </div>
-        <Suspense key={`${search ?? ""}:${page ?? ""}`} fallback={<TableSkeleton columns={4} rows={6} />}>
+        <Suspense key={`${search ?? ""}:${page ?? ""}`} fallback={<TableSkeleton columns={5} rows={6} />}>
           <RolesTable search={search} page={pageFrom(page)} canCreate={canCreate} />
         </Suspense>
       </Card>

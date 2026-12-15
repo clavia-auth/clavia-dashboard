@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   operatorLines,
+  passwordScreeningLines,
   pkceLines,
   postureSummary,
   provisioningLines,
@@ -156,6 +157,27 @@ describe("the operators' posture", () => {
       state: "recommended",
       title: "Operators may sign in with a password alone",
       action: { label: "Open the Management API", href: "/apis/rs_management" },
+    });
+  });
+});
+
+describe("the breached-password screening", () => {
+  it("recommends turning it on where the server does not screen, with no action: it is set on the server", () => {
+    expect(passwordScreeningLines({ breached_password_check: false })).toEqual([
+      expect.objectContaining({
+        key: "passwords",
+        state: "recommended",
+        title: "Breached-password screening is off",
+        action: null,
+      }),
+    ]);
+  });
+
+  it("is in place where the server refuses breached passwords", () => {
+    expect(passwordScreeningLines({ breached_password_check: true })[0]).toMatchObject({
+      state: "in-place",
+      title: "Breached passwords are refused",
+      action: null,
     });
   });
 });

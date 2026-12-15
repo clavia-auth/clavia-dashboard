@@ -20,10 +20,10 @@ import {
 } from "@/app/(console)/roles/words";
 import type {
   AuditEvent,
+  ListedRole,
   ManagementScope,
   Page,
   ResourceServer,
-  Role,
   RoleWithPermissions,
   User,
 } from "@/core/management/schemas";
@@ -64,7 +64,7 @@ const ROLE: RoleWithPermissions = {
   description: "Reads accounts to help their owners",
   provisionable: false,
   created_at: "2026-03-14T09:00:00Z",
-  user_count: 0,
+  user_count: 12,
   permissions: [
     {
       resource_server_id: "rs_reports",
@@ -154,8 +154,7 @@ beforeEach(() => {
   signedIn.api = {
     roles: {
       get: async () => role,
-      holders: async (_: string, query?: { perPage?: number }) =>
-        query?.perPage === 1 ? { ...holders, items: holders.items.slice(0, 1), per_page: 1 } : holders,
+      holders: async () => holders,
     },
     resourceServers: {
       list: async () => apis,
@@ -208,12 +207,9 @@ describe("what the change bar says", () => {
     expect(text.body).toMatch(/^Support agent's 3 holders get the new ones and lose the others/);
   });
 
-  it("says nobody's token changes when nobody holds the role, and speaks of its holders when the count is unknown", () => {
+  it("says nobody's token changes when nobody holds the role", () => {
     expect(changeBarText("Support agent", 0, { added: ["a"], removed: [] }).body).toBe(
       "Nobody holds Support agent yet, so saving changes no one's token.",
-    );
-    expect(changeBarText("Support agent", null, { added: ["a"], removed: [] }).body).toMatch(
-      /^Support agent's holders get it/,
     );
   });
 
@@ -221,7 +217,6 @@ describe("what the change bar says", () => {
     expect(holdersPhrase(0)).toBe("nobody");
     expect(holdersPhrase(1)).toBe("1 holder");
     expect(holdersPhrase(1204)).toBe("1,204 holders");
-    expect(holdersPhrase(null)).toBe("its holders");
   });
 });
 
@@ -236,16 +231,18 @@ describe("what keeps a directory from granting a role", () => {
 });
 
 describe("the roles list", () => {
-  const roleRow = (changes: Partial<Role> = {}): Role => ({ ...ROLE, ...changes });
+  const roleRow = (changes: Partial<ListedRole> = {}): ListedRole => ({ ...ROLE, ...changes });
 
-  it("opens a role by its name, its description under it, and notes a directory may grant it", async () => {
+  it("opens a role by its name, its description under it, says how many hold it, and notes a directory may grant it", async () => {
     const markup = await html(
-      <RolesList roles={page([roleRow({ provisionable: true })])} search={undefined} canCreate />,
+      <RolesList roles={page([roleRow({ provisionable: true, user_count: 1204 })])} search={undefined} canCreate />,
     );
 
     for (const column of ["Role", "Notes", "Created"]) {
       expect(markup).toContain(`<th scope="col">${column}</th>`);
     }
+    expect(markup).toContain('<th scope="col" class="cl-num">Holders</th>');
+    expect(markup).toContain('<td class="cl-num">1,204</td>');
     expect(markup).toContain(
       `<a href="/roles/${ROLE.id}">Support agent<span class="cl-sub">Reads accounts to help their owners</span></a>`,
     );
@@ -280,7 +277,16 @@ describe("the roles list", () => {
 });
 
 describe("a role's page", () => {
-  it("names the kind, the role, its ID, and counts its permissions and holders", async () => {
+  it("names the kind, the role, its ID, and counts its permissions and holders, as the role says", async () => {
+    signedIn.api = {
+      ...signedIn.api,
+      roles: {
+        get: async () => role,
+        holders: async () => {
+          throw new Error("The role counts its holders: none is read for it.");
+        },
+      },
+    };
     const markup = await html(RoleLayout({ params, children: null }));
 
     expect(markup).toContain('<span class="cl-head-kind">Role</span>');

@@ -1,18 +1,10 @@
 import "server-only";
 
-import {
-  type AccessAtStake,
-  applicationsWithAccess,
-  type PeopleCount,
-  peopleThroughRoles,
-  rolesOnApi,
-} from "@/core/api-access";
+import { type AccessAtStake, applicationsWithAccess, type PeopleCount, peopleThroughRoles } from "@/core/api-access";
 import type { ManagementApi } from "@/core/management/management-api";
 import type { ResourceServer } from "@/core/management/schemas";
 import type { Operator } from "@/core/operator";
-import { everyPage } from "@/server/pages";
-
-import { inBatches, rolesWithPermissions } from "./data";
+import { allPages, everyPage } from "@/server/pages";
 
 /**
  * Who loses access when the API is deleted, as the Management API lets it be counted, for the confirmation to say:
@@ -21,11 +13,12 @@ import { inBatches, rolesWithPermissions } from "./data";
  *   applications holding a client grant there, and the applications acting for people that it admits (those holding a
  *   user grant when it admits only granted ones, every one that reaches it otherwise). Reads the applications and both
  *   kinds of grant, the first 500 of each.
- * - **people**: where the API enforces roles, everyone holding a role that holds one of its permissions, each counted
- *   once across roles. Clavia has no such query, so every role is read with its permissions, then the holders of each
- *   role on the API, the first 500 of each; past them the count is a floor ("at least"). Where it does not enforce
- *   roles, a person's roles narrow nothing there: anyone signing in through those applications loses it, and there is
- *   no number to give.
+ * - **people**: where the API enforces roles, everyone holding a role that holds one of its permissions: the roles Clavia
+ *   lists for the API (`GET /roles?resource_server=`), every page of them, each with its holders counted
+ *   (`user_count`). Clavia counts per role, so a person holding two of them is in both counts; rather than read every
+ *   holder to tell them apart, the count is the range that makes true (`peopleThroughRoles`). Where it does not
+ *   enforce roles, a person's roles narrow nothing there: anyone signing in through those applications loses it, and
+ *   there is no number to give.
  *
  * Each part says which scope it lacks when the operator's roles cannot read it.
  */
@@ -68,13 +61,7 @@ async function countPeople(
 ): Promise<PeopleCount> {
   if (!resourceServer.enforce_policies) return { kind: "anyone" };
   if (!operator.can("read:roles")) return { kind: "unknown", scope: "read:roles" };
-  const { roles, complete } = await rolesWithPermissions(api);
-  const holders = await inBatches(rolesOnApi(resourceServer.id, roles), (role) =>
-    everyPage((page, perPage) => api.roles.holders(role.id, { page, perPage })),
-  );
+  const roles = await allPages((page, perPage) => api.roles.list({ resourceServer: resourceServer.id, page, perPage }));
 
-  return peopleThroughRoles(
-    holders.map((read) => read.items.map((user) => user.id)),
-    complete && holders.every((read) => read.complete),
-  );
+  return peopleThroughRoles(roles);
 }

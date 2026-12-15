@@ -1,12 +1,18 @@
 import type { ConsequenceDialogContent as DialogContent } from "@/components/app/consequence-action";
 import type { State } from "@/components/clavia";
 import { formatDate } from "@/core/connections";
-import type { InitialAccessToken, InitialAccessTokenState } from "@/core/management/schemas";
+import type {
+  ClientRegistrationMode,
+  ClientRegistrationPolicy,
+  InitialAccessToken,
+  InitialAccessTokenState,
+} from "@/core/management/schemas";
 
 /**
  * What the Self-registration page says, apart from React so it is tested on its own. Clavia's rules are
  * docs/design/dynamic-client-registration.md's: registration is `off`, `token` (only a bearer of an initial access
- * token registers) or `open` (anyone, and what registers without a token is unvetted), set on the server.
+ * token registers) or `open` (anyone, and what registers without a token is unvetted), set on the server, which the
+ * Management API reports (`GET /client-registration`) with how long unused registrations are kept.
  */
 
 /** A token's state as its row shows it: the live one in place, the others ended, a fact rather than a fault. */
@@ -16,6 +22,17 @@ export const TOKEN_STATES: Readonly<Record<InitialAccessTokenState, { state: Sta
   expired: { state: "recommended", label: "Expired" },
   revoked: { state: "recommended", label: "Revoked" },
 };
+
+/**
+ * The states the token list filters by (`?state=`), in the order the filter offers them. Clavia applies the same rule
+ * as each token's `state`: revoked, then expired, then used up.
+ */
+export const STATE_FILTERS: readonly InitialAccessTokenState[] = ["active", "used_up", "expired", "revoked"];
+
+/** The `state` the URL asks for, or none when it names no such state. */
+export function stateFrom(value: string | undefined): InitialAccessTokenState | undefined {
+  return STATE_FILTERS.find((state) => state === value);
+}
 
 /** "3 of 10": the registrations a token has made, of those it may. */
 export function registrationsUsed(token: Pick<InitialAccessToken, "uses" | "max_uses">): string {
@@ -30,30 +47,34 @@ export function tokenExpiry(token: Pick<InitialAccessToken, "state" | "expires_a
   return token.state === "active" || token.state === "expired" ? formatDate(token.expires_at) : null;
 }
 
-/** Whether Clavia takes registrations now, as far as the dashboard can tell from Clavia's discovery document. */
-export type Openness = "on" | "off" | "unknown";
-
-/**
- * From the registration endpoint discovery names: Clavia publishes it (RFC 8414 §2) only while registration is `token`
- * or `open`, so its absence from a document that was read means `off`. The Management API does not say which of the two
- * it is.
- */
-export function openness(discovered: boolean, endpoint: string | null): Openness {
-  if (!discovered) return "unknown";
-
-  return endpoint === null ? "off" : "on";
-}
-
-/** The "Who may register" fact. */
-export function whoMayRegister(state: Openness): string {
-  switch (state) {
+/** The "Who may register" fact, from the server's `CLAVIA_CLIENT_REGISTRATION`. */
+export function whoMayRegister(mode: ClientRegistrationMode): string {
+  switch (mode) {
     case "off":
       return "Nobody: registration is off on the server, whatever tokens are issued here.";
-    case "on":
-      return "Holders of an access token issued here. Where the server is set to open, anyone else too, unvetted.";
-    case "unknown":
-      return "Unknown: Clavia's discovery document could not be read. Reload to try again.";
+    case "token":
+      return "Only holders of an access token issued here.";
+    case "open":
+      return "Anyone. Holders of an access token issued here register as usual; anyone else registers unvetted.";
   }
+}
+
+/** "1 day", "30 days". */
+function days(count: number): string {
+  return count === 1 ? "1 day" : `${count.toLocaleString("en")} days`;
+}
+
+/**
+ * The "Unused registrations" fact: how long the daily purge keeps an application never used, an unvetted one apart,
+ * and an unvetted one no longer used, as the server is set.
+ */
+export function unusedRegistrations(
+  policy: Pick<
+    ClientRegistrationPolicy,
+    "unused_lifetime_days" | "open_unused_lifetime_days" | "open_idle_lifetime_days"
+  >,
+): string {
+  return `Deleted when never used: after ${days(policy.unused_lifetime_days)}, or ${days(policy.open_unused_lifetime_days)} if unvetted. An unvetted application issued no token for ${days(policy.open_idle_lifetime_days)} is deleted too.`;
 }
 
 /** Revoking a token, which cannot be undone: the applications it registered stay. */

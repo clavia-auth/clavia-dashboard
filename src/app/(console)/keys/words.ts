@@ -1,7 +1,7 @@
 import type { ConsequenceDialogContent as DialogContent } from "@/components/app/consequence-action";
 import { formatDate } from "@/core/connections";
 import { KEY_SET_CACHE_SECONDS, shortKid, spanWords } from "@/core/keys";
-import type { EncryptionKey, SamlKey, SigningKey } from "@/core/management/schemas";
+import type { EncryptionKey, SamlKey, SigningKey, SigningKeyRevocationPreview } from "@/core/management/schemas";
 
 /**
  * What the Keys page says, apart from React so it is tested on its own: each key's row in words, and each dialog's
@@ -46,11 +46,25 @@ export function signingKeyLeaves(
 
 /**
  * The routine rotation: the next key, which relying parties have had published, signs; the active key retires and stays
- * published until its tokens expire. With no next key, a fresh one signs at once, which relying parties that pin keys
- * do not have yet. A next key younger than relying parties keep the key set is said to be so.
+ * published until its tokens expire, which Clavia dates (`retires_until`: when it would leave the key set, were the keys
+ * rotated now). With no next key, a fresh one signs at once, which relying parties that pin keys do not have yet. A next
+ * key younger than relying parties keep the key set is said to be so.
  */
-export function rotateDialog({ active, next, now }: { active: Key; next: Key | null; now: number }): DialogContent {
-  const retires = `${shortKid(active.kid)} retires: still published, it verifies the tokens it signed until they expire (twice the longest token lifetime, plus a day).`;
+export function rotateDialog({
+  active,
+  next,
+  now,
+}: {
+  active: Key & Pick<SigningKey, "retires_until">;
+  next: Key | null;
+  now: number;
+}): DialogContent {
+  // The list only gives it (a key a rotation returns has none), and only on the active key.
+  const until = active.retires_until ?? null;
+  const retires =
+    until === null
+      ? `${shortKid(active.kid)} retires: still published, it verifies the tokens it signed until they expire.`
+      : `${shortKid(active.kid)} retires: still published until ${formatDate(until)}, it verifies the tokens it signed until they expire.`;
   const requirement = "Needs create:signing_keys: you hold it.";
 
   if (next === null) {
@@ -90,11 +104,62 @@ export function rotateDialog({ active, next, now }: { active: Key; next: Key | n
 }
 
 /**
+ * How many live access tokens a revocation would revoke, as Clavia counts them when the dialog opens
+ * (`GET /signing-keys/{kid}/revocation`): being counted, counted, or not (the dialog then says it without a number).
+ */
+export type RevocationCount =
+  | Readonly<{ status: "counting" }>
+  | Readonly<{ status: "counted"; tokens: SigningKeyRevocationPreview["access_tokens"] }>
+  | Readonly<{ status: "failed" }>;
+
+/** An estimate as it is said: two significant figures past ten, "about 1,900" for 1,890. */
+function about(count: number): string {
+  return (count < 10 ? count : Number(count.toPrecision(2))).toLocaleString("en");
+}
+
+/**
+ * The tokens a revocation revokes, in words: those recorded with the key's ID exactly ("12 tokens"), those recorded
+ * before Clavia kept it, found by when the key signed, as an estimate ("about 1,900 tokens"), or both ("12 tokens, and
+ * about 1,900 older ones"). Null when there are none.
+ */
+export function tokensRevoked({ exact, estimated }: SigningKeyRevocationPreview["access_tokens"]): string | null {
+  const counted = `${exact.toLocaleString("en")} ${exact === 1 ? "token" : "tokens"}`;
+  if (estimated === 0) return exact === 0 ? null : counted;
+  if (exact === 0) return `about ${about(estimated)} ${estimated === 1 ? "token" : "tokens"}`;
+
+  return `${counted}, and about ${about(estimated)} older ${estimated === 1 ? "one" : "ones"}`;
+}
+
+/** The count in brackets after "the JWT access tokens it signed", as far as it is known: " (12 tokens)". */
+function countWords(count: RevocationCount): string {
+  switch (count.status) {
+    case "counting":
+      return " (counting them…)";
+    case "failed":
+      return "";
+    case "counted":
+      return ` (${tokensRevoked(count.tokens) ?? "none"})`;
+  }
+}
+
+/** Whether Clavia counted nothing live for the key: no access token to refuse, the operator's session's included. */
+const nothingLive = (count: RevocationCount) => count.status === "counted" && tokensRevoked(count.tokens) === null;
+
+/**
  * Rotate and revoke, for a key that may be exposed: a fresh key signs, never the next key (whatever exposed the active
  * key may have exposed it), and both are revoked at once. The word to type is "revoke", following the dashboard's typed
  * confirmations as the design draws this one (the canvas board `KeyRotateRevoke`).
  */
-export function rotateAndRevokeDialog({ active, next }: { active: Key; next: Key | null }): DialogContent {
+export function rotateAndRevokeDialog({
+  active,
+  next,
+  count,
+}: {
+  active: Key;
+  next: Key | null;
+  /** What revoking the active key revokes: the next key signed nothing. */
+  count: RevocationCount;
+}): DialogContent {
   const exposed = next === null ? 1 : 2;
   const named =
     next === null
@@ -112,7 +177,9 @@ export function rotateAndRevokeDialog({ active, next }: { active: Key; next: Key
       "A new next key is published, for the next rotation.",
       "Applications and APIs that cached the key set refuse the revoked keys' tokens once they read it again (up to an hour).",
     ],
-    stops: `Every JWT access token ${shortKid(active.kid)} signed, refused by Clavia at once, and the ID tokens it signed. Your own dashboard session too, if the Management API takes JWT access tokens: you will be asked to sign in again.`,
+    stops: nothingLive(count)
+      ? `The ID tokens ${shortKid(active.kid)} signed; every JWT access token it signed has expired.`
+      : `The JWT access tokens ${shortKid(active.kid)} signed that have not expired yet${countWords(count)}, refused by Clavia at once, and the ID tokens it signed. Your own dashboard session too, if the Management API takes JWT access tokens: you will be asked to sign in again.`,
     keeps: "Sessions and refresh tokens: applications get new tokens, signed by the fresh key, on their next refresh.",
     requirement: "Needs create:signing_keys and delete:signing_keys: you hold both.",
     confirmWord: "revoke",
@@ -120,15 +187,20 @@ export function rotateAndRevokeDialog({ active, next }: { active: Key; next: Key
   };
 }
 
-/** Revoking a retired key, which still verifies what it signed until it leaves the key set. */
-export function revokeDialog(key: Pick<SigningKey, "kid" | "retired_at">): DialogContent {
+/**
+ * Revoking a retired key, which still verifies what it signed until it leaves the key set, with how many live access
+ * tokens it takes along.
+ */
+export function revokeDialog(key: Pick<SigningKey, "kid" | "retired_at">, count: RevocationCount): DialogContent {
   const name = shortKid(key.kid);
 
   return {
     title: `Revoke ${name}?`,
     children: `${key.retired_at === null ? "It is retired" : `It retired on ${formatDate(key.retired_at)}`} and still verifies the tokens it signed. Revoke it only if it may be exposed.`,
     irreversible: true,
-    stops: `The JWT access tokens ${name} signed that have not expired yet: Clavia refuses them at once, and APIs once they read the key set again (up to an hour). Your own dashboard session too, if this key signed it: you will be asked to sign in again.`,
+    stops: nothingLive(count)
+      ? `Nothing live: every JWT access token ${name} signed has expired. APIs stop accepting its signature once they read the key set again (up to an hour).`
+      : `The JWT access tokens ${name} signed that have not expired yet${countWords(count)}: Clavia refuses them at once, and APIs once they read the key set again (up to an hour). Your own dashboard session too, if this key signed it: you will be asked to sign in again.`,
     keeps: "Everything signed by the active key.",
     requirement: "Needs delete:signing_keys: you hold it.",
     confirmWord: "revoke",

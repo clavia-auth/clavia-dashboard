@@ -20,7 +20,7 @@ type Count =
 /**
  * What can be done to the API as a whole: the More menu, deleting last (never a system API, which Clavia refuses).
  * Deleting cannot be undone, so it asks for the API's name to be typed, and says how many applications and people lose
- * access: counted when the dialog opens, since it reads every role and application (`accessAtStake`).
+ * access: counted when the dialog opens, since it reads the API's roles and every application (`accessAtStake`).
  */
 export function ApiActions({ apiId, name, canDelete }: { apiId: string; name: string; canDelete: boolean }) {
   const [deleting, setDeleting] = useState(false);

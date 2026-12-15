@@ -31,6 +31,7 @@ const state = vi.hoisted(() => ({
   api: {} as Record<string, unknown>,
   audits: [] as unknown[],
   registration: null as null | { id: string; format: string; mfaPolicy: string },
+  breachedPasswordCheck: false,
 }));
 
 vi.mock("@/server/operator", () => ({
@@ -158,6 +159,7 @@ function fakeApi() {
         { status: "active", created_at: at(-120 * DAY) },
       ],
     },
+    connections: { passwordScreening: async () => ({ breached_password_check: state.breachedPasswordCheck }) },
   };
 }
 
@@ -169,6 +171,7 @@ const ALL = [
   "read:webhooks",
   "read:signing_keys",
   "read:resource_servers",
+  "read:connections",
 ];
 
 beforeEach(() => {
@@ -177,6 +180,7 @@ beforeEach(() => {
   state.scopes = ALL;
   state.amr = ["hwk", "mfa"];
   state.registration = { id: "rs_management", format: "jwt", mfaPolicy: "required" };
+  state.breachedPasswordCheck = false;
   fakeApi();
 });
 
@@ -239,7 +243,7 @@ describe("the overview", () => {
     expect(markup).toContain("Welcome, Ada Lovelace");
     expect(markup).toContain('Production. <strong class="cl-attention-text">2 things need your attention.</strong>');
     expect(markup).toContain("Needs attention · 2");
-    expect(markup).toContain("All checks · 5");
+    expect(markup).toContain("All checks · 6");
     expect(markup).toContain("The provisioning token “Okta” for acme-workforce expires in 9 days");
     expect(markup).toContain('href="/connections/acme-workforce/provisioning"');
     expect(markup).toContain("The webhook “SIEM export” has been failing for 3 hours");
@@ -290,6 +294,20 @@ describe("the overview", () => {
     expect(state.audits).toContainEqual({ perPage: 8, types: CHANGE_TYPES });
   });
 
+  it("says when breached passwords are not screened, from what the server reports", async () => {
+    state.scopes = ["read:connections"];
+    const off = await renderWhole(await OverviewPage());
+
+    expect(off).toContain("Breached-password screening is off");
+    expect(off).toContain("Turn on CLAVIA_BREACHED_PASSWORD_CHECK on the server");
+
+    state.breachedPasswordCheck = true;
+    const on = await renderWhole(await OverviewPage());
+
+    expect(on).toContain("Breached passwords are refused");
+    expect(on).not.toContain("Breached-password screening is off");
+  });
+
   it("gives an operator without the audit trail what their scopes allow, and names what is missing", async () => {
     state.scopes = ["read:users"];
     const markup = await renderWhole(await OverviewPage());
@@ -303,7 +321,7 @@ describe("the overview", () => {
     );
     expect(markup).toContain('<code class="cl-word">read:clients</code>, which shows how many applications there are.');
     expect(markup).toContain(
-      "Your roles do not grant read:provisioning_tokens, read:webhooks, read:signing_keys, read:resource_servers and read:clients, so the checks they need are not shown.",
+      "Your roles do not grant read:provisioning_tokens, read:webhooks, read:signing_keys, read:resource_servers, read:connections and read:clients, so the checks they need are not shown.",
     );
     expect(markup).toContain("No check could be run.");
     expect(markup).not.toContain("Nothing needs your attention.");

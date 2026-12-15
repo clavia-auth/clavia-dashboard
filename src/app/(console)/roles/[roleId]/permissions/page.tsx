@@ -6,7 +6,7 @@ import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { permissionKey } from "../../words";
-import { holderCount, roleById } from "../data";
+import { roleById } from "../data";
 import { PermissionsEditor } from "./permissions-editor";
 
 export const metadata: Metadata = { title: "Permissions" };
@@ -20,11 +20,7 @@ export default async function RolePermissionsPage({ params }: { params: Promise<
     return <Restricted scope="read:resource_servers" what="the APIs whose permissions a role grants" />;
   }
   const { roleId } = await params;
-  const [role, holders, apis] = await Promise.all([
-    roleById(roleId),
-    holderCount(roleId),
-    load(api.resourceServers.list({ perPage: APIS })),
-  ]);
+  const [role, apis] = await Promise.all([roleById(roleId), load(api.resourceServers.list({ perPage: APIS }))]);
 
   if (apis.total === 0) {
     return (
@@ -53,7 +49,7 @@ export default async function RolePermissionsPage({ params }: { params: Promise<
       <PermissionsEditor
         roleId={role.id}
         roleName={role.name}
-        holders={holders}
+        holders={role.user_count}
         provisionable={role.provisionable}
         apis={apis.items}
         granted={role.permissions.map(permissionKey)}

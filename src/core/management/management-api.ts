@@ -6,6 +6,7 @@ import type {
   AuditTargetType,
   Client,
   ClientRegistrationAccess,
+  ClientRegistrationPolicy,
   ClientCreate,
   ClientUpdate,
   ClientGrant,
@@ -15,12 +16,15 @@ import type {
   ConnectionUpdate,
   EffectivePermission,
   Identity,
+  ListedRole,
   InitialAccessToken,
   InitialAccessTokenCreate,
+  InitialAccessTokenState,
   IssuedInitialAccessToken,
   OperatorAccessDecision,
   Page,
   PasswordLinkSent,
+  PasswordScreening,
   RelationshipPage,
   ResourceServer,
   ResourceServerAuthorization,
@@ -37,6 +41,7 @@ import type {
   SamlKey,
   SamlKeyRotation,
   SigningKey,
+  SigningKeyRevocationPreview,
   SigningKeyRotation,
   EncryptionKey,
   EncryptionKeyRotation,
@@ -220,6 +225,12 @@ export interface SigningKeysApi {
   prepareNext(): Promise<SigningKey>;
   /** Revokes a retired key at once (`delete:signing_keys`); a `conflict` for the active or the next key. */
   revoke(kid: string): Promise<SigningKey>;
+  /**
+   * How many live access tokens revoking the key now would revoke, revoked by nobody: for a retired key, what
+   * `revoke` would; for the active key, what rotating and revoking would. A next or revoked key counts nothing;
+   * `not_found` for an unknown `kid`.
+   */
+  previewRevocation(kid: string): Promise<SigningKeyRevocationPreview>;
 }
 
 /**
@@ -252,8 +263,10 @@ export interface EncryptionKeysApi {
  * issued, and never read again.
  */
 export interface InitialAccessTokensApi {
-  /** Newest first; the description is what a search matches. Never a token's value. */
-  list(query?: ListQuery): Promise<Page<InitialAccessToken>>;
+  /** Newest first; the description is what a search matches, `state` keeps those in it now. Never a token's value. */
+  list(query?: ListQuery & { state?: InitialAccessTokenState }): Promise<Page<InitialAccessToken>>;
+  /** How registration is open on the server, and how long unused registrations are kept: its settings, read only. */
+  policy(): Promise<ClientRegistrationPolicy>;
   issue(token: InitialAccessTokenCreate): Promise<IssuedInitialAccessToken>;
   /** Stop it registering more. The clients it registered keep working. */
   revoke(tokenId: string): Promise<void>;
@@ -292,8 +305,12 @@ export interface WebhooksApi {
   deliveries(webhookId: string, query?: Omit<ListQuery, "search">): Promise<Page<WebhookDelivery>>;
 }
 
+/** A page of roles: `resourceServer` keeps those granting at least one permission on that API, by its id. */
+export type RoleListQuery = ByIdsQuery & Readonly<{ resourceServer?: string }>;
+
+/** Roles, each with how many people hold it (`user_count`, the list and a role alike). */
 export interface RolesApi {
-  list(query?: ByIdsQuery): Promise<Page<Role>>;
+  list(query?: RoleListQuery): Promise<Page<ListedRole>>;
   get(roleId: string): Promise<RoleWithPermissions>;
   create(role: RoleCreate): Promise<RoleWithPermissions>;
   update(roleId: string, changes: RoleUpdate): Promise<RoleWithPermissions>;
@@ -312,6 +329,8 @@ export interface ConnectionsApi {
   delete(name: string): Promise<void>;
   /** Read a SAML connection's metadata URL again, after its identity provider rolled a certificate over. */
   refreshMetadata(name: string): Promise<Connection>;
+  /** Whether new passwords chosen in a pool are screened against breached passwords: the server's setting. */
+  passwordScreening(): Promise<PasswordScreening>;
 }
 
 /**

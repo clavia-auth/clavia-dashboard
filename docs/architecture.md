@@ -130,18 +130,22 @@ offered only an API that accepts such applications (`mayReach()`). A new API adm
 
 ## Who reaches an API
 
-Clavia has no query for who holds an API's permissions, so an API's page works it out from what the Management API
-gives (`core/api-access.ts`, read by `apis/[apiId]/data.ts` and `stake.ts`). **Roles**: the role list carries no
-permissions, so every role is read on its own (ten at a time, the first five hundred), and those holding one of the
-API's permissions kept, with their holder counts. **Grants**: the client and user grants on the API, named by their
-applications. The Permissions tab reads both while it shows (a promise its client editor waits for only in the removal
-dialog), and saving a removal lists the roles and grants that lose the permission first. Deleting the API counts who
-loses access when its dialog opens (`accessAtStake`, a server action, so no page pays for it): the applications that can
-get a token for it now (`applicationsWithAccess()`: a machine application with a client grant; an application acting
-for people that the API admits, by its user grant when it admits only granted ones), and the people holding a role on
-it, each counted once across roles, read holder by holder (past five hundred a role, the count is a floor). Where the
-API does not enforce roles a person's roles narrow nothing there, so the dialog says everyone signing in through those
-applications loses it, without a number. A part the operator's scopes cannot read names the scope instead.
+An API's page works out who holds its permissions from what the Management API gives (`core/api-access.ts`, read by
+`apis/[apiId]/data.ts` and `stake.ts`). **Roles**: Clavia lists the roles granting at least one permission on the API
+(`GET /roles?resource_server=`, every page: the list is already narrowed to the API, so there is no cap), each with how
+many people hold it (`user_count`); the list gives no permissions, so the Permissions tab reads each of those roles for
+which values it holds there (ten at a time). A role's holders are never read to count them. **Grants**: the client and
+user grants on the API, named by their applications (the first five hundred). The Permissions tab reads both while it
+shows (a promise its client editor waits for only in the removal dialog), and saving a removal lists the roles, with
+their holders, and the grants that lose the permission first. Deleting the API counts who loses access when its dialog
+opens (`accessAtStake`, a server action, so no page pays for it): the applications that can get a token for it now
+(`applicationsWithAccess()`: a machine application with a client grant; an application acting for people that the API
+admits, by its user grant when it admits only granted ones), and the people holding a role on it. Clavia counts holders
+per role, so someone holding two of the API's roles is in both counts: rather than read every holder to tell people
+apart, the dialog says what the counts make true (`peopleThroughRoles()`), the exact number when at most one role has
+holders, otherwise "between" the most any one role has and all of them added up, and why. Where the API does not
+enforce roles a person's roles narrow nothing there, so the dialog says everyone signing in through those applications
+loses it, without a number. A part the operator's scopes cannot read names the scope instead.
 
 ## An API's fine-grained authorization
 

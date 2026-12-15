@@ -4,15 +4,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IssuedTokenDialog } from "@/app/(console)/self-registration/issue-token-dialog";
 import SelfRegistrationPage from "@/app/(console)/self-registration/page";
 import { TokensList } from "@/app/(console)/self-registration/tokens-list";
+import { StateFilter } from "@/app/(console)/self-registration/state-filter";
 import {
-  openness,
   registrationsUsed,
   revokeTokenDialog,
+  stateFrom,
   tokenExpiry,
+  unusedRegistrations,
   whoMayRegister,
 } from "@/app/(console)/self-registration/words";
 import { ConsequenceDialog } from "@/components/clavia";
-import type { InitialAccessToken, ManagementScope, Page } from "@/core/management/schemas";
+import type {
+  ClientRegistrationPolicy,
+  InitialAccessToken,
+  InitialAccessTokenState,
+  ManagementScope,
+  Page,
+} from "@/core/management/schemas";
 
 import { buttonsNamed, settledMarkup } from "../support/settled";
 
@@ -82,9 +90,20 @@ const html = async (element: React.ReactElement | Promise<React.ReactElement>) =
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"');
 
-const searchParams = (values: { q?: string; page?: string } = {}) => Promise.resolve(values);
+const searchParams = (values: { q?: string; page?: string; state?: string } = {}) => Promise.resolve(values);
+
+const POLICY: ClientRegistrationPolicy = {
+  mode: "token",
+  unused_lifetime_days: 30,
+  open_unused_lifetime_days: 1,
+  open_idle_lifetime_days: 45,
+};
+let policy: ClientRegistrationPolicy;
+let asked: { state?: InitialAccessTokenState }[];
 
 beforeEach(() => {
+  policy = POLICY;
+  asked = [];
   signedIn.scopes = [
     "read:initial_access_tokens",
     "create:initial_access_tokens",
@@ -93,28 +112,55 @@ beforeEach(() => {
   ];
   signedIn.api = {
     clients: { list: async () => ({ items: [], total: 4, page: 1, per_page: 1 }) },
-    initialAccessTokens: { list: async () => page([ACTIVE, USED_UP, EXPIRED]) },
+    initialAccessTokens: {
+      policy: async () => policy,
+      list: async (query: { state?: InitialAccessTokenState }) => {
+        asked.push(query);
+        return page([ACTIVE, USED_UP, EXPIRED]);
+      },
+    },
   };
   published.metadata = { registration_endpoint: ENDPOINT };
 });
 
 describe("the Self-registration page", () => {
-  it("says how registration is open, with the endpoint Clavia publishes and the unvetted applications", async () => {
+  it("says how registration is open as the server is set, with the endpoint Clavia publishes and the unvetted applications", async () => {
     const markup = await html(SelfRegistrationPage({ searchParams: searchParams() }));
 
     expect(markup).toContain('<h1 class="cl-head-title">Self-registration</h1>');
     expect(markup).toContain("Issue access token…");
     expect(markup).toContain("How registration is open");
     expect(markup).toContain(ENDPOINT);
-    expect(markup).toContain("Holders of an access token issued here");
+    expect(markup).toContain("Only holders of an access token issued here.");
     expect(markup).toContain('href="/applications?registration=open"');
     expect(markup).toContain("4 registered with no token");
     expect(markup).toContain('<code class="cl-word">CLAVIA_CLIENT_REGISTRATION</code>');
     expect(markup).toContain("what they register is unvetted");
     expect(markup).toContain("Search by description");
+    expect(markup).toContain('aria-label="State"');
   });
 
-  it("says registration is off when Clavia publishes no endpoint", async () => {
+  it("says how long unused registrations are kept, as the server is set", async () => {
+    policy = { ...POLICY, unused_lifetime_days: 14, open_unused_lifetime_days: 2, open_idle_lifetime_days: 60 };
+
+    const markup = await html(SelfRegistrationPage({ searchParams: searchParams() }));
+
+    expect(markup).toContain(
+      "Deleted when never used: after 14 days, or 2 days if unvetted. An unvetted application issued no token for 60 days is deleted too.",
+    );
+    expect(markup).not.toContain("unless the server says otherwise");
+  });
+
+  it("says anyone may register when the server is set to open", async () => {
+    policy = { ...POLICY, mode: "open" };
+
+    expect(await html(SelfRegistrationPage({ searchParams: searchParams() }))).toContain(
+      "Anyone. Holders of an access token issued here register as usual; anyone else registers unvetted.",
+    );
+  });
+
+  it("says registration is off, and that no endpoint is published, when the server is set so", async () => {
+    policy = { ...POLICY, mode: "off" };
     published.metadata = { issuer: "https://auth.acme.example" };
 
     const markup = await html(SelfRegistrationPage({ searchParams: searchParams() }));
@@ -123,12 +169,20 @@ describe("the Self-registration page", () => {
     expect(markup).toContain("Nobody: registration is off on the server");
   });
 
-  it("says it cannot tell when discovery cannot be read", async () => {
+  it("says where the endpoint is cannot be told when discovery cannot be read, yet how registration is open can", async () => {
     published.metadata = null;
 
     const markup = await html(SelfRegistrationPage({ searchParams: searchParams() }));
 
     expect(markup).toContain("Unknown: Clavia's discovery document could not be read.");
+    expect(markup).toContain("Only holders of an access token issued here.");
+  });
+
+  it("lists the tokens in the state the address asks for, and ignores a state Clavia does not have", async () => {
+    await settledMarkup(SelfRegistrationPage({ searchParams: searchParams({ state: "used_up" }) }));
+    await settledMarkup(SelfRegistrationPage({ searchParams: searchParams({ state: "lost" }) }));
+
+    expect(asked.map((query) => query.state)).toEqual(["used_up", undefined]);
   });
 
   it("leaves out the unvetted count without read:clients, and the issue button without its scope", async () => {
@@ -149,7 +203,7 @@ describe("the Self-registration page", () => {
 
 describe("the access tokens", () => {
   const list = (tokens: Page<InitialAccessToken>, changes: Partial<Parameters<typeof TokensList>[0]> = {}) =>
-    html(<TokensList tokens={tokens} search={undefined} canIssue canRevoke {...changes} />);
+    html(<TokensList tokens={tokens} search={undefined} state={undefined} canIssue canRevoke {...changes} />);
 
   it("lists each with its ID, state, registrations used and expiry, and Revoke… for an active one", async () => {
     const markup = await list(page([ACTIVE, USED_UP, EXPIRED]));
@@ -182,7 +236,7 @@ describe("the access tokens", () => {
   });
 
   it("offers Issue access token… once when none was issued: the head's button, never the empty list's too", async () => {
-    signedIn.api = { ...signedIn.api, initialAccessTokens: { list: async () => page([]) } };
+    signedIn.api = { ...signedIn.api, initialAccessTokens: { policy: async () => policy, list: async () => page([]) } };
 
     const markup = await settledMarkup(SelfRegistrationPage({ searchParams: searchParams() }));
 
@@ -190,12 +244,43 @@ describe("the access tokens", () => {
     expect(buttonsNamed(markup, "Issue access token…")).toBe(1);
   });
 
-  it("says when nothing matches the search, with the way back", async () => {
+  it("says when nothing matches the search, with the way back that keeps the state", async () => {
     const markup = await list(page([]), { search: "acme" });
 
     expect(markup).toContain("No match");
     expect(markup).toContain("No token's description contains “acme”.");
     expect(markup).toContain('href="/self-registration"');
+    expect(await list(page([]), { search: "acme", state: "expired" })).toContain(
+      'href="/self-registration?state=expired"',
+    );
+  });
+
+  it("says when no token is in the state chosen, with the way back to any state", async () => {
+    const markup = await list(page([]), { state: "revoked" });
+
+    expect(markup).toContain("None in that state");
+    expect(markup).toContain("No access token is revoked.");
+    expect(markup).toContain("Show any state");
+    expect(markup).not.toContain("Issue the first");
+  });
+
+  it("keeps the state across pages", async () => {
+    const markup = await list({ ...page([ACTIVE], 60), per_page: 25 }, { state: "active" });
+
+    expect(markup).toContain('href="/self-registration?state=active&amp;page=2"');
+  });
+
+  it("offers any state, then each state a token can be in", async () => {
+    const markup = await html(<StateFilter />);
+
+    expect(markup).toContain('aria-label="State"');
+    expect(markup.match(/<option value="[^"]*"[^>]*>[^<]+<\/option>/g)).toEqual([
+      '<option value="" selected="">Any state</option>',
+      '<option value="active">Active</option>',
+      '<option value="used_up">Used up</option>',
+      '<option value="expired">Expired</option>',
+      '<option value="revoked">Revoked</option>',
+    ]);
   });
 });
 
@@ -207,11 +292,22 @@ describe("the tokens in words", () => {
     expect(tokenExpiry(token({ state: "revoked" }))).toBeNull();
   });
 
-  it("tells off from on by the endpoint discovery names, and cannot tell without discovery", () => {
-    expect(openness(true, ENDPOINT)).toBe("on");
-    expect(openness(true, null)).toBe("off");
-    expect(openness(false, null)).toBe("unknown");
-    expect(whoMayRegister("on")).toContain("set to open, anyone else too, unvetted");
+  it("says who may register for each of the server's modes", () => {
+    expect(whoMayRegister("off")).toMatch(/^Nobody/);
+    expect(whoMayRegister("token")).toBe("Only holders of an access token issued here.");
+    expect(whoMayRegister("open")).toContain("anyone else registers unvetted");
+  });
+
+  it("says how long unused registrations are kept, a single day in the singular", () => {
+    expect(unusedRegistrations(POLICY)).toBe(
+      "Deleted when never used: after 30 days, or 1 day if unvetted. An unvetted application issued no token for 45 days is deleted too.",
+    );
+  });
+
+  it("reads a state from the address only when Clavia has it", () => {
+    expect(stateFrom("used_up")).toBe("used_up");
+    expect(stateFrom("Active")).toBeUndefined();
+    expect(stateFrom(undefined)).toBeUndefined();
   });
 });
 

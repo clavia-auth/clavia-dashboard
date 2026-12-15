@@ -51,11 +51,14 @@ test.describe("an API", () => {
     }
   });
 
-  test("lists who loses a permission before removing it", async ({ page }) => {
+  test("lists who loses a permission before removing it, and counts the people who lose the API", async ({ page }) => {
     const errors = watchForErrors(page);
     const management = await Management.connect();
-    const reports = await management.createApiNamed(["read:reports", "export:reports"]);
+    const reports = await management.createApiNamed(["read:reports", "export:reports"], { enforceRoles: true });
     const job = await management.createMachineClient();
+    const people = await management.createUsers(2);
+    // Two people hold a role granting both permissions: Clavia counts the role's holders.
+    const analyst = await management.createRoleOn(reports.id, ["read:reports", "export:reports"], people);
     try {
       // A machine application granted export:reports, from the API's Machine access tab.
       await page.goto(`apis/${reports.id}/applications`);
@@ -70,11 +73,23 @@ test.describe("an API", () => {
       await page.getByRole("button", { name: "Save permissions…" }).click();
       const ask = page.getByRole("dialog", { name: `Remove export:reports from ${reports.name}?` });
       await expect(ask.getByRole("listitem").filter({ hasText: job.name })).toContainText("as itself");
+      await expect(ask.getByRole("listitem").filter({ hasText: analyst.name })).toContainText(
+        `Role ${analyst.name}, held by 2 people: export:reports`,
+      );
       await ask.getByRole("button", { name: "Remove and save" }).click();
       await expect(page.getByText("Permissions saved.")).toBeVisible();
       await expect(page.getByRole("textbox", { name: "Permission 2 value" })).toHaveCount(0);
+
+      // The role still grants read:reports: its two holders lose the API with it.
+      await page.getByRole("button", { name: "More" }).click();
+      await page.getByRole("menuitem", { name: "Delete API…" }).click();
+      const confirm = page.getByRole("dialog", { name: `Delete ${reports.name}?` });
+      await expect(confirm.getByText(/and 2 people lose access\./)).toBeVisible();
+      await confirm.getByRole("button", { name: "Cancel" }).click();
       expect(errors).toEqual([]);
     } finally {
+      await management.deleteRole(analyst.id);
+      await management.deleteUsers(people);
       await management.deleteClient(job.clientId);
       await management.deleteApi(reports.id);
       await management.dispose();

@@ -1,15 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { RoleListQuery } from "@/core/management/management-api";
 import type {
   AuditEvent,
   Client,
   ClientGrant,
+  ListedRole,
   ManagementScope,
   Page,
   ResourceServer,
   RoleWithPermissions,
-  User,
 } from "@/core/management/schemas";
 import { IDLE } from "@/server/action-state";
 
@@ -69,6 +70,7 @@ const { default: ActivityPage } = await import("@/app/(console)/apis/[apiId]/act
 const { whatHappened } = await import("@/app/(console)/apis/[apiId]/activity/what-happened");
 const { stopsOf } = await import("@/app/(console)/apis/[apiId]/api-actions");
 const { accessAtStakeOf } = await import("@/app/(console)/apis/[apiId]/stake");
+const { holdersOnApi } = await import("@/app/(console)/apis/[apiId]/data");
 
 const REPORTS = {
   id: "rs_reports",
@@ -124,7 +126,7 @@ const ANALYST: RoleWithPermissions = {
   description: "",
   provisionable: false,
   created_at: "2026-03-14T09:00:00Z",
-  user_count: 0,
+  user_count: 12,
   permissions: [
     {
       resource_server_id: REPORTS.id,
@@ -134,9 +136,24 @@ const ANALYST: RoleWithPermissions = {
     },
   ],
 };
+const SUPPORT: ListedRole = {
+  id: "r-support",
+  name: "Support",
+  description: "",
+  provisionable: false,
+  created_at: "2026-03-14T09:00:00Z",
+  user_count: 5,
+};
+const listed = (role: RoleWithPermissions): ListedRole => ({
+  id: role.id,
+  name: role.name,
+  description: role.description,
+  provisionable: role.provisionable,
+  created_at: role.created_at,
+  user_count: role.user_count,
+});
 
 const page = <T,>(items: T[], total = items.length): Page<T> => ({ items, total, page: 1, per_page: 100 });
-const user = (id: string) => ({ id, email: `${id}@acme.example` }) as User;
 const html = async (rendered: React.ReactElement | Promise<React.ReactElement>) =>
   renderToStaticMarkup(await rendered)
     .replaceAll("&#x27;", "'")
@@ -164,10 +181,14 @@ beforeEach(() => {
     clients: { list: async () => page([WEB, JOB, MOBILE]) },
     clientGrants: { onApi: async () => page([grant("billing-sync", "client", ["read:reports", "export:reports"])]) },
     userGrants: { onApi: async () => page([grant("acme-reports", "user", ["read:reports"])]) },
+    // Clavia lists the roles on the API with their holders counted: their holders are never read.
     roles: {
-      list: async () => page([ANALYST]),
+      list: async ({ resourceServer }: RoleListQuery = {}) =>
+        resourceServer === REPORTS.id ? page([listed(ANALYST)]) : page([]),
       get: async () => ANALYST,
-      holders: async () => page([user("u1"), user("u2")]),
+      holders: async () => {
+        throw new Error("A role's holders are counted by Clavia, never read.");
+      },
     },
     auditEvents: { list: async () => page([]) },
   };
@@ -249,7 +270,7 @@ describe("an API's header", () => {
 });
 
 describe("deleting an API", () => {
-  it("counts the applications that can get a token and the people holding a role on it, each once", async () => {
+  it("counts the applications that can get a token and the people holding a role on it, as Clavia counts them", async () => {
     const stake = await accessAtStakeOf(
       signedIn.api as never,
       { can: (scope: ManagementScope) => signedIn.scopes.includes(scope) } as never,
@@ -259,11 +280,38 @@ describe("deleting an API", () => {
     // Billing sync as itself, Acme Reports for people; Acme Mobile holds no user grant on an API admitting only granted ones.
     expect(stake).toEqual({
       applications: { count: 2, complete: true },
-      people: { kind: "counted", count: 2, complete: true },
+      people: { kind: "counted", roles: 1, least: 12, most: 12 },
     });
     expect(stopsOf("Reports API", { status: "counted", stake })).toBe(
-      "Tokens for Reports API: 2 applications and 2 people lose access.",
+      "Tokens for Reports API: 2 applications and 12 people lose access.",
     );
+  });
+
+  it("reads every page of the API's roles, and gives the people as a range when there are several", async () => {
+    const asked: RoleListQuery[] = [];
+    const roles = Array.from({ length: 150 }, (_, index) => ({ ...SUPPORT, id: `r${index}`, user_count: index % 2 }));
+    signedIn.api = {
+      ...signedIn.api,
+      roles: {
+        list: async (query: RoleListQuery) => {
+          asked.push(query);
+          const start = ((query.page ?? 1) - 1) * (query.perPage ?? 100);
+          return { ...page(roles.slice(start, start + (query.perPage ?? 100)), roles.length), page: query.page ?? 1 };
+        },
+      },
+    };
+
+    const stake = await accessAtStakeOf(
+      signedIn.api as never,
+      { can: (scope: ManagementScope) => signedIn.scopes.includes(scope) } as never,
+      REPORTS,
+    );
+
+    expect(asked.map((query) => [query.resourceServer, query.page])).toEqual([
+      [REPORTS.id, 1],
+      [REPORTS.id, 2],
+    ]);
+    expect(stake.people).toEqual({ kind: "counted", roles: 150, least: 1, most: 75 });
   });
 
   it("says anyone signing in loses it where roles are not enforced, and names what it cannot read", async () => {
@@ -376,7 +424,32 @@ describe("the Permissions tab", () => {
     );
     expect(unread).toContain("read:roles");
     expect(unread).not.toContain("Nobody");
-    expect(unread).toContain("Only the first 500 roles and grants were read");
+    expect(unread).toContain("Only the first 500 grants were read");
+  });
+
+  it("reads the roles Clavia lists on the API, each with what it holds there and how many hold it", async () => {
+    signedIn.api = {
+      ...signedIn.api,
+      roles: {
+        list: async ({ resourceServer }: RoleListQuery = {}) =>
+          resourceServer === REPORTS.id ? page([listed(ANALYST), SUPPORT]) : page([]),
+        get: async (roleId: string) =>
+          roleId === ANALYST.id
+            ? ANALYST
+            : { ...SUPPORT, permissions: [{ ...ANALYST.permissions[0], value: "read:reports" }] },
+      },
+    };
+
+    const holders = await holdersOnApi(REPORTS.id);
+
+    expect(holders.roles).toEqual({
+      status: "read",
+      complete: true,
+      items: [
+        { id: "r-analyst", name: "Analyst", values: ["export:reports"], holders: 12 },
+        { id: "r-support", name: "Support", values: ["read:reports"], holders: 5 },
+      ],
+    });
   });
 
   it("is read only for the server's own API, saying who keeps it up to date", async () => {

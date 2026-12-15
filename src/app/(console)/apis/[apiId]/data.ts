@@ -5,10 +5,9 @@ import { cache } from "react";
 import { type GrantOnApi, grantsOnApi, type RoleOnApi, rolesOnApi } from "@/core/api-access";
 import { isManagementError } from "@/core/management/errors";
 import type { ManagementApi } from "@/core/management/management-api";
-import type { RoleWithPermissions } from "@/core/management/schemas";
 import { find } from "@/server/load";
 import { signedIn } from "@/server/operator";
-import { everyPage } from "@/server/pages";
+import { allPages, everyPage } from "@/server/pages";
 
 /** The API a page is about, read once per request by the layout and its tab. */
 export const apiById = cache(async (apiId: string) => {
@@ -58,18 +57,6 @@ export async function inBatches<T, R>(items: readonly T[], read: (item: T) => Pr
 }
 
 /**
- * Every role with what it grants: the list gives none of it, so each role is read on its own, ten at a time, up to the
- * first 500 roles (`complete` says whether there were more).
- */
-export async function rolesWithPermissions(
-  api: ManagementApi,
-): Promise<{ roles: RoleWithPermissions[]; complete: boolean }> {
-  const listed = await everyPage((page, perPage) => api.roles.list({ page, perPage }));
-
-  return { roles: await inBatches(listed.items, (role) => api.roles.get(role.id)), complete: listed.complete };
-}
-
-/**
  * One part of what the Permissions tab warns about: what was read, and whether it was all of it; or why it was not
  * read, in words the warning shows.
  */
@@ -78,7 +65,7 @@ export type Part<T> =
 
 /**
  * Who holds the API's permissions, for the warning that removing one names before it is saved: the roles holding them
- * (with how many people hold each) and the grants on it, each named by its application. A part the operator's roles do
+ * (with how many people hold each, as Clavia counts them) and the grants on it, each named by its application. A part the operator's roles do
  * not let the dashboard read (`read:roles` for the roles, `read:client_grants` for the grants, which `read:clients`
  * names), or that Clavia did not answer, says so instead, so the page never fails for a warning.
  */
@@ -115,15 +102,15 @@ async function partOf<T>(read: Promise<{ items: T[]; complete: boolean }>): Prom
   }
 }
 
+/**
+ * The roles granting something on the API, as Clavia lists them (every page: the list is already narrowed to the API),
+ * then each read for which of its permissions it holds there, which the list does not give.
+ */
 async function readRoles(api: ManagementApi, apiId: string): Promise<{ items: RoleOnApi[]; complete: boolean }> {
-  const { roles, complete } = await rolesWithPermissions(api);
-  const counts = await inBatches(rolesOnApi(apiId, roles), async (role) => {
-    const holders = await orNull(api.roles.holders(role.id, { perPage: 1 }));
+  const listed = await allPages((page, perPage) => api.roles.list({ resourceServer: apiId, page, perPage }));
+  const roles = await inBatches(listed, (role) => api.roles.get(role.id));
 
-    return [role.id, holders?.total ?? null] as const;
-  });
-
-  return { items: rolesOnApi(apiId, roles, Object.fromEntries(counts)), complete };
+  return { items: rolesOnApi(apiId, roles), complete: true };
 }
 
 async function readGrants(

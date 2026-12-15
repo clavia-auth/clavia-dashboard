@@ -69,6 +69,8 @@ export type OperatorAccessDecision = Schemas["OperatorAccessDecision"];
 export type DenialReason = NonNullable<OperatorAccessDecision["context"]["reason"]>;
 
 export type Role = Schemas["Role"];
+/** A role as the list gives it, with how many people hold it (`user_count`), by hand or through a directory's group. */
+export type ListedRole = Schemas["ListedRole"];
 export type RoleWithPermissions = Schemas["RoleWithPermissions"];
 export type RoleCreate = Schemas["RoleCreate"];
 export type RoleUpdate = Schemas["RoleUpdate"];
@@ -78,6 +80,8 @@ export type Connection = Schemas["Connection"];
 export type ConnectionCreate = Schemas["ConnectionCreate"];
 export type ConnectionUpdate = Schemas["ConnectionUpdate"];
 export type ConnectionStrategy = Schemas["ConnectionStrategy"];
+/** Whether a new password chosen in a pool is refused when breached (`CLAVIA_BREACHED_PASSWORD_CHECK`), read only. */
+export type PasswordScreening = Schemas["PasswordScreening"];
 
 export type SamlConnection = NonNullable<Schemas["SamlConnection"]>;
 export type SamlConnectionCreate = Schemas["SamlConnectionCreate"];
@@ -85,6 +89,11 @@ export type SamlKey = Schemas["SamlKey"];
 export type SamlKeyRotation = Schemas["SamlKeyRotation"];
 export type SigningKey = Schemas["SigningKey"];
 export type SigningKeyRotation = Schemas["SigningKeyRotation"];
+/**
+ * What revoking a signing key now would revoke, revoked by nobody: the live access tokens recorded with its `kid`
+ * (`exact`), and those recorded before Clavia kept the `kid`, found by when the key signed (`estimated`).
+ */
+export type SigningKeyRevocationPreview = Schemas["SigningKeyRevocationPreview"];
 export type EncryptionKey = Schemas["EncryptionKey"];
 export type EncryptionKeyRotation = Schemas["EncryptionKeyRotation"];
 
@@ -92,6 +101,12 @@ export type InitialAccessToken = Schemas["InitialAccessToken"];
 export type InitialAccessTokenCreate = Schemas["InitialAccessTokenCreate"];
 export type IssuedInitialAccessToken = Schemas["IssuedInitialAccessToken"];
 export type InitialAccessTokenState = Schemas["InitialAccessTokenState"];
+/**
+ * How clients may register themselves (`CLAVIA_CLIENT_REGISTRATION`), and how many days the daily purge keeps those
+ * never used: the deployment's settings, read only.
+ */
+export type ClientRegistrationPolicy = Schemas["ClientRegistrationPolicy"];
+export type ClientRegistrationMode = ClientRegistrationPolicy["mode"];
 export type ProvisioningToken = Schemas["ProvisioningToken"];
 export type ProvisioningTokenCreate = Schemas["ProvisioningTokenCreate"];
 export type IssuedProvisioningToken = Schemas["IssuedProvisioningToken"];

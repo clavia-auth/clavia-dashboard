@@ -15,6 +15,7 @@ import {
   rotateSamlDialog,
   signingKeyDoes,
   signingKeyLeaves,
+  tokensRevoked,
 } from "@/app/(console)/keys/words";
 import { ConsequenceDialog, Verbatim } from "@/components/clavia";
 import { ManagementError } from "@/core/management/errors";
@@ -45,6 +46,7 @@ vi.mock("@/app/(console)/keys/actions", () => {
     rotateSamlKeys: action,
     rotateEncryptionKey: action,
     prepareNextEncryptionKey: action,
+    revocationCount: async () => ({ status: "counting" }),
   };
 });
 
@@ -76,7 +78,7 @@ function signingKey(changes: Partial<SigningKey>): SigningKey {
 }
 
 const NEXT = signingKey({ kid: NEXT_KID, status: "next", created_at: ago(31 * DAY), activated_at: null });
-const ACTIVE = signingKey({});
+const ACTIVE = signingKey({ retires_until: "2027-01-02T12:00:00Z" });
 const RETIRED = signingKey({
   kid: RETIRED_KID,
   status: "retired",
@@ -321,13 +323,16 @@ describe("a signing key in words", () => {
 describe("the keys' dialogs", () => {
   const actions = { open: true, onConfirm: () => {}, onCancel: () => {} };
 
-  it("rotating names the next key, what retires, and that nothing stops", async () => {
+  it("rotating names the next key, what retires and until when, and that nothing stops", async () => {
     const markup = await dialog({ ...actions, ...rotateDialog({ active: ACTIVE, next: NEXT, now: NOW }) });
 
     expect(markup).toContain("Rotate the signing key?");
     expect(markup).toContain("The routine change: the next key, published 31 days ago, starts signing.");
     expect(markup).toContain("kZ3v…9QfA becomes the active key and signs every new token.");
-    expect(markup).toContain("Hq8d…2LmC retires");
+    expect(markup).toContain(
+      "Hq8d…2LmC retires: still published until 2 January 2027, it verifies the tokens it signed until they expire.",
+    );
+    expect(markup).not.toContain("twice the longest token lifetime");
     expect(markup).toContain("Nothing. The current key keeps verifying the tokens it signed until they expire.");
     expect(markup).toContain("Needs create:signing_keys: you hold it.");
     expect(markup).not.toContain("Cannot be undone");
@@ -344,10 +349,22 @@ describe("the keys' dialogs", () => {
 
     expect(content.children).toContain("a fresh key that nobody has seen yet starts signing");
     expect(content.stops).toContain("relying parties that pin keys");
+    expect(content.steps?.[1]).toContain("still published until 2 January 2027");
+  });
+
+  it("rotating says the retiring key stays published without a date where Clavia gives none", () => {
+    const content = rotateDialog({ active: { ...ACTIVE, retires_until: null }, next: NEXT, now: NOW });
+
+    expect(content.steps?.[1]).toBe(
+      "Hq8d…2LmC retires: still published, it verifies the tokens it signed until they expire.",
+    );
   });
 
   it("rotating and revoking cannot be undone, names both keys, and asks for “revoke”", async () => {
-    const markup = await dialog({ ...actions, ...rotateAndRevokeDialog({ active: ACTIVE, next: NEXT }) });
+    const markup = await dialog({
+      ...actions,
+      ...rotateAndRevokeDialog({ active: ACTIVE, next: NEXT, count: { status: "counting" } }),
+    });
 
     expect(markup).toContain("Cannot be undone");
     expect(markup).toContain("A key may be exposed: rotate and revoke?");
@@ -356,17 +373,55 @@ describe("the keys' dialogs", () => {
     expect(markup).toContain("Needs create:signing_keys and delete:signing_keys: you hold both.");
     expect(markup).toMatch(/Type <span class="cl-word">revoke<\/span> to confirm/);
     expect(markup).toContain("Rotate and revoke 2 keys");
-    expect(rotateAndRevokeDialog({ active: ACTIVE, next: null }).confirmLabel).toBe("Rotate and revoke 1 key");
+    expect(rotateAndRevokeDialog({ active: ACTIVE, next: null, count: { status: "failed" } }).confirmLabel).toBe(
+      "Rotate and revoke 1 key",
+    );
+  });
+
+  it("rotating and revoking says how many live tokens the active key takes along, once Clavia has counted", () => {
+    const stops = (count: Parameters<typeof rotateAndRevokeDialog>[0]["count"]) =>
+      rotateAndRevokeDialog({ active: ACTIVE, next: NEXT, count }).stops;
+
+    expect(stops({ status: "counting" })).toContain("that have not expired yet (counting them…), refused by Clavia");
+    expect(stops({ status: "counted", tokens: { exact: 12, estimated: 1890 } })).toContain(
+      "that have not expired yet (12 tokens, and about 1,900 older ones), refused by Clavia at once",
+    );
+    expect(stops({ status: "failed" })).toContain("that have not expired yet, refused by Clavia at once");
+    expect(stops({ status: "counted", tokens: { exact: 0, estimated: 0 } })).toBe(
+      "The ID tokens Hq8d…2LmC signed; every JWT access token it signed has expired.",
+    );
   });
 
   it("revoking a retired key says when it retired, and asks for “revoke”", async () => {
-    const markup = await dialog({ ...actions, ...revokeDialog(RETIRED) });
+    const markup = await dialog({ ...actions, ...revokeDialog(RETIRED, { status: "counting" }) });
 
     expect(markup).toContain("Revoke p0Wt…c7Rx?");
     expect(markup).toContain("It retired on 14 August 2026 and still verifies the tokens it signed.");
     expect(markup).toContain("Everything signed by the active key.");
     expect(markup).toContain("Needs delete:signing_keys: you hold it.");
     expect(markup).toContain("Revoke key");
+    expect(markup).toContain("The JWT access tokens p0Wt…c7Rx signed that have not expired yet (counting them…):");
+  });
+
+  it("revoking a retired key says how many live tokens it takes along, once Clavia has counted", () => {
+    const stops = (count: Parameters<typeof revokeDialog>[1]) => revokeDialog(RETIRED, count).stops;
+
+    expect(stops({ status: "counted", tokens: { exact: 12, estimated: 0 } })).toMatch(
+      /^The JWT access tokens p0Wt…c7Rx signed that have not expired yet \(12 tokens\): Clavia refuses them at once/,
+    );
+    expect(stops({ status: "failed" })).toMatch(/^The JWT access tokens p0Wt…c7Rx signed that have not expired yet: /);
+    expect(stops({ status: "counted", tokens: { exact: 0, estimated: 0 } })).toBe(
+      "Nothing live: every JWT access token p0Wt…c7Rx signed has expired. APIs stop accepting its signature once they read the key set again (up to an hour).",
+    );
+  });
+
+  it("says the tokens a revocation takes, the exact ones as a number and the older ones as an estimate", () => {
+    expect(tokensRevoked({ exact: 12, estimated: 0 })).toBe("12 tokens");
+    expect(tokensRevoked({ exact: 1, estimated: 0 })).toBe("1 token");
+    expect(tokensRevoked({ exact: 0, estimated: 1890 })).toBe("about 1,900 tokens");
+    expect(tokensRevoked({ exact: 12, estimated: 1890 })).toBe("12 tokens, and about 1,900 older ones");
+    expect(tokensRevoked({ exact: 2048, estimated: 7 })).toBe("2,048 tokens, and about 7 older ones");
+    expect(tokensRevoked({ exact: 0, estimated: 0 })).toBeNull();
   });
 
   it("preparing a next key is contained", () => {

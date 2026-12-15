@@ -1,12 +1,19 @@
 import { daysUntil, formatDate, inDays, tokenState } from "@/core/connections";
 import { signingPosture, spanWords } from "@/core/keys";
-import type { Client, MfaPolicy, ProvisioningToken, SigningKey, Webhook } from "@/core/management/schemas";
+import type {
+  Client,
+  MfaPolicy,
+  PasswordScreening,
+  ProvisioningToken,
+  SigningKey,
+  Webhook,
+} from "@/core/management/schemas";
 import { signInMethod } from "@/core/sign-in-method";
 
 /**
  * The overview's security posture: one line per thing Clavia's Management API reports that an operator should either
- * act on or know is in place. Each line is worked out from what the API lists, never guessed: a setting the API does
- * not expose (breached-password screening, `CLAVIA_*` variables) has no line.
+ * act on or know is in place. Each line is worked out from what the API reports, never guessed: a setting the API does
+ * not expose (most `CLAVIA_*` variables) has no line.
  */
 
 /** A line's state: the design system's states, less "cannot be undone", which belongs to dialogs. */
@@ -30,6 +37,7 @@ export const POSTURE_SCOPES = {
   webhooks: "read:webhooks",
   signingKeys: "read:signing_keys",
   operators: "read:resource_servers",
+  passwords: "read:connections",
   pkce: "read:clients",
 } as const;
 
@@ -216,6 +224,32 @@ export function operatorLines(
         },
       ];
   }
+}
+
+/**
+ * Whether a new password is screened against breached passwords (`CLAVIA_BREACHED_PASSWORD_CHECK`, which the
+ * Management API reports): with it, Clavia asks Have I Been Pwned's Pwned Passwords by k-anonymity at sign-up, at a
+ * reset and through the Management API, and refuses one found there (NIST SP 800-63B §5.1.1.2). It is off by default,
+ * and set on the server, so the line has no action.
+ */
+export function passwordScreeningLines(screening: PasswordScreening): PostureLine[] {
+  return [
+    screening.breached_password_check
+      ? {
+          key: "passwords",
+          state: "in-place",
+          title: "Breached passwords are refused",
+          body: "A new password found in Have I Been Pwned's Pwned Passwords is refused at sign-up, at a reset and through the Management API.",
+          action: null,
+        }
+      : {
+          key: "passwords",
+          state: "recommended",
+          title: "Breached-password screening is off",
+          body: "A password already exposed in a breach is accepted at sign-up and at a reset. Turn on CLAVIA_BREACHED_PASSWORD_CHECK on the server: Clavia then asks Have I Been Pwned, without sending the password, and refuses one found there.",
+          action: null,
+        },
+  ];
 }
 
 /**

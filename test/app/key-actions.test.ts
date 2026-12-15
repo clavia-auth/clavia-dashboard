@@ -43,6 +43,7 @@ vi.mock("@/server/operator", () => ({
 const {
   prepareNextEncryptionKey,
   prepareNextSigningKey,
+  revocationCount,
   revokeSigningKey,
   rotateAndRevokeSigningKey,
   rotateEncryptionKey,
@@ -127,6 +128,36 @@ describe("rotating and revoking", () => {
     await rotateAndRevokeSigningKey();
 
     expect(navigation.redirected).toEqual(["/signed-out?reason=signing_key_revoked"]);
+  });
+});
+
+describe("counting what a revocation revokes", () => {
+  it("asks Clavia for the key's live tokens, revoking nothing", async () => {
+    const previewRevocation = vi.fn(async (kid: string) => ({
+      kid,
+      status: "retired" as const,
+      signed_from: "2026-01-15T10:00:00Z",
+      signed_until: "2026-03-01T00:00:00Z",
+      access_tokens: { exact: 12, estimated: 1890 },
+    }));
+    const revoke = vi.fn();
+    context.signingKeys = { previewRevocation, revoke };
+
+    expect(await revocationCount(KID)).toEqual({ status: "counted", tokens: { exact: 12, estimated: 1890 } });
+    expect(previewRevocation).toHaveBeenCalledWith(KID);
+    expect(revoke).not.toHaveBeenCalled();
+    expect(navigation.refreshed).toBe(0);
+  });
+
+  it("says it could not count when Clavia does not answer, or the key ID is empty", async () => {
+    context.signingKeys = {
+      previewRevocation: async () => {
+        throw new ManagementError("not_found", "No such key.");
+      },
+    };
+
+    expect(await revocationCount(KID)).toEqual({ status: "failed" });
+    expect(await revocationCount("")).toEqual({ status: "failed" });
   });
 });
 
