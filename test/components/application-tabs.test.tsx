@@ -519,6 +519,13 @@ describe("the Activity tab", () => {
     ).toBe("Granted https://api.acme.example/reports, for people: read:reports");
   });
 
+  it("names the system actor Clavia: a shell command or the server on its own, nobody in the dashboard", () => {
+    const system = { kind: "system", user_id: null, client_id: null, provisioning_token_id: null } as const;
+    expect(byWhom(event({ ...byOperator, actor: system, type: "client.updated" }), "acme-reports", names)).toBe(
+      "By Clavia",
+    );
+  });
+
   it("marks a replayed refresh token as needing attention", () => {
     const replay = event({
       type: "token.refresh_replayed",

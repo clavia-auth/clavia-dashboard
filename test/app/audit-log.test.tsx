@@ -339,6 +339,13 @@ describe("an event's row", () => {
     expect(row.everything.map((link) => link.label)).toEqual(["Everything about 4a7c0e2b…"]);
   });
 
+  it("names the system actor Clavia: a shell command or the server on its own, nobody in the dashboard", () => {
+    const system = { kind: "system", user_id: null, client_id: null, provisioning_token_id: null } as const;
+    const row = auditRow(event({ actor: system }), NAMES);
+
+    expect(row.who).toEqual({ label: "Clavia", href: null, sub: "From the shell, or on its own", mono: false });
+  });
+
   it("links a key, a token and a webhook to where they are listed", () => {
     expect(targetHref("signing_key", "k")).toBe("/keys");
     expect(targetHref("saml_key", "k")).toBe("/keys/saml");

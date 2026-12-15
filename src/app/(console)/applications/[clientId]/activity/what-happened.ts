@@ -120,7 +120,8 @@ export function whatHappened(
 
 /**
  * Who acted, when it was not the application nor someone acting through it: an operator, another application, a
- * directory, the console. Null when the sentence already says who.
+ * directory, or Clavia itself (a shell command, or something it did on its own). Null when the sentence already says
+ * who.
  */
 export function byWhom(
   event: Pick<AuditEvent, "actor" | "target">,
@@ -139,7 +140,7 @@ export function byWhom(
     case "provisioning":
       return "By a directory";
     case "system":
-      return "By the console";
+      return "By Clavia";
     case "anonymous":
       return null;
   }

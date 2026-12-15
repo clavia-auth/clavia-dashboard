@@ -67,7 +67,8 @@ function targetName(type: string, id: string, names: AuditNames): string | undef
 
 /**
  * Who acted: a person (by their address when the operator may read it), an application acting as itself, a directory
- * through its provisioning token, Clavia's console, or nobody signed in yet; a refused sign-in says why under it.
+ * through its provisioning token, Clavia itself (a shell command, or something it did on its own, with nobody behind
+ * it), or nobody signed in yet; a refused sign-in says why under it.
  */
 function whoActed(event: AuditEvent, names: AuditNames): Named {
   const { actor } = event;
@@ -97,7 +98,7 @@ function whoActed(event: AuditEvent, names: AuditNames): Named {
         actor.provisioning_token_id !== null ? `Provisioning token ${shortId(actor.provisioning_token_id)}` : null,
       );
     case "system":
-      return named("System", "", null, "Clavia's console");
+      return named("Clavia", "", null, "From the shell, or on its own");
     case "anonymous":
       return named("Anonymous", "", null, refusal);
   }
