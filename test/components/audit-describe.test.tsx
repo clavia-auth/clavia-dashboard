@@ -97,3 +97,14 @@ describe("an encryption key's events", () => {
     expect(targetHref("encryption_key", "kid-1")).toBe("/keys/encryption");
   });
 });
+
+describe("a webhook switched on (#236)", () => {
+  it("has its own words, among the webhooks' events", () => {
+    expect(describeEvent("webhook.enabled")).toEqual({
+      label: "Webhook switched on",
+      group: "Webhooks",
+      tone: "positive",
+    });
+    expect(ALL_EVENT_TYPES).toContain("webhook.enabled");
+  });
+});

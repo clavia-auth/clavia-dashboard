@@ -65,6 +65,7 @@ function webhook(changes: Partial<Webhook>): Webhook {
     events: ["*"],
     is_enabled: true,
     disabled_reason: null,
+    disabled_at: null,
     failing_since: null,
     previous_secret_until: null,
     created_at: "2026-08-14T09:00:00Z",
@@ -468,6 +469,8 @@ describe("a webhook's Activity", () => {
     expect(whatHappened(event("webhook.updated", { fields: ["is_enabled"] }))).toBe("Switched on or off");
     expect(whatHappened(event("webhook.secret_rotated"))).toBe("Rotated the signing secret: both signed for 24 hours");
     expect(whatHappened(event("webhook.tested"))).toBe("Sent a test event");
+    // An operator switching it on, since Clavia 0.15 its own event (#236).
+    expect(whatHappened(event("webhook.enabled"))).toBe("Switched on");
     expect(whatHappened(event("webhook.disabled", { reason: "failing", days: 5 }))).toBe(
       "Switched off by Clavia: every delivery failed for 5 days",
     );

@@ -86,6 +86,19 @@ describe("a failing webhook", () => {
       failingNotice({ is_enabled: false, disabled_reason: "operator", failing_since: null }, null, NOW, date),
     ).toBeNull();
   });
+
+  it("says when Clavia switched it off, where Clavia says (#236)", () => {
+    const off = { is_enabled: false, disabled_reason: "failing", failing_since: null } as const;
+
+    expect(failingNotice({ ...off, disabled_at: "2026-12-13T08:00:00Z" }, null, NOW, date)?.title).toBe(
+      "Clavia switched this webhook off on 2026-12-13",
+    );
+    // Not known (switched off before Clavia kept it), or a Clavia before 0.15 that does not say: no date.
+    expect(failingNotice({ ...off, disabled_at: null }, null, NOW, date)?.title).toBe(
+      "Clavia switched this webhook off",
+    );
+    expect(failingNotice(off, null, NOW, date)?.title).toBe("Clavia switched this webhook off");
+  });
 });
 
 describe("a rotated secret", () => {

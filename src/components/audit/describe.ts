@@ -95,6 +95,7 @@ const EVENT_TYPES: Readonly<Record<AuditEventType, EventDescription>> = {
   "webhook.secret_rotated": { label: "Webhook secret rotated", group: "Webhooks", tone: "warning" },
   "webhook.tested": { label: "Webhook tested", group: "Webhooks", tone: "neutral" },
   "webhook.disabled": { label: "Webhook switched off", group: "Webhooks", tone: "danger" },
+  "webhook.enabled": { label: "Webhook switched on", group: "Webhooks", tone: "positive" },
 };
 
 export type Tone = "neutral" | "positive" | "warning" | "danger";

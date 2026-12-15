@@ -7,6 +7,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Changed
+
+- **A webhook switched on, and when Clavia switched one off** (#236), with `@clavia-auth/core` 0.17 and
+  `@clavia-auth/next` 0.15, generated from Clavia 0.15.0. The audit log and a webhook's Activity name `webhook.enabled`
+  ("Webhook switched on", "Switched on"), and the notice on a webhook Clavia switched off says on which day
+  (`disabled_at`). Against an older Clavia, which says neither, the dashboard reads as before. Nothing to do on
+  upgrading.
+
 ## [0.15.0] - 2026-12-15
 
 **Every page on the Clavia design system.** The APIs, their authorization (a model editor with OpenFGA highlighting),
