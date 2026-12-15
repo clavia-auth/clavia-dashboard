@@ -259,7 +259,10 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
 - **A list on the Clavia design system** (Users first): a `cl-head`, then one flush `Card` with a `cl-toolbar` holding
   its `SearchField` (debounced, drives `?q=`, follows the address when a link clears it), a `cl-table` in a
   `cl-table-wrap` whose name cell is the link (the chevron repeats it, hidden from assistive technology), and its
-  `Pager`. A filter appears only where the Management API filters: never one page filtered in the browser.
+  `Pager`. A filter appears only where the Management API filters: never one page filtered in the browser. An empty
+  list says what to do and never repeats the head's action (#212): the head holds the page's one button, and only a
+  page with no head action gives its empty state one. A whole-page test proves an action appears once
+  (`test/support/settled.ts`: `settledMarkup()` renders the page with its streamed list, `buttonsNamed()` counts).
 - **Sign-in methods** (connections, `app/(console)/connections/`): the whole list comes at once, so its search and
   kind filter run on the server over all of it; the state's one word (On, Off, Needs setup), a token's and a
   certificate's expiry are rules in `core/connections.ts`. A method's page is a layout with tabs (Settings, Identity
