@@ -54,6 +54,8 @@ type report
 `;
 const BROKEN = "model\n  schema 1.1\ntype user\ntype document\n  relations\n    define viewer: [user";
 const IN_FORCE = { model_id: "01JF3KZ8V2Q7M4N6P1R3T5W8Q2", enabled: true } as ResourceServerAuthorization;
+/** The version a decision was asked against: an older one than the version in force, as when one is saved meanwhile. */
+const ANSWERED = "01JE9XB4C6D8F0G2H4J6K8M0N1";
 
 function form(values: Record<string, string | string[]>): FormData {
   const data = new FormData();
@@ -178,9 +180,13 @@ describe("trying a decision", () => {
       ...changes,
     });
 
-  it("names the person found by address, and the model in force that answered", async () => {
-    const evaluate = vi.fn(async () => ({ decision: false, context: { reason: "no_relation" as const } }));
-    context.authorization = { evaluate, get: async () => IN_FORCE };
+  it("names the person found by address, and the version of the model the answer names", async () => {
+    const evaluate = vi.fn(async () => ({
+      decision: false,
+      context: { reason: "no_relation" as const, model_id: ANSWERED },
+    }));
+    const get = vi.fn(async () => IN_FORCE);
+    context.authorization = { evaluate, get };
     context.users = {
       list: async () => ({
         items: [{ id: "u-alan", email: "alan@acme.example", name: "Alan Turing" } as User],
@@ -204,17 +210,13 @@ describe("trying a decision", () => {
       subject: "Alan Turing",
       relation: "viewer",
       resource: "report:q4-revenue",
-      modelId: IN_FORCE.model_id,
+      modelId: ANSWERED,
     });
+    expect(get).not.toHaveBeenCalled();
   });
 
-  it("names an application by its id where the operator may read it, and says nothing of a model it cannot read", async () => {
-    context.authorization = {
-      evaluate: async () => ({ decision: true }),
-      get: async () => {
-        throw new ManagementError("not_found", "Not found.");
-      },
-    };
+  it("names an application by its id where the operator may read it, and the version that permitted it", async () => {
+    context.authorization = { evaluate: async () => ({ decision: true, context: { model_id: ANSWERED } }) };
     context.clients = { get: async () => ({ client_id: "reports-backend", name: "Reports back end" }) as Client };
 
     const trial = await tryDecision(
@@ -223,7 +225,26 @@ describe("trying a decision", () => {
       question({ subject_type: "client", subject: "reports-backend" }),
     );
 
-    expect(trial).toMatchObject({ status: "answered", decision: true, subject: "Reports back end", modelId: null });
+    expect(trial).toMatchObject({
+      status: "answered",
+      decision: true,
+      reason: null,
+      subject: "Reports back end",
+      modelId: ANSWERED,
+    });
+  });
+
+  it("shows a subject by what was typed where Clavia does not name it", async () => {
+    context.authorization = { evaluate: async () => ({ decision: true, context: { model_id: ANSWERED } }) };
+    context.clients = {
+      get: async () => {
+        throw new ManagementError("not_found", "Not found.");
+      },
+    };
+
+    const trial = await tryDecision("rs_reports", IDLE, question({ subject_type: "client", subject: "gone" }));
+
+    expect(trial).toMatchObject({ status: "answered", subject: "client:gone", modelId: ANSWERED });
   });
 
   it("asks for the id where the operator cannot look people up", async () => {

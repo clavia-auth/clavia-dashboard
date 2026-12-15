@@ -114,8 +114,8 @@ export type Trial =
       relation: string;
       /** The resource, `type:id`. */
       resource: string;
-      /** The version of the model in force when it was asked; null where Clavia did not say. */
-      modelId: string | null;
+      /** The version of the model the question was asked against, as Clavia names it in the answer. */
+      modelId: string;
       at: number;
     }>;
 
@@ -167,9 +167,10 @@ const trialSchema = z.object({
 });
 
 /**
- * Ask the API's store one question, as its own clients would, and say what they would be told, with the model in
- * force. A person can be named by their address, which is looked up when the operator may read users; a subject named
- * by its id is shown by its name where the operator may read it. Nothing is saved, and nothing reaches the audit trail.
+ * Ask the API's store one question, as its own clients would, and say what they would be told, with the version of the
+ * model that answered it (Clavia names it in the answer: the model in force, read apart, could be a later one). A
+ * person can be named by their address, which is looked up when the operator may read users; a subject named by its id
+ * is shown by its name where the operator may read it. Nothing is saved, and nothing reaches the audit trail.
  */
 export async function tryDecision(apiId: string, _: Trial, form: FormData): Promise<Trial> {
   const parsed = parse(trialSchema, {
@@ -213,14 +214,13 @@ export async function tryDecision(apiId: string, _: Trial, form: FormData): Prom
       return "";
     }
 
-    const [answer, inForce, named] = await Promise.all([
+    const [answer, named] = await Promise.all([
       api.authorization.evaluate(apiId, {
         subject: { type: subject_type, id: subjectId },
         action: { name: action },
         resource: { type: resource_type, id: resource },
         ...(context === undefined ? {} : { context }),
       }),
-      quietly(api.authorization.get(apiId)),
       name !== null
         ? Promise.resolve(name)
         : subject_type === "user"
@@ -234,11 +234,11 @@ export async function tryDecision(apiId: string, _: Trial, form: FormData): Prom
     trial = {
       status: "answered",
       decision: answer.decision,
-      reason: answer.decision ? null : (answer.context?.reason ?? null),
+      reason: answer.decision ? null : (answer.context.reason ?? null),
       subject: named ?? `${subject_type}:${subject}`,
       relation: action,
       resource: `${resource_type}:${resource}`,
-      modelId: inForce?.model_id ?? null,
+      modelId: answer.context.model_id,
       at: Date.now(),
     };
 
@@ -252,7 +252,7 @@ export async function tryDecision(apiId: string, _: Trial, form: FormData): Prom
   return trial ?? state;
 }
 
-/** What Clavia answered, or null where it refused: a name or the model in force, which the answer can do without. */
+/** What Clavia answered, or null where it refused: a name, which the answer can do without. */
 async function quietly<T>(read: Promise<T>): Promise<T | null> {
   try {
     return await read;

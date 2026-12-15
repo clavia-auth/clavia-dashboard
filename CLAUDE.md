@@ -81,8 +81,8 @@ src/
     changed-meanwhile.ts the words for that refusal, naming the record
     client-grants.ts which applications may call which APIs, as themselves (client grants) or for people (user
                    grants): the rows of the grant tabs
-    authorization/ an API's authorization model (its types, relations, OpenFGA's notation) and the
-                   ModelLanguage port
+    authorization/ an API's authorization model (its types, relations, OpenFGA's notation), the
+                   ModelLanguage port, and subjects.ts: which ids a page of relationships names, by kind
     management/    the ManagementApi port, ManagementError, and schemas.ts: the contract's types by name
                    (from @clavia-auth/core/management)
   adapters/      the ports' implementations
@@ -487,8 +487,12 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
   page's bundle), coloured by the dashboard's lexer (`model-syntax.ts`, one `cl-code-*` class per
   kind), checked as it is typed by a server action and converted on the server (`modelLanguage()`);
   the versions and the relationships page by the engine's token (`TokenPager`), and `fromEngine()`
-  turns "no store", "no engine" and "the engine does not answer" into what the view shows. The
-  confirmations' words are in `authorization/words.ts`.
+  turns "no store", "no engine" and "the engine does not answer" into what the view shows. A page of
+  relationships names its people, applications and roles with one list read by `ids` per kind
+  (`subjectNames()`, each kind with its own scope; `idsToName()` sends only ids in their kind's form, never
+  the wildcard, so Clavia never refuses the read), and a decision shows the model version its answer names
+  (`context.model_id`), never the model in force read apart. The confirmations' words are in
+  `authorization/words.ts`.
 - **The dashboard asks for every scope the contract lists** (`REQUESTED_SCOPES`), so a Clavia that
   has not registered one refuses the sign-in (`invalid_scope`): after copying a contract that adds
   a scope, `management-api:register` must have run on the Clavia the dashboard signs in to.

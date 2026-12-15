@@ -64,6 +64,7 @@ const ROLE: RoleWithPermissions = {
   description: "Reads accounts to help their owners",
   provisionable: false,
   created_at: "2026-03-14T09:00:00Z",
+  user_count: 0,
   permissions: [
     {
       resource_server_id: "rs_reports",

@@ -19,6 +19,7 @@ const role = (id: string, name: string, permissions: [string, string][]): RoleWi
   description: "",
   provisionable: false,
   created_at: "2026-03-14T09:00:00Z",
+  user_count: 0,
   permissions: permissions.map(([resource_server_id, value]) => ({
     resource_server_id,
     resource_server_identifier: `https://${resource_server_id}.test/`,

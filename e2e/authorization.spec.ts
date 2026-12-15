@@ -90,10 +90,10 @@ test.describe("an API's authorization", () => {
 
     await views(page).getByRole("link", { name: "Versions" }).click();
     await expect(page.getByText("In force", { exact: true })).toBeVisible();
-    await page
-      .getByRole("button", { name: /^Show version / })
-      .first()
-      .click();
+    const show = page.getByRole("button", { name: /^Show version / }).first();
+    const version = (await show.getAttribute("aria-label"))?.replace(/^Show version /, "") ?? "";
+    expect(version).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
+    await show.click();
     await expect(page.getByRole("dialog")).toContainText("define viewer: [user] or owner");
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
@@ -110,6 +110,10 @@ test.describe("an API's authorization", () => {
     await expect(page.getByText("Denied", { exact: true })).toBeVisible();
     await expect(page.getByText(/Clavia does not know this person/)).toBeVisible();
     await expect(page.getByText("subject_inactive", { exact: true })).toBeVisible();
+    await expect(page.getByRole("term").filter({ hasText: "Model version" })).toBeVisible();
+    await expect(page.locator(`.cl-id-value[title="${version}"]`)).toHaveText(
+      `${version.slice(0, 6)}…${version.slice(-4)}`,
+    );
 
     await views(page).getByRole("link", { name: "Model" }).click();
     await page.getByRole("button", { name: "Switch off…" }).click();

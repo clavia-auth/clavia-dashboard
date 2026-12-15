@@ -64,8 +64,9 @@ export type Relationship = Schemas["Relationship"];
 export type RelationshipSubject = Schemas["RelationshipSubject"];
 export type RelationshipPage = Schemas["RelationshipPage"];
 export type AccessEvaluation = Schemas["AccessEvaluation"];
-export type AccessDecision = Schemas["AccessDecision"];
-export type DenialReason = NonNullable<AccessDecision["context"]>["reason"];
+/** A decision an operator tried: AuthZEN's, its `context` always there, naming the model version that answered. */
+export type OperatorAccessDecision = Schemas["OperatorAccessDecision"];
+export type DenialReason = NonNullable<OperatorAccessDecision["context"]["reason"]>;
 
 export type Role = Schemas["Role"];
 export type RoleWithPermissions = Schemas["RoleWithPermissions"];

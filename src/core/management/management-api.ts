@@ -1,5 +1,4 @@
 import type {
-  AccessDecision,
   AccessEvaluation,
   AuditEvent,
   AuthorizationModelPage,
@@ -19,6 +18,7 @@ import type {
   InitialAccessToken,
   InitialAccessTokenCreate,
   IssuedInitialAccessToken,
+  OperatorAccessDecision,
   Page,
   PasswordLinkSent,
   RelationshipPage,
@@ -85,8 +85,15 @@ export interface ManagementApi {
 /** A page of a list: 1-based, at most 100 items, and a literal search where the API takes one. */
 export type ListQuery = Readonly<{ page?: number; perPage?: number; search?: string }>;
 
+/**
+ * A page of a list that also reads several by id (Clavia 0.16, clavia-auth/clavia#453): only those with these ids, at
+ * most 100, each in its kind's form; an id naming nothing is left out. The other parameters still apply, so ask for a
+ * page as large as the ids.
+ */
+export type ByIdsQuery = ListQuery & Readonly<{ ids?: readonly string[] }>;
+
 export interface UsersApi {
-  list(query?: ListQuery): Promise<Page<User>>;
+  list(query?: ByIdsQuery): Promise<Page<User>>;
   get(userId: string): Promise<User>;
   create(user: UserCreate): Promise<User>;
   update(userId: string, changes: UserUpdate): Promise<User>;
@@ -119,7 +126,7 @@ export interface ClientLogo {
 }
 
 /** A page of clients: `registration` keeps only those that registered themselves that way. */
-export type ClientListQuery = ListQuery & Readonly<{ registration?: ClientRegistrationAccess }>;
+export type ClientListQuery = ByIdsQuery & Readonly<{ registration?: ClientRegistrationAccess }>;
 
 export interface ClientsApi {
   list(query?: ClientListQuery): Promise<Page<Client>>;
@@ -188,8 +195,11 @@ export interface AuthorizationApi {
   models(resourceServerId: string, query?: TokenPageQuery): Promise<AuthorizationModelPage>;
   /** The relationships written on one of the API's own objects (`type:id`), as written. */
   relationships(resourceServerId: string, object: string, query?: TokenPageQuery): Promise<RelationshipPage>;
-  /** The decision the API's own clients would get, a denial always saying which kind it is. */
-  evaluate(resourceServerId: string, question: AccessEvaluation): Promise<AccessDecision>;
+  /**
+   * The decision the API's own clients would get, a denial always saying which kind it is, and the version of the
+   * model it was asked against (`context.model_id`).
+   */
+  evaluate(resourceServerId: string, question: AccessEvaluation): Promise<OperatorAccessDecision>;
 }
 
 /**
@@ -283,7 +293,7 @@ export interface WebhooksApi {
 }
 
 export interface RolesApi {
-  list(query?: ListQuery): Promise<Page<Role>>;
+  list(query?: ByIdsQuery): Promise<Page<Role>>;
   get(roleId: string): Promise<RoleWithPermissions>;
   create(role: RoleCreate): Promise<RoleWithPermissions>;
   update(roleId: string, changes: RoleUpdate): Promise<RoleWithPermissions>;

@@ -76,6 +76,20 @@ if (!MODEL.ok) throw new Error("The test's model does not read.");
 
 const STORE = "01JF3K7Y2N9Q4W6E8R0T5U1I3Q2W8";
 const IN_FORCE = "01JF3KZ8V2Q7M4N6P1R3T5W8Q2";
+const GRACE = "3f8e2d1c-5b4a-4c9e-8d7f-6a5b4c3d2e1f";
+const ANALYST = "rol_S4f9Gh2Jk7Lp3Qa1";
+
+/** A list as Clavia reads it by `ids`: only those asked for, an unknown id left out. */
+function byIds<T>(items: readonly T[], id: (item: T) => string) {
+  return vi.fn(async (query?: { ids?: readonly string[] }) => {
+    const found = items.filter((item) => query?.ids === undefined || query.ids.includes(id(item)));
+
+    return { items: found, total: found.length, page: 1, per_page: 100 };
+  });
+}
+
+const PEOPLE = [{ id: GRACE, email: "grace@acme.example", name: "Grace Hopper" }];
+const ROLES = [{ id: ANALYST, name: "Reports analyst" }];
 
 const AUTHORIZATION: ResourceServerAuthorization = {
   enabled: true,
@@ -120,12 +134,12 @@ beforeEach(() => {
           {
             resource: { type: "report", id: "q4-revenue" },
             relation: "owner",
-            subject: { type: "user", id: "u-grace" },
+            subject: { type: "user", id: GRACE },
           },
           {
             resource: { type: "report", id: "q4-revenue" },
             relation: "viewer",
-            subject: { type: "role", id: "r-analyst", relation: "member" },
+            subject: { type: "role", id: ANALYST, relation: "member" },
           },
         ],
       }),
@@ -146,8 +160,8 @@ beforeEach(() => {
         per_page: 100,
       }),
     },
-    users: { get: async () => ({ id: "u-grace", email: "grace@acme.example", name: "Grace Hopper" }) },
-    roles: { get: async () => ({ id: "r-analyst", name: "Reports analyst" }) },
+    users: { list: byIds(PEOPLE, (user) => user.id) },
+    roles: { list: byIds(ROLES, (role) => role.id) },
   };
 });
 
@@ -311,27 +325,107 @@ describe("the Relationships view", () => {
   it("names the people and roles a relationship names, each opening its page, the notation under it", async () => {
     const markup = await relationships("report:q4-revenue");
 
-    expect(markup).toContain('<a href="/users/u-grace">Grace Hopper</a>');
-    expect(markup).toContain('<span class="cl-sub cl-mono">user:u-grace</span>');
-    expect(markup).toContain('<a href="/roles/r-analyst">Reports analyst</a>');
-    expect(markup).toContain("role:r-analyst#member");
+    expect(markup).toContain(`<a href="/users/${GRACE}">Grace Hopper</a>`);
+    expect(markup).toContain(`<span class="cl-sub cl-mono">user:${GRACE}</span>`);
+    expect(markup).toContain(`<a href="/roles/${ANALYST}">Reports analyst</a>`);
+    expect(markup).toContain(`role:${ANALYST}#member`);
   });
 
-  it("shows the notation alone where the operator may not read the subject", async () => {
+  it("reads each kind's names once, by its ids, and shows an id Clavia leaves out as written", async () => {
+    const ALAN = "0ce5e83d-dc05-4a31-a869-4eba42aaab18";
+    const users = byIds(PEOPLE, (user) => user.id);
+    const clients = byIds([{ client_id: "reports-backend", name: "Reports back end" }], (client) => client.client_id);
+    const roles = byIds(ROLES, (role) => role.id);
+    const subjects = [
+      { type: "user", id: GRACE },
+      { type: "user", id: ALAN },
+      { type: "user", id: "*" },
+      { type: "user", id: "not-a-uuid" },
+      { type: "client", id: "reports-backend" },
+      { type: "role", id: ANALYST, relation: "member" },
+    ];
+    signedIn.api = {
+      ...signedIn.api,
+      users: { list: users },
+      clients: { list: clients },
+      roles: { list: roles },
+      authorization: {
+        ...(signedIn.api.authorization as object),
+        relationships: async () => ({
+          items: [...subjects, { type: "user", id: GRACE }].map((subject, index) => ({
+            resource: { type: "report", id: "q4-revenue" },
+            relation: index === subjects.length ? "owner" : "viewer",
+            subject,
+          })),
+        }),
+      },
+    };
+
+    const markup = await relationships("report:q4-revenue");
+
+    expect(users).toHaveBeenCalledTimes(1);
+    expect(users).toHaveBeenCalledWith({ ids: [GRACE, ALAN], perPage: 100 });
+    expect(clients).toHaveBeenCalledTimes(1);
+    expect(clients).toHaveBeenCalledWith({ ids: ["reports-backend"], perPage: 100 });
+    expect(roles).toHaveBeenCalledTimes(1);
+    expect(roles).toHaveBeenCalledWith({ ids: [ANALYST], perPage: 100 });
+    expect(markup.match(/>Grace Hopper</g)).toHaveLength(2);
+    expect(markup).toContain('<a href="/applications/reports-backend">Reports back end</a>');
+    expect(markup).toContain(`<a class="cl-mono" href="/users/${ALAN}">user:${ALAN}</a>`);
+    expect(markup).toContain('<a class="cl-mono" href="/users/not-a-uuid">user:not-a-uuid</a>');
+    expect(markup).toContain('<span class="cl-mono">user:*</span>');
+  });
+
+  it("shows the notation alone where the operator may not read the subject, and reads nothing for it", async () => {
     signedIn.scopes = ["read:resource_servers", "read:relationships"];
+    const users = vi.fn();
+    const roles = vi.fn();
+    signedIn.api = { ...signedIn.api, users: { list: users }, roles: { list: roles } };
     const markup = await relationships("report:q4-revenue");
 
     expect(markup).not.toContain("Grace Hopper");
-    expect(markup).toContain('<a class="cl-mono" href="/users/u-grace">user:u-grace</a>');
+    expect(markup).toContain(`<a class="cl-mono" href="/users/${GRACE}">user:${GRACE}</a>`);
+    expect(users).not.toHaveBeenCalled();
+    expect(roles).not.toHaveBeenCalled();
+  });
+
+  it("shows one kind by its ids where Clavia refuses its read, and names the others", async () => {
+    signedIn.api = {
+      ...signedIn.api,
+      roles: {
+        list: async () => {
+          throw new ManagementError("forbidden", "Your roles do not grant read:roles.");
+        },
+      },
+    };
+    const markup = await relationships("report:q4-revenue");
+
+    expect(markup).toContain(`<a href="/users/${GRACE}">Grace Hopper</a>`);
+    expect(markup).toContain(`<a class="cl-mono" href="/roles/${ANALYST}">role:${ANALYST}#member</a>`);
+  });
+
+  it("reads a kind in parts of a hundred ids at most", async () => {
+    const ids = Array.from({ length: 150 }, (_, index) => `client-${index}`);
+    const clients = byIds(
+      ids.map((client_id) => ({ client_id, name: `Application ${client_id}` })),
+      (client) => client.client_id,
+    );
+    signedIn.api = { ...signedIn.api, clients: { list: clients } };
+
+    const names = await subjectNames(ids.map((id) => ({ type: "client", id })));
+
+    expect(clients.mock.calls.map(([query]) => query?.ids?.length)).toEqual([100, 50]);
+    expect(names.size).toBe(150);
+    expect(names.get("client:client-149")).toBe("Application client-149");
   });
 
   it("reaches nothing for a subject type named after an object's own properties: it is shown by its id", async () => {
-    const get = vi.fn(async () => ({ id: "x", email: "x@acme.example", name: "Somebody" }));
+    const list = vi.fn(async () => ({ items: [{ id: "x", client_id: "x", name: "Somebody" }], total: 1 }));
     signedIn.api = {
       ...signedIn.api,
-      users: { get },
-      clients: { get },
-      roles: { get },
+      users: { list },
+      clients: { list },
+      roles: { list },
       authorization: {
         ...(signedIn.api.authorization as object),
         relationships: async () => ({
@@ -352,26 +446,32 @@ describe("the Relationships view", () => {
     ]);
     const markup = await relationships("report:q4-revenue");
 
-    expect(get).not.toHaveBeenCalled();
+    expect(list).not.toHaveBeenCalled();
     expect(names.size).toBe(0);
     expect(markup).toContain('<span class="cl-mono">constructor:x</span>');
     expect(markup).toContain('<span class="cl-mono">__proto__:x</span>');
     expect(markup).not.toContain("Somebody");
   });
 
-  it("keeps a name only when Clavia gave text", async () => {
+  it("keeps a name only when Clavia gave text, for an id that was asked for", async () => {
+    const STRANGER = "0ce5e83d-dc05-4a31-a869-4eba42aaab18";
     signedIn.api = {
       ...signedIn.api,
-      users: { get: async () => ({ id: "u-grace", email: "grace@acme.example", name: "Grace Hopper" }) },
-      roles: { get: async () => ({ id: "r-analyst", name: { not: "text" } }) },
+      users: {
+        list: async () => ({
+          items: [...PEOPLE, { id: STRANGER, email: "stranger@acme.example", name: "Not asked for" }],
+          total: 2,
+        }),
+      },
+      roles: { list: async () => ({ items: [{ id: ANALYST, name: { not: "text" } }], total: 1 }) },
     };
 
     const names = await subjectNames([
-      { type: "user", id: "u-grace" },
-      { type: "role", id: "r-analyst" },
+      { type: "user", id: GRACE },
+      { type: "role", id: ANALYST },
     ]);
 
-    expect([...names]).toEqual([["user:u-grace", "Grace Hopper"]]);
+    expect([...names]).toEqual([[`user:${GRACE}`, "Grace Hopper"]]);
   });
 
   it("asks for an object, and refuses one of no type of the API's", async () => {
@@ -398,7 +498,8 @@ describe("the Try a decision view", () => {
     expect(markup).toContain(">Answer<");
   });
 
-  it("gives the answer as a notice, with the kind of denial and the model in force", async () => {
+  it("gives the answer as a notice, with the kind of denial and the model version the answer names", async () => {
+    const OLDER = "01JE9XB4C6D8F0G2H4J6K8M0N1";
     const denied = await render(
       <AnswerCard
         trial={{
@@ -418,8 +519,9 @@ describe("the Try a decision view", () => {
     expect(denied).toContain(">Denied<");
     expect(denied).toContain("Alan Turing is not a viewer of report:q4-revenue");
     expect(denied).toContain('<code class="cl-word">no_relation</code>');
-    expect(denied).toContain("Model in force");
+    expect(denied).toContain("Model version");
     expect(denied).toContain(shortUlid(IN_FORCE));
+    expect(denied).toContain(`title="${IN_FORCE}"`);
 
     const permitted = await render(
       <AnswerCard
@@ -430,14 +532,14 @@ describe("the Try a decision view", () => {
           subject: "Grace Hopper",
           relation: "owner",
           resource: "report:q4-revenue",
-          modelId: null,
+          modelId: OLDER,
           at: 1,
         }}
       />,
     );
     expect(permitted).toContain('class="cl-notice cl-notice-ok"');
     expect(permitted).not.toContain("Reason");
-    expect(permitted).toContain("Not known");
+    expect(permitted).toContain(shortUlid(OLDER));
 
     expect(await render(<AnswerCard trial={IDLE} />)).toContain("shows here");
   });
