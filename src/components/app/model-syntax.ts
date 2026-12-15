@@ -1,16 +1,18 @@
 /**
  * The pieces of a model written in OpenFGA's modelling language, for highlighting it as it is typed.
  * This is a lexer, not a parser: it never refuses a text, and a model half written still reads well.
- * The syntax itself is checked on the server (`modelLanguage()`).
+ * The syntax itself is checked on the server (`modelLanguage()`), with OpenFGA's own grammar.
  */
 
 export type ModelTokenKind =
   | "keyword" // model, schema, type, relations, define, condition, or, and, but not, from, with…
-  | "type" // a type's name, where it is declared or named as a subject
-  | "relation" // a relation's name, where it is defined or after `#`
+  | "type" // a type's name, where it is declared
+  | "relation" // a relation's name, where it is defined or where an expression names it
+  | "reference" // a type a relation admits, inside `[…]`: `user`, `role#member`, `user:*`
+  | "version" // the schema version, after `schema`
   | "condition" // a condition's name, where it is declared or after `with`
   | "builtin" // a parameter's type: string, int, map<any>…
-  | "literal" // a schema version, a number, a string
+  | "literal" // a number or a string in a condition
   | "comment"
   | "punctuation"
   | "plain";
@@ -18,6 +20,11 @@ export type ModelTokenKind =
 export interface ModelToken {
   kind: ModelTokenKind;
   text: string;
+}
+
+/** The class a kind of token is coloured with (clavia.css, from the design system's tokens); none for plain text. */
+export function tokenClass(kind: ModelTokenKind): string | null {
+  return kind === "plain" ? null : `cl-code-${kind}`;
 }
 
 const KEYWORDS = new Set([
@@ -63,13 +70,17 @@ const ANNOUNCES: Partial<Record<string, ModelTokenKind>> = {
 const PATTERN =
   /(\s+)|(#.*)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\d+(?:\.\d+)*)|([A-Za-z_][\w-]*)|([[\](){}<>:,#*.|&!=+\-/%?])|(.)/gy;
 
+/** A type reference inside `[…]`, whole: a type, with the relation of a userset or the wildcard. */
+const REFERENCE = /[A-Za-z_][\w-]*(?:#[A-Za-z_][\w-]*|:\*)?/y;
+
 /** Splits a model into tokens whose texts, joined, give the model back unchanged. */
 export function tokenizeModel(source: string): ModelToken[] {
   const tokens: ModelToken[] = [];
   let announced: ModelTokenKind | null = null;
-  let brackets = 0; // inside `[…]`, a name is a subject type
+  let brackets = 0; // inside `[…]`, a name is a type reference
   let parens = 0; // inside a condition's `(…)`, a word after `:` is a parameter's type
   let afterHash = false;
+  let afterSchema = false; // the number after `schema` is the version
   let defining = false; // on a `define` line, a name outside `[…]` is a relation
   let previous: ModelToken | undefined;
 
@@ -89,11 +100,13 @@ export function tokenizeModel(source: string): ModelToken[] {
     const text = match[0];
 
     if (space !== undefined) {
-      if (text.includes("\n")) defining = false;
+      if (text.includes("\n")) {
+        defining = false;
+        afterSchema = false;
+      }
       push("plain", text);
       continue;
     }
-    // `#` starts a comment at the start of a line or after a space; `group#member` names a relation.
     if (comment !== undefined) {
       const start = match.index === 0 || /\s/.test(source[match.index - 1]);
       if (start) {
@@ -106,7 +119,8 @@ export function tokenizeModel(source: string): ModelToken[] {
       continue;
     }
     if (string !== undefined || number !== undefined) {
-      push("literal", text);
+      push(afterSchema && number !== undefined ? "version" : "literal", text);
+      afterSchema = false;
       announced = null;
       continue;
     }
@@ -121,10 +135,14 @@ export function tokenizeModel(source: string): ModelToken[] {
         push("keyword", word);
         announced = ANNOUNCES[word] ?? null;
         if (word === "define") defining = true;
+        if (word === "schema") afterSchema = true;
       } else if (BUILTINS.has(word) && (parens > 0 || previous?.text.endsWith("<"))) {
         push("builtin", word);
       } else if (brackets > 0) {
-        push("type", word);
+        REFERENCE.lastIndex = match.index;
+        const reference = REFERENCE.exec(source)?.[0] ?? word;
+        push("reference", reference);
+        PATTERN.lastIndex = match.index + reference.length;
       } else if (defining) {
         push("relation", word);
       } else {
@@ -144,4 +162,17 @@ export function tokenizeModel(source: string): ModelToken[] {
     push("plain", text);
   }
   return tokens;
+}
+
+/** A model's lines, each with its tokens: for reading a model that is not edited (a version's), numbered. */
+export function tokenizeLines(source: string): ModelToken[][] {
+  const lines: ModelToken[][] = [[]];
+  for (const token of tokenizeModel(source)) {
+    token.text.split("\n").forEach((part, index) => {
+      if (index > 0) lines.push([]);
+      if (part !== "") lines.at(-1)!.push({ kind: token.kind, text: part });
+    });
+  }
+  if (source.endsWith("\n")) lines.pop();
+  return lines;
 }

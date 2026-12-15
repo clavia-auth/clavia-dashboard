@@ -1,86 +1,96 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { cn } from "cn";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { Textarea } from "@/components/ui/textarea";
+import type { ModelProblem } from "@/core/authorization/model-language";
 
-import { type ModelTokenKind, tokenizeModel } from "./model-syntax";
-
-const COLOURS: Record<ModelTokenKind, string | undefined> = {
-  keyword: "text-primary font-semibold",
-  type: "text-gold-foreground",
-  relation: "text-accent-foreground font-medium",
-  condition: "text-gold-foreground italic",
-  builtin: "text-primary",
-  literal: "text-gold-foreground",
-  comment: "text-muted-foreground italic",
-  punctuation: "text-muted-foreground",
-  plain: undefined,
-};
-
-/** The box both layers share, so the highlighted text sits exactly under the typed one. */
-const LAYER = "col-start-1 row-start-1 min-w-0 px-2.5 py-2 font-mono text-xs leading-relaxed md:text-xs whitespace-pre";
+import type { ModelEditorHandle } from "./model-code-editor";
 
 /**
- * A textarea for a model in OpenFGA's modelling language, its keywords highlighted.
- * The textarea stays the real control (its value is submitted, read by assistive technologies,
- * edited natively); its text is transparent, over a copy of it in colour that follows its scroll.
+ * A model in OpenFGA's modelling language, edited with line numbers and its tokens coloured. The editor (CodeMirror)
+ * is loaded when this mounts, so only the page that edits a model carries it; until it is there, or if it cannot
+ * load, a plain textarea holds the text, so the model can always be read and written.
+ *
+ * Controlled: `value` is the text, `onChange` hears every edit, and a `value` that changes from outside (the model in
+ * force, after a save) replaces what the editor holds. `problems` are marked on their lines.
  */
 export function ModelEditor({
-  defaultValue,
-  className,
-  ...props
-}: Omit<React.ComponentProps<"textarea">, "value" | "defaultValue" | "children"> & { defaultValue: string }) {
-  const [value, setValue] = useState(defaultValue);
-  const highlight = useRef<HTMLPreElement>(null);
-  const tokens = useMemo(() => tokenizeModel(value), [value]);
+  id,
+  value,
+  onChange,
+  problems,
+  label,
+  describedBy,
+  invalid = false,
+  readOnly = false,
+}: {
+  id?: string;
+  value: string;
+  onChange: (text: string) => void;
+  problems: readonly ModelProblem[];
+  /** The accessible name, which says what the text is. */
+  label: string;
+  describedBy?: string;
+  invalid?: boolean;
+  readOnly?: boolean;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const editor = useRef<ModelEditorHandle | null>(null);
+  const [loaded, setLoaded] = useState<"loading" | "ready" | "failed">("loading");
+  const edited = useEffectEvent((text: string) => onChange(text));
+  const current = useEffectEvent(() => ({ value, readOnly, describedBy, invalid }));
 
-  const follow = (event: React.UIEvent<HTMLTextAreaElement>) => {
-    if (highlight.current === null) return;
-    highlight.current.scrollTop = event.currentTarget.scrollTop;
-    highlight.current.scrollLeft = event.currentTarget.scrollLeft;
-  };
+  useEffect(() => {
+    let gone = false;
+    import("./model-code-editor")
+      .then(({ mountModelEditor }) => {
+        if (gone || host.current === null) return;
+        const now = current();
+        editor.current = mountModelEditor(host.current, {
+          doc: now.value,
+          label,
+          describedBy: now.describedBy,
+          invalid: now.invalid,
+          readOnly: now.readOnly,
+          onChange: (text) => edited(text),
+        });
+        setLoaded("ready");
+      })
+      .catch(() => {
+        if (!gone) setLoaded("failed");
+      });
+
+    return () => {
+      gone = true;
+      editor.current?.destroy();
+      editor.current = null;
+    };
+  }, [label]);
+
+  useEffect(() => editor.current?.replace(value), [value, loaded]);
+  useEffect(() => editor.current?.setProblems(problems), [problems, loaded]);
+  useEffect(() => editor.current?.setReadOnly(readOnly), [readOnly, loaded]);
+  useEffect(() => editor.current?.setDescription(describedBy, invalid), [describedBy, invalid, loaded]);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)]">
-      <pre
-        ref={highlight}
-        aria-hidden
-        className={cn(
-          LAYER,
-          "pointer-events-none overflow-hidden rounded-lg border border-transparent text-foreground dark:bg-input/30",
-        )}
-      >
-        {tokens.map((token, index) => (
-          <span key={index} className={COLOURS[token.kind]}>
-            {token.text}
-          </span>
-        ))}
-        {/* A final newline needs a line under it, as the textarea gives it one. */}
-        {value.endsWith("\n") || value === "" ? " " : null}
-      </pre>
-      <Textarea
-        {...props}
-        value={value}
-        onChange={(event) => {
-          setValue(event.target.value);
-          props.onChange?.(event);
-        }}
-        onScroll={(event) => {
-          follow(event);
-          props.onScroll?.(event);
-        }}
-        wrap="off"
-        spellCheck={false}
-        autoCapitalize="off"
-        autoComplete="off"
-        className={cn(
-          LAYER,
-          "relative resize-y bg-transparent text-transparent caret-foreground selection:bg-primary/20 selection:text-transparent dark:bg-transparent",
-          className,
-        )}
-      />
+    <div className="cl-code-editor" id={id} data-editor={loaded}>
+      <div ref={host} className="cl-code-host" hidden={loaded !== "ready"} />
+      {loaded !== "ready" ? (
+        <textarea
+          className="cl-textarea cl-code-textarea"
+          aria-label={label}
+          aria-describedby={describedBy}
+          aria-invalid={invalid ? true : undefined}
+          rows={Math.min(24, Math.max(12, value.split("\n").length + 1))}
+          wrap="off"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          readOnly={readOnly}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      ) : null}
     </div>
   );
 }

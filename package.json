@@ -18,6 +18,9 @@
   "dependencies": {
     "@clavia-auth/core": "^0.16.0",
     "@clavia-auth/next": "^0.14.0",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
     "@openfga/syntax-transformer": "^0.2.3",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",

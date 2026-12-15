@@ -1,26 +1,28 @@
 "use client";
 
-import { useActionState, useId, useTransition } from "react";
+import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { ModelEditor } from "@/components/app/model-editor";
-import { CheckboxesField, LinesField, SwitchField } from "@/components/app/form-fields";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
+import { useStartOver } from "@/components/app/use-start-over";
+import { Button, Card, Field, Notice, Switch } from "@/components/clavia";
+import { type ModelProblem, problemsSentence } from "@/core/authorization/model-language";
 import { fieldError, IDLE } from "@/server/action-state";
 
-import { saveAuthorization } from "./actions";
+import { checkModel, type ModelSave, saveAuthorization } from "./actions";
+
+/** How long typing pauses before the model is checked. */
+const CHECK_AFTER = 400;
 
 /**
- * The API's model, written in OpenFGA's modelling language, and who asks for its decisions.
- * Saving turns authorization on; a model that differs from the one in force becomes a new version,
- * and the relationships in the store stay.
+ * The API's model, written in OpenFGA's modelling language, who asks for its decisions, and whether a denial says why.
+ * Saving puts the model in force (and switches authorization on): a model that differs from the one in force becomes a
+ * new version, and the relationships in the store stay. The model is checked as it is typed, by OpenFGA's own grammar
+ * on the server, and a problem is shown on the line it points at.
  */
 export function AuthorizationForm({
   apiId,
+  apiName,
   version,
   enabled,
   model,
@@ -31,15 +33,16 @@ export function AuthorizationForm({
   editable,
 }: {
   apiId: string;
+  apiName: string;
   /**
-   * The model in force, by id: a saved model replaces what the fields hold. Only the fields are remounted for it,
-   * never the form: the save's own outcome comes back in the same render as the refreshed page, and a remounted
-   * form would forget it, so the operator would never be told the save went through.
+   * The model in force, by id: a saved model replaces what the editor holds. Only the draft starts over for it, never
+   * the form: the save's own outcome comes back in the same render as the refreshed page, and a remounted form would
+   * forget it, so the operator would never be told the save went through.
    */
   version: string;
   enabled: boolean;
   model: string;
-  /** The model in force could not be written in the language: it is shown as JSON in the Versions tab. */
+  /** The model in force could not be written in the language: it is shown as JSON in the Versions view. */
   unwritable: boolean;
   speaking: readonly string[];
   denialReasons: boolean;
@@ -47,116 +50,171 @@ export function AuthorizationForm({
   clients: readonly { id: string; name: string }[] | null;
   editable: boolean;
 }) {
-  const [state, action, pending] = useActionState(saveAuthorization.bind(null, apiId), IDLE);
+  const [state, action, pending] = useActionState<ModelSave, FormData>(saveAuthorization.bind(null, apiId), IDLE);
   const [, startTransition] = useTransition();
-  // Submitted in a transition rather than through the form's `action`, which resets its fields afterwards:
-  // what the operator typed stays, refused or not.
+  useActionFeedback(state);
+  const [text, setText] = useState(model);
+  // What the check last answered, and for which text: the problems stay on screen until the next answer.
+  const [checked, setChecked] = useState<{ text: string; problems: readonly ModelProblem[] }>({
+    text: model,
+    problems: [],
+  });
+  const [sent, setSent] = useState<string | null>(null);
+  useStartOver(version, () => {
+    setText(model);
+    setChecked({ text: model, problems: [] });
+    setSent(null);
+  });
+
+  const asked = useRef(0);
+  useEffect(() => {
+    if (!editable || text === checked.text) return;
+    const ticket = ++asked.current;
+    const timer = setTimeout(() => {
+      checkModel(text)
+        .then((problems) => {
+          if (ticket === asked.current) setChecked({ text, problems });
+        })
+        // A check that does not answer is no verdict: saving checks again.
+        .catch(() => {});
+    }, CHECK_AFTER);
+
+    return () => clearTimeout(timer);
+  }, [text, checked.text, editable]);
+
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    setSent(text);
     startTransition(() => action(data));
   };
-  useActionFeedback(state);
-  const modelId = useId();
-  const modelError = fieldError(state, "model");
+
+  // A refusal of the save holds only while the text is the one sent; the check's own answer is newer.
+  const saved = state.status === "error" && text === sent ? state : null;
+  const problems = checked.problems.length > 0 ? checked.problems : (saved?.problems ?? []);
+  const modelError = problemsSentence(checked.problems) ?? (saved === null ? undefined : fieldError(saved, "model"));
+  const ids = { help: useId(), error: useId() };
   const known = new Set(clients?.map((client) => client.id));
   const options =
     clients === null
       ? null
       : [
-          ...clients.map((client) => ({ value: client.id, label: client.name, description: client.id })),
-          // One that speaks for the API but no longer qualifies is shown, so saving does not drop it unseen.
+          ...clients.map((client) => ({ id: client.id, name: client.name, note: client.id })),
           ...speaking
             .filter((id) => !known.has(id))
-            .map((id) => ({ value: id, label: id, description: "No longer a first-party machine client." })),
+            .map((id) => ({ id, name: id, note: "No longer a first-party machine client." })),
         ];
 
   return (
-    <Card>
-      <form onSubmit={submit}>
-        <CardHeader>
-          <CardTitle>Model</CardTitle>
-          <CardDescription>
-            The types of the API&apos;s resources, and how relationships combine, in OpenFGA&apos;s modelling language.{" "}
-            <code className="font-mono text-xs">user</code>, <code className="font-mono text-xs">client</code>,{" "}
-            <code className="font-mono text-xs">role</code> and <code className="font-mono text-xs">group</code> are
-            Clavia&apos;s: a role&apos;s members are its holders. A condition reads what Clavia knows of a person
-            through a parameter <code className="font-mono text-xs">clavia: map&lt;any&gt;</code>.
-          </CardDescription>
-        </CardHeader>
-        <CardContent key={version} className="py-6">
-          <FieldGroup>
-            {unwritable ? (
-              <Alert>
-                <AlertDescription>
-                  The model in force cannot be written in the modelling language: it is shown as OpenFGA keeps it in the
-                  Versions tab. Saving here writes a new version.
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            <Field data-invalid={modelError !== undefined ? true : undefined}>
-              <FieldLabel htmlFor={modelId}>Model</FieldLabel>
-              <ModelEditor
-                id={modelId}
-                name="model"
-                defaultValue={model}
-                rows={Math.min(30, Math.max(12, model.split("\n").length + 2))}
-                aria-invalid={modelError !== undefined ? true : undefined}
-                aria-describedby={`${modelId}-description`}
-                readOnly={!editable || pending}
-              />
-              <FieldDescription id={`${modelId}-description`}>
-                Its syntax is checked here; whether it makes sense is the decision engine&apos;s to say when it is
-                saved.
-              </FieldDescription>
-              {modelError !== undefined ? <FieldError>{modelError}</FieldError> : null}
-            </Field>
-            <fieldset disabled={!editable || pending}>
-              <FieldGroup>
-                {options === null ? (
-                  <LinesField
-                    name="clients"
-                    label="Clients speaking for the API"
-                    description="Their client ids, one per line: first-party machine clients, each speaking for this API alone. Your roles do not grant read:clients, so they cannot be listed here."
-                    defaultValue={speaking}
-                    error={fieldError(state, "clients")}
-                  />
-                ) : options.length === 0 ? (
-                  <Field>
-                    <FieldLabel>Clients speaking for the API</FieldLabel>
-                    <FieldDescription>
-                      No first-party machine client exists yet. Create one in Applications, then name it here: it asks
-                      for decisions with a token for the Authorization API.
-                    </FieldDescription>
-                  </Field>
-                ) : (
-                  <CheckboxesField
-                    name="clients"
-                    legend="Clients speaking for the API"
-                    options={options}
-                    defaultValue={speaking}
-                    error={fieldError(state, "clients")}
-                  />
-                )}
-                <SwitchField
-                  name="denial_reasons"
-                  label="Say why a decision is a denial"
-                  description="A denial names its kind (no relation, an inactive person, an unknown type, a condition that failed), never who would have granted it."
-                  defaultChecked={denialReasons}
-                />
-              </FieldGroup>
-            </fieldset>
-          </FieldGroup>
-        </CardContent>
-        {editable ? (
-          <CardFooter className="justify-end border-t">
-            <Button type="submit" disabled={pending}>
-              {pending ? <Spinner /> : null}
-              {enabled ? "Save" : "Save and turn on"}
+    <form onSubmit={submit}>
+      <Card
+        title="Model"
+        description={`Who may do what to the resources of ${apiName}, in OpenFGA's language. Saving writes a new version and puts it in force.`}
+        footer={
+          editable ? (
+            <Button variant="primary" type="submit" disabled={pending} aria-busy={pending}>
+              {enabled ? "Save and put in force" : "Save and switch on"}
             </Button>
-          </CardFooter>
-        ) : null}
-      </form>
-    </Card>
+          ) : undefined
+        }
+      >
+        <>
+          {!editable ? (
+            <Notice title="Read only">
+              Your roles do not grant <code className="cl-word">update:resource_servers</code>, so you can read this
+              model but not change it, switch it off or delete its store.
+            </Notice>
+          ) : null}
+          {unwritable ? (
+            <Notice tone="attention" title="The model in force cannot be written in OpenFGA's language">
+              The Versions view shows it as the decision engine keeps it. Saving here writes a new version.
+            </Notice>
+          ) : null}
+          <div className="cl-field">
+            <span className="cl-field-label" aria-hidden="true">
+              Model
+            </span>
+            <input type="hidden" name="model" value={text} />
+            <ModelEditor
+              value={text}
+              onChange={setText}
+              problems={problems}
+              label="Model, in OpenFGA's language"
+              describedBy={modelError === undefined ? ids.help : `${ids.error} ${ids.help}`}
+              invalid={modelError !== undefined}
+              readOnly={!editable || pending}
+            />
+            {modelError !== undefined ? (
+              <span id={ids.error} className="cl-field-error">
+                {modelError}
+              </span>
+            ) : null}
+            <span id={ids.help} className="cl-field-help">
+              OpenFGA schema 1.1. Checked as you type; a refused model is not saved.{" "}
+              <code className="cl-word">user</code>, <code className="cl-word">client</code>,{" "}
+              <code className="cl-word">role</code> and <code className="cl-word">group</code> are Clavia&apos;s; a
+              condition reads what Clavia knows of a person through a parameter{" "}
+              <code className="cl-word">clavia: map&lt;any&gt;</code>. Tab indents; Escape then Tab leaves the editor.
+            </span>
+          </div>
+          <fieldset className="cl-fieldset" disabled={!editable || pending}>
+            <div className="cl-form">
+              {options === null ? (
+                <Field
+                  label="Applications that ask for decisions"
+                  help="Their client IDs, one per line: first-party machine applications, each speaking for this API alone. Your roles do not grant read:clients, so they cannot be listed here."
+                  error={fieldError(state, "clients")}
+                >
+                  <textarea
+                    className="cl-textarea cl-input-mono"
+                    name="clients"
+                    rows={3}
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    defaultValue={speaking.join("\n")}
+                  />
+                </Field>
+              ) : (
+                <fieldset className="cl-fieldset cl-options">
+                  <legend className="cl-field-label">Applications that ask for decisions</legend>
+                  {options.length === 0 ? (
+                    <p className="cl-field-help">
+                      No first-party machine application exists yet. Create one in Applications, then choose it here: it
+                      asks for decisions with a token for the Authorization API.
+                    </p>
+                  ) : (
+                    <div className="cl-checks">
+                      {options.map((option) => (
+                        <label key={option.id}>
+                          <input
+                            type="checkbox"
+                            name="clients"
+                            value={option.id}
+                            defaultChecked={speaking.includes(option.id)}
+                          />
+                          <span>
+                            {option.name}
+                            <span className="cl-sub">{option.note}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  {fieldError(state, "clients") !== undefined ? (
+                    <span className="cl-field-error">{fieldError(state, "clients")}</span>
+                  ) : null}
+                </fieldset>
+              )}
+              <Switch
+                name="denial_reasons"
+                label="Say why a decision is a denial"
+                help="Answers carry a reason, such as no_relation, never who would have granted it. Useful while building; it tells callers a little about the model."
+                defaultChecked={denialReasons}
+              />
+            </div>
+          </fieldset>
+        </>
+      </Card>
+    </form>
   );
 }

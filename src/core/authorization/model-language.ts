@@ -17,3 +17,13 @@ export interface ModelLanguage {
   /** A model's JSON form written in the language, as an operator edits it. Null when it cannot be. */
   write(model: AuthorizationModel): string | null;
 }
+
+/** The problems in one sentence, for a field's error: where the first one is, what it says, and how many more. */
+export function problemsSentence(problems: readonly ModelProblem[]): string | undefined {
+  const [first, ...others] = problems;
+  if (first === undefined) return undefined;
+  const where =
+    first.line === null ? "" : `Line ${first.line}${first.column === null ? "" : `, column ${first.column}`}: `;
+
+  return `${where}${first.message}${others.length > 0 ? ` (and ${others.length} more)` : ""}`;
+}

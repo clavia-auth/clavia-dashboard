@@ -2,10 +2,12 @@ import "server-only";
 
 import { cache } from "react";
 
-import type { Client, ResourceServerAuthorization } from "@/core/management/schemas";
+import type { Client, RelationshipSubject, ResourceServerAuthorization } from "@/core/management/schemas";
 import { isManagementError } from "@/core/management/errors";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
+
+import { inBatches, orNull } from "../data";
 
 /** The API's authorization, read once per request by the layout and its tabs; null when it was never set up. */
 export const authorizationOf = cache(async (apiId: string): Promise<ResourceServerAuthorization | null> => {
@@ -77,3 +79,37 @@ export const machineClients = cache(async (): Promise<Client[]> => {
       client.grant_types.includes("client_credentials"),
   );
 });
+
+/**
+ * The names of the people, applications and roles a page of relationships names, by `type:id`, where the operator's
+ * roles let the dashboard read them (`read:users`, `read:clients`, `read:roles`): each read once, ten at a time. A
+ * subject that is not found, or that the operator may not read, has no name, and is shown as written.
+ */
+export async function subjectNames(subjects: readonly RelationshipSubject[]): Promise<Record<string, string>> {
+  const { operator, api } = await signedIn();
+  const readers: Record<string, ((id: string) => Promise<string | null>) | undefined> = {
+    user: operator.can("read:users")
+      ? async (id) => {
+          const user = await orNull(api.users.get(id));
+          return user === null ? null : (user.name ?? user.email);
+        }
+      : undefined,
+    client: operator.can("read:clients") ? async (id) => (await orNull(api.clients.get(id)))?.name ?? null : undefined,
+    role: operator.can("read:roles") ? async (id) => (await orNull(api.roles.get(id)))?.name ?? null : undefined,
+  };
+  const wanted = [
+    ...new Set(
+      subjects
+        .filter((subject) => readers[subject.type] !== undefined && subject.id !== "*")
+        .map((subject) => `${subject.type}:${subject.id}`),
+    ),
+  ];
+  const found = await inBatches(wanted, async (notation) => {
+    const at = notation.indexOf(":");
+    const name = await readers[notation.slice(0, at)]!(notation.slice(at + 1));
+
+    return [notation, name] as const;
+  });
+
+  return Object.fromEntries(found.filter((entry): entry is readonly [string, string] => entry[1] !== null));
+}

@@ -464,10 +464,15 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
   macOS a `.local` Clavia domain (resolved through Bonjour) makes parallel API calls time out.
   Use `.test`.
 - **An API's fine-grained authorization** (its Authorization tab) goes through the Management
-  API alone, never the Authorization API: the dashboard speaks for no API. The model is edited in
-  OpenFGA's language and converted on the server (`modelLanguage()`); the versions and the
-  relationships page by the engine's token (`TokenPager`), and `fromEngine()` turns "no store",
-  "no engine" and "the engine does not answer" into what the tab shows.
+  API alone, never the Authorization API: the dashboard speaks for no API. Its views are one
+  segmented choice of links (`.cl-segmented a`), never a second row of tabs. The model is edited in
+  OpenFGA's language in a CodeMirror editor (`components/app/model-editor.tsx`, which loads
+  `model-code-editor.ts` with `import()`: never import it statically, or the editor joins every
+  page's bundle), coloured by the dashboard's lexer (`model-syntax.ts`, one `cl-code-*` class per
+  kind), checked as it is typed by a server action and converted on the server (`modelLanguage()`);
+  the versions and the relationships page by the engine's token (`TokenPager`), and `fromEngine()`
+  turns "no store", "no engine" and "the engine does not answer" into what the view shows. The
+  confirmations' words are in `authorization/words.ts`.
 - **The dashboard asks for every scope the contract lists** (`REQUESTED_SCOPES`), so a Clavia that
   has not registered one refuses the sign-in (`invalid_scope`): after copying a contract that adds
   a scope, `management-api:register` must have run on the Clavia the dashboard signs in to.
