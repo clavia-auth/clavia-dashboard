@@ -48,8 +48,8 @@ from `AGENTS.md` applies: read the guide in `node_modules/next/dist/docs/` befor
 - **`AGENTS.md` is written by `next dev`.** Leave its block as it is.
 - **Signing in and the Management API's types come from the SDKs**: `@clavia-auth/next` and
   `@clavia-auth/core` (clavia's `docs/design/sdks.md`). The dashboard holds no protocol code of its
-  own; a need the SDKs don't meet is an issue there, not a workaround here. `src/components/ui/` is
-  shadcn's: edit in place, and never hand-write types the contract already defines.
+  own; a need the SDKs don't meet is an issue there, not a workaround here. Never hand-write types the contract
+  already defines.
 - **`npm run check` is green before anything is proposed.**
 
 ## Commands
@@ -94,10 +94,11 @@ src/
     (console)/     the signed-in console: one folder per section
   components/
     clavia/        the Clavia design system: tokens.css, clavia.css and its components (Button, StatusChip, Card,
-                   Tabs, Field, Switch, FilePicker, Notice, ConsequenceDialog, SecretOnce…), what every rebuilt page is made of
-    ui/            shadcn components, until the last section has moved to clavia/
-    shell/         the frame: sidebar, operator menu, command menu, providers
-    app/           shared pieces: page header, fields, pager, dialogs, badges
+                   Tabs, Field, Switch, FilePicker, Notice, ConsequenceDialog, SecretOnce, the skeletons…), what every
+                   page is made of
+    shell/         the frame: navigation, top bar, operator's card, Find anything, providers (theme, toasts), shell.css
+    app/           shared pieces built on it: page tabs, consequence actions, the claims table, the model editor,
+                   relative times, the action hooks
     audit/         the audit log's rows and their detail, its kinds of event, the labels and the CSV
     webhooks/      the event picker and the types an endpoint can hear
     tools/         the developer pages' pieces: the Token inspector (read, build), a token's parts, Try a sign-in's
@@ -187,8 +188,10 @@ const connections = await load(api.connections.list());
 - **`load()`** turns a missing resource into the page's 404 and an expired session into a new
   sign-in. **`find()`** does the same for a resource the URL names, and also treats an identifier
   Clavia refuses as malformed as a 404. Lists use `load()`, since a 422 there is a query bug.
-- **Independent reads stream**: wrap each in its own `<Suspense>` with a skeleton, so one slow or
-  failing read does not hold the page. Each section has a `loading.tsx`.
+- **Independent reads stream**: wrap each in its own `<Suspense>` with a skeleton (a list's `TableSkeleton`), so
+  one slow or failing read does not hold the page. The console's `loading.tsx` (`PageSkeleton`) shows at once on
+  every navigation; a section whose wait is narrower keeps its frame with a `loading.tsx` of its own (an API's
+  authorization).
 - **What the operator sees follows their scopes** (`operator.can()`): a section they cannot read
   is not in the navigation; an action they cannot take is hidden, or explained where its absence
   would confuse. Clavia enforces the same rules; the UI only avoids offering what would fail.
@@ -237,25 +240,23 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
 ## Interface
 
 - **The Clavia design system** (`src/components/clavia/`, from https://claude.ai/artifact/2Q7Dtbv8yBrcokry8njkgV)
-  is what pages are built from as each section is rebuilt (clavia-auth/clavia#406): its tokens, light and dark
-  (`tokens.css`, the only file with a raw colour), its components' styles (`clavia.css`, class selectors only) and
-  its components (`@/components/clavia`). Follow its page rules: a list is one table whose name opens the thing; a
+  is what every page is built from (clavia-auth/clavia#406): its tokens, light and dark (`tokens.css`, the only file
+  with a raw colour), its components' styles (`clavia.css`, class selectors only) and its components
+  (`@/components/clavia`). There is no other UI library and no utility CSS: a layout a page needs is a `cl-` class
+  (`cl-flow` for a page's parts one under another, `cl-columns`, `cl-stack`, `cl-inline`), added to `clavia.css`
+  when none fits. Follow its page rules: a list is one table whose name opens the thing; a
   thing has a More menu whose destructive actions come last; a settings page saves through the `ChangeBar`; anything
   that cannot be undone goes through `ConsequenceDialog` with the thing's name to type; a secret handed out goes
   through `SecretOnceDialog`; a read-only form shows a `Notice` naming the scope. Its type styles are classes with
-  the components' prefix (`cl-page-title`, `cl-body`). Inter and JetBrains Mono are next/font's, self-hosted. Its
-  tokens share two names with Tailwind's theme, `--radius-md` and `--brand`, at the same values, so shadcn's pages
-  do not change while both are loaded.
-- **shadcn/ui** (radix-nova style) on Tailwind CSS 4, for the sections not yet rebuilt. Components in `src/components/ui` are
-  shadcn's; compose them in `components/app` rather than forking them. `cn` (the `cn` package)
-  merges classes, tailwind-merge style, so a later class overrides an earlier one.
-- **The palette** is Clavia's logo, in OKLCH, in `src/app/globals.css`: primary deep green
-  (`#2D6A4F` light, `#52B788` dark), gold focus ring (`#D4A843`), plus `--brand`, `--gold` and
-  `--success`. Every pair passes WCAG AA. Use the tokens (`bg-primary`, `text-muted-foreground`),
-  never raw colours.
-- **Fluid, never blocking**: `loading.tsx` per section, Suspense around independent reads,
-  `useOptimistic` for toggles, transitions around search and filters, toasts (sonner) for
-  outcomes. A destructive action goes through `ConfirmAction`.
+  the components' prefix (`cl-page-title`, `cl-body`). Inter and JetBrains Mono are next/font's, self-hosted.
+- **The base** (`src/app/globals.css`): elements start from nothing (no margin, padding, border or list marker;
+  controls in the page's type) in the `base` cascade layer, so any class beats it; the body is the ground, ink and
+  type of the tokens. **The palette** is Clavia's logo, in `tokens.css` (`--brand`, `--brand-deep`, `--brand-gold`,
+  the action, focus and state colours); every pair passes WCAG AA. Name a token, never a raw colour.
+- **Fluid, never blocking**: the console's skeleton on every navigation, Suspense around independent reads,
+  `useOptimistic` for toggles, transitions around search and filters, toasts for outcomes (sonner, in the tokens:
+  `components/shell/providers.tsx`; `useActionFeedback()`). Something that cannot be undone goes through a
+  `ConsequenceDialog`.
 - **A list on the Clavia design system** (Users first): a `cl-head`, then one flush `Card` with a `cl-toolbar` holding
   its `SearchField` (debounced, drives `?q=`, follows the address when a link clears it), a `cl-table` in a
   `cl-table-wrap` whose name cell is the link (the chevron repeats it, hidden from assistive technology), and its
@@ -329,12 +330,9 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   (the button that opens one, for an action on a table's row or a whole card), the design system's
   `MoreMenu` for a thing's actions (destructive ones last), `ClientGrantEditor` (one card per application and API,
   the same on the application's APIs tab and the API's applications tabs; a system API's gives the `bin/clavia`
-  command), `ClaimsTable` (custom claims as a table, a dialog per claim, a preview from a real person); and, until
-  their sections move, `PageHeader`, `SectionTabs`,
-  `EmptyState`, `Restricted` (the Clavia empty state), `Pager`,
-  `SearchField` (debounced, drives `?q=`), `TextField`/`SwitchField`/`LinesField`/
-  `CheckboxesField`, `CopyButton`, `RelativeTime`,
-  `StatusBadges`, `UserAvatar`.
+  command), `ClaimsTable` (custom claims as a table, a dialog per claim, a preview from a real person), `Restricted`
+  (the design system's empty state naming the scope that is missing), `RelativeTime` ("3 minutes ago", the exact
+  instant in its title once the browser runs) and `TokenPager` (a list paged by the engine's token).
 - **The shell** (`components/shell/`, on the Clavia design system, `shell.css`): `navigation.ts` lists the sections,
   in their groups (People, Apps & APIs, Security, Developers), with the scope each needs; the navigation and the
   finder read it, and a section's title is its page's heading. **Find anything** (⌘K, `command-menu.tsx`) searches
@@ -413,18 +411,20 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
 
 ## Recipes
 
-- **A section**: a folder under `src/app/(console)/` (`page.tsx`, `loading.tsx`, `actions.ts`),
+- **A section**: a folder under `src/app/(console)/` (`page.tsx`, `actions.ts`; a `loading.tsx` only where its wait
+  is narrower than the console's),
   an entry in `components/shell/navigation.ts` with the scope it needs, an e2e case in
   `e2e/console.spec.ts`.
 - **A detail page**: `[id]/data.ts` (a cached `find()` of the resource), `[id]/layout.tsx` with
-  `SectionTabs`, one page per tab.
+  `PageTabs`, one page per tab.
 - **A mutation**: a zod schema, an action through `perform()`, `refresh()`, a form using
   `useActionState` and `useActionFeedback()`.
 - **A new Management API operation**: move to the `@clavia-auth/core` that has it, add the method to the
   `ManagementApi` port and to `ClaviaManagementApi` (calling the SDK's method), with a test.
 - **A setting**: a field in `server/config.ts`'s zod schema and a documented line in
   `.env.example`.
-- **A shadcn component**: `npx shadcn add <name>`, then use it from `components/app`.
+- **A component**: in `components/clavia`, exported from its `index.ts`, its styles a `cl-` class in `clavia.css`
+  (tokens only, class selectors only: `test/components/clavia.test.tsx` checks both), with a test there.
 
 ## Definition of done
 
@@ -448,8 +448,8 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
   record a type before the contract names it. Read them through `describeEvent()`, `targetLabel()`
   and `targetHref()` (`components/audit/describe.ts`), which show an unknown one under its own name,
   never by indexing a table of the known ones.
-- **A dialog opened from a dropdown item** is rendered outside the menu and controlled (see
-  `ConfirmAction`), or it unmounts when the menu closes.
+- **A dialog opened from a More menu item** is rendered outside the menu and controlled (see
+  `ConsequenceAction`), or it unmounts when the menu closes.
 - **Never key the component that holds a save's outcome on what it saves.** `refresh()` brings the
   new page back in the same render as `useActionState`'s outcome: a form keyed on the saved value is
   remounted, starts again at idle, and no toast says the save went through; one holding its outcome in
@@ -458,8 +458,6 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
   form), or a child component holding their state (`MetadataForm`); or, where the draft is the
   component's own state, `useStartOver(version, reset)` (the claims, the grants, the sign-in methods).
   A list keys its items on what identifies them, never on what they save.
-- **shadcn's sidebar sizes every icon in a menu button to 1rem**: a larger icon overrides it on the
-  button (`[&_svg]:size-8`), as the brand does.
 - **A slow DNS lookup looks like a timeout**: Node resolves names in a pool of four threads, so on
   macOS a `.local` Clavia domain (resolved through Bonjour) makes parallel API calls time out.
   Use `.test`.

@@ -10,7 +10,6 @@ import {
 import { userGrantExplanation } from "@/app/(console)/applications/[clientId]/apis/words";
 import { SignInLikeness } from "@/app/(console)/applications/[clientId]/branding/sign-in-likeness";
 import { methodsChange, names } from "@/app/(console)/applications/[clientId]/connections/methods";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { accentContrast, contrastRatio } from "@/core/branding";
 import { droppedNames } from "@/core/claims/claims";
 import type {
@@ -163,7 +162,7 @@ const page = <T,>(items: T[]) => ({ items, total: items.length, page: 1, per_pag
 
 const params = Promise.resolve({ clientId: CLIENT.client_id });
 const html = async (rendered: Promise<React.ReactElement>) =>
-  renderToStaticMarkup(<TooltipProvider>{await rendered}</TooltipProvider>)
+  renderToStaticMarkup(await rendered)
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"')
     .replaceAll("&amp;", "&");

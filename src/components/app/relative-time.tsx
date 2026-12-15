@@ -2,8 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 365 * 24 * 3600],
   ["month", 30 * 24 * 3600],
@@ -13,7 +11,11 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60],
 ];
 
-/** "3 minutes ago", with the exact instant on hover — computed in the browser, in its time zone. */
+/**
+ * "3 minutes ago", with the exact instant on hover (its title, as an audit event's time) — computed in the browser, in
+ * its time zone. The server knows neither the reader's clock nor their zone: until the browser runs, the exact instant
+ * is the text and there is no title, so the page and its hydration agree.
+ */
 export function RelativeTime({ value, className }: { value: string; className?: string }) {
   const now = useSyncExternalStore(
     subscribe,
@@ -24,14 +26,9 @@ export function RelativeTime({ value, className }: { value: string; className?: 
   const exact = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" }).format(date);
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <time dateTime={value} className={className} suppressHydrationWarning>
-          {now === null ? exact : relative(date, now * 30_000)}
-        </time>
-      </TooltipTrigger>
-      <TooltipContent>{exact}</TooltipContent>
-    </Tooltip>
+    <time dateTime={value} title={now === null ? undefined : exact} className={className} suppressHydrationWarning>
+      {now === null ? exact : relative(date, now * 30_000)}
+    </time>
   );
 }
 

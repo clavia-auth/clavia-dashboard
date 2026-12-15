@@ -16,11 +16,13 @@ import {
   FilePicker,
   Identifier,
   Notice,
+  PageSkeleton,
   Pager,
   PostureCheck,
   SecretOnce,
   StatusChip,
   Switch,
+  TableSkeleton,
   Tabs,
   Verbatim,
   canConfirm,
@@ -28,6 +30,7 @@ import {
   maskSecret,
   MoreMenu,
   pageCount,
+  pageFrom,
   pageHref,
   pageSummary,
   verbatimParts,
@@ -376,6 +379,14 @@ describe("a pager", () => {
     expect(pageSummary(1, 25, 0)).toBe("No results");
   });
 
+  it("reads the page from the query, page 1 for anything but a positive integer", () => {
+    expect(pageFrom("3")).toBe(3);
+    expect(pageFrom(["2", "5"])).toBe(2);
+    for (const value of [undefined, "", "0", "-1", "1.5", "two", "02x"]) {
+      expect(pageFrom(value), String(value)).toBe(1);
+    }
+  });
+
   it("counts at least one page", () => {
     expect(pageCount(25, 0)).toBe(1);
     expect(pageCount(25, 25)).toBe(1);
@@ -389,5 +400,41 @@ describe("a pager", () => {
       /<button type="button" class="cl-btn cl-btn-secondary cl-btn-sm" disabled="">Previous<\/button>/,
     );
     expect(html).toMatch(/<a class="cl-btn cl-btn-secondary cl-btn-sm" href="\/users\?q=ada&amp;page=2">Next<\/a>/);
+  });
+});
+
+describe("what stands in while a page streams in", () => {
+  it("is a page's head and its card, said to be loading", () => {
+    const html = render(<PageSkeleton />);
+    expect(html).toMatch(/^<div class="cl-loading" aria-busy="true" aria-label="Loading">/);
+    expect(html).toContain(
+      '<div class="cl-head"><div class="cl-head-text"><span class="cl-skeleton cl-skeleton-heading">',
+    );
+    expect(html).toContain('<section class="cl-card"><span class="cl-skeleton cl-skeleton-page"></span></section>');
+  });
+
+  it("is a table's rows, a bar per cell", () => {
+    const html = render(<TableSkeleton columns={3} rows={2} />);
+    expect(html).toMatch(/^<div class="cl-skeleton-table" aria-busy="true" aria-label="Loading">/);
+    expect(html.match(/class="cl-skeleton-table-row"/g)).toHaveLength(2);
+    expect(html.match(/class="cl-skeleton cl-skeleton-cell"/g)).toHaveLength(6);
+  });
+});
+
+describe("the design system", () => {
+  it("stands alone: no shadcn, Radix or Tailwind is a dependency", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as Record<
+      string,
+      Record<string, string> | undefined
+    >;
+    const names = [...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.devDependencies ?? {})];
+
+    expect(
+      names.filter((name) =>
+        /^(?:shadcn|radix-ui|@radix-ui\/.*|tailwindcss|@tailwindcss\/.*|tw-animate-css|class-variance-authority|cmdk)$/.test(
+          name,
+        ),
+      ),
+    ).toEqual([]);
   });
 });

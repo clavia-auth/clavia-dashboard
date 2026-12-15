@@ -14,16 +14,11 @@ import {
 } from "@/components/audit/describe";
 import { NO_NAMES } from "@/components/audit/names";
 import { auditRow } from "@/components/audit/rows";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { eventsSummary } from "@/components/webhooks/events";
 import type { AuditEvent } from "@/core/management/schemas";
 
 function rendered(event: AuditEvent): string {
-  return renderToStaticMarkup(
-    <TooltipProvider>
-      <AuditLogTable rows={[auditRow(event, NO_NAMES)]} caption="Events" />
-    </TooltipProvider>,
-  );
+  return renderToStaticMarkup(<AuditLogTable rows={[auditRow(event, NO_NAMES)]} caption="Events" />);
 }
 
 /** An event as a newer Clavia may send it: its type, and its target's, are ones the contract does not name. */

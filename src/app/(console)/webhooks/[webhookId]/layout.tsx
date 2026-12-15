@@ -97,7 +97,7 @@ export default async function WebhookLayout({ params, children }: Props) {
             : []),
         ]}
       />
-      <div className="flex flex-col gap-6">{children}</div>
+      <div className="cl-flow">{children}</div>
     </>
   );
 }

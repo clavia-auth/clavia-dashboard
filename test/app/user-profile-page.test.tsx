@@ -2,7 +2,6 @@ import { isValidElement, Suspense, type ReactElement, type ReactNode } from "rea
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { ManagementError } from "@/core/management/errors";
 import type { ConnectionStrategy, ManagementScope, User } from "@/core/management/schemas";
 
@@ -152,7 +151,7 @@ describe("a user's Profile tab", () => {
     signedIn.sessions = async () => [
       { sid: "a", created_at: "2026-12-14T09:12:00Z", expires_at: "", amr: ["hwk", "user"], connection: "x" },
     ];
-    const markup = renderToStaticMarkup(<TooltipProvider>{await read()}</TooltipProvider>);
+    const markup = renderToStaticMarkup(await read());
     expect(markup).toMatch(
       /^<dt>Last sign-in<\/dt><dd><time dateTime="2026-12-14T09:12:00Z"[^>]*>[^<]+<\/time>, with a passkey<\/dd>$/,
     );

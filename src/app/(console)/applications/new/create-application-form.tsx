@@ -32,7 +32,7 @@ export function CreateApplicationForm() {
 
   return (
     <>
-      <form action={action} className="flex flex-col gap-6">
+      <form action={action} className="cl-flow">
         <Card title="Kind" description="How it runs decides how it proves who it is and what it may ask for.">
           <fieldset className="cl-options" disabled={pending}>
             <legend className="cl-sr-only">Kind</legend>

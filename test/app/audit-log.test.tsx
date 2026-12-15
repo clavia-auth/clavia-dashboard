@@ -10,7 +10,6 @@ import { NO_NAMES, type AuditNames } from "@/components/audit/names";
 import { auditRow } from "@/components/audit/rows";
 import { clockTime } from "@/components/audit/when";
 import { Verbatim } from "@/components/clavia";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AuditEvent, AuditTargetType, ManagementScope, Page } from "@/core/management/schemas";
 
 // The pages render as Next renders them on the server, with the operator and the Management API replaced by doubles.
@@ -108,7 +107,7 @@ const KEY_ROTATED = event({
 const page = (items: AuditEvent[], total = items.length): Page<AuditEvent> => ({ items, total, page: 1, per_page: 50 });
 
 const html = async (element: React.ReactElement | Promise<React.ReactElement | null>) =>
-  renderToStaticMarkup(<TooltipProvider>{await element}</TooltipProvider>)
+  renderToStaticMarkup(await element)
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"')
     .replaceAll("&amp;", "&");

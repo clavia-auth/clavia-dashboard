@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Verbatim } from "@/components/clavia";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { ClientsApi } from "@/core/management/management-api";
 import type { Client, Page } from "@/core/management/schemas";
 import { Operator } from "@/core/operator";
@@ -55,9 +54,7 @@ const { ClientSecretDialog } = await import("@/app/(console)/applications/client
 
 const IDLE = { status: "idle" } as const;
 const html = (element: React.ReactElement) =>
-  renderToStaticMarkup(<TooltipProvider>{element}</TooltipProvider>)
-    .replaceAll("&#x27;", "'")
-    .replaceAll("&quot;", '"');
+  renderToStaticMarkup(element).replaceAll("&#x27;", "'").replaceAll("&quot;", '"');
 const page = (items: Client[], total = items.length): Page<Client> => ({ items, total, page: 1, per_page: 25 });
 
 function form(values: Record<string, string>): FormData {

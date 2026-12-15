@@ -76,3 +76,10 @@ export function pageSummary(page: number, perPage: number, total: number): strin
 export function pageCount(perPage: number, total: number): number {
   return Math.max(1, Math.ceil(total / perPage));
 }
+
+/** A page number from the query: a positive integer, else 1. */
+export function pageFrom(value: string | string[] | undefined): number {
+  const page = Number(Array.isArray(value) ? value[0] : value);
+
+  return Number.isInteger(page) && page > 0 ? page : 1;
+}

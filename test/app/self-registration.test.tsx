@@ -12,7 +12,6 @@ import {
   whoMayRegister,
 } from "@/app/(console)/self-registration/words";
 import { ConsequenceDialog } from "@/components/clavia";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { InitialAccessToken, ManagementScope, Page } from "@/core/management/schemas";
 
 import { buttonsNamed, settledMarkup } from "../support/settled";
@@ -79,7 +78,7 @@ const page = (items: InitialAccessToken[], total = items.length): Page<InitialAc
 });
 
 const html = async (element: React.ReactElement | Promise<React.ReactElement>) =>
-  renderToStaticMarkup(<TooltipProvider>{await element}</TooltipProvider>)
+  renderToStaticMarkup(await element)
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"');
 

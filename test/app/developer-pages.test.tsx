@@ -5,7 +5,6 @@ import { Verbatim } from "@/components/clavia";
 import { HIDDEN_TOKEN, RevealToken } from "@/components/tools/reveal-token";
 import { TokenInspector } from "@/components/tools/token-inspector";
 import { DecodedParts } from "@/components/tools/token-parts";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { decodeToken, typeMeaning } from "@/core/jwt";
 
 import { renderWhole } from "../support/render";
@@ -17,11 +16,7 @@ const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("
 const jwt = (header: object, payload: object) => `${encode(header)}.${encode(payload)}.c2lnbmF0dXJlLW5vdC1yZWFs`;
 
 const parts = (decoded: Parameters<typeof DecodedParts>[0]["decoded"]) =>
-  renderToStaticMarkup(
-    <TooltipProvider>
-      <DecodedParts decoded={decoded} />
-    </TooltipProvider>,
-  );
+  renderToStaticMarkup(<DecodedParts decoded={decoded} />);
 
 const ACCESS_TOKEN = jwt(
   { alg: "ES256", typ: "at+jwt", kid: "Hq8dT5c0" },

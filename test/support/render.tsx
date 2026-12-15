@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { prerender } from "react-dom/static";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
-
 /**
  * A page rendered whole, as the browser shows it once every part has streamed in: each async Server Component
  * awaited, each Suspense boundary holding its content rather than its fallback. React sends a part that arrives late
@@ -10,7 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
  * Entities are decoded where a test reads words.
  */
 export async function renderWhole(node: ReactNode): Promise<string> {
-  const { prelude } = await prerender(<TooltipProvider>{node}</TooltipProvider>);
+  const { prelude } = await prerender(node);
   const decoder = new TextDecoder();
   const reader = prelude.getReader();
   let html = "";

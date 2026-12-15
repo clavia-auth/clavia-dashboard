@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConsequenceDialog } from "@/components/clavia";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { EventPicker } from "@/components/webhooks/event-picker";
 import type { AuditEvent, ManagementScope, Page, Webhook, WebhookDelivery } from "@/core/management/schemas";
 import { IDLE } from "@/server/action-state";
@@ -122,7 +121,7 @@ const deliveries = (items: WebhookDelivery[], total = items.length): Page<Webhoo
 });
 
 const html = async (element: React.ReactElement | Promise<React.ReactElement>) =>
-  renderToStaticMarkup(<TooltipProvider>{await element}</TooltipProvider>)
+  renderToStaticMarkup(await element)
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"');
 

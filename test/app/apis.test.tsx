@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type {
   AuditEvent,
   Client,
@@ -138,7 +137,7 @@ const ANALYST: RoleWithPermissions = {
 const page = <T,>(items: T[], total = items.length): Page<T> => ({ items, total, page: 1, per_page: 100 });
 const user = (id: string) => ({ id, email: `${id}@acme.example` }) as User;
 const html = async (rendered: React.ReactElement | Promise<React.ReactElement>) =>
-  renderToStaticMarkup(<TooltipProvider>{await rendered}</TooltipProvider>)
+  renderToStaticMarkup(await rendered)
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"')
     .replaceAll("&amp;", "&");

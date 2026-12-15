@@ -64,7 +64,7 @@ export function BrandingForm({
   const colourError = valid ? fieldError(state, "accent_color") : "A colour is # and six hexadecimal digits.";
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+    <div className="cl-beside">
       {editable ? (
         <form action={submit} key={form}>
           <input type="hidden" name="accent_before" value={accentColor ?? ""} />

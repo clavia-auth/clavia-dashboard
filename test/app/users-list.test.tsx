@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { UsersList } from "@/app/(console)/users/users-list";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Page, User } from "@/core/management/schemas";
 
 function user(changes: Partial<User> = {}): User {
@@ -30,8 +29,7 @@ function user(changes: Partial<User> = {}): User {
 }
 
 const page = (items: User[], total = items.length): Page<User> => ({ items, total, page: 1, per_page: 25 });
-// The console's providers give the tooltips of the joined times their provider.
-const render = (element: React.ReactElement) => renderToStaticMarkup(<TooltipProvider>{element}</TooltipProvider>);
+const render = (element: React.ReactElement) => renderToStaticMarkup(element);
 
 describe("the users list", () => {
   it("has a header for every column", () => {

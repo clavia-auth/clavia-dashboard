@@ -49,7 +49,7 @@ export default async function ApplicationApisPage({ params }: { params: Promise<
       ) : null}
       {!apis.complete ? <Notice title="Only the first 500 APIs are shown" /> : null}
       {forPeople ? (
-        <section className="flex flex-col gap-4" aria-labelledby="for-people">
+        <section className="cl-stack" aria-labelledby="for-people">
           <div className="cl-section-head">
             <h2 id="for-people" className="cl-section-title">
               For people
@@ -70,7 +70,7 @@ export default async function ApplicationApisPage({ params }: { params: Promise<
         </section>
       ) : null}
       {asItself ? (
-        <section className="flex flex-col gap-4" aria-labelledby="for-itself">
+        <section className="cl-stack" aria-labelledby="for-itself">
           <div className="cl-section-head">
             <h2 id="for-itself" className="cl-section-title">
               For itself
