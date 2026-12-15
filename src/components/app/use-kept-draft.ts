@@ -12,6 +12,8 @@ type Kept<D> = Readonly<{
   outcome: number | null;
   /** The last outcome was a change refused because the record changed meanwhile: the next copy keeps the edits. */
   keep: boolean;
+  /** The last outcome was a save that went through: the draft starts again from the copy, changed or not. */
+  restart: boolean;
 }>;
 
 export type KeptDraft<D> = Readonly<{
@@ -31,7 +33,12 @@ export type KeptDraft<D> = Readonly<{
  *
  * Whether the refusal or the re-read page reaches the form first is React's and Next's to decide, so neither is
  * assumed: while a save is `pending`, a new copy waits for its outcome; a refusal read before the copy marks the next
- * copy as one to keep the edits over; a success starts the next copy afresh, as the saved value it holds.
+ * copy as one to keep the edits over.
+ *
+ * A save that went through starts the draft again from the copy even when the copy reads the same: a field Clavia
+ * never gives back (an OpenID provider's client secret, keys pasted to replace a set) would otherwise keep what was
+ * typed, shown and in memory after it was saved, and be sent again with the next save. Only a refusal as changed
+ * meanwhile keeps what the operator typed, secrets included, since nothing of it was saved; discarding drops it.
  */
 export function useKeptDraft<D>(
   copy: D,
@@ -40,17 +47,30 @@ export function useKeptDraft<D>(
   keep: (base: D, mine: D, theirs: D) => D,
 ): KeptDraft<D> {
   const signature = JSON.stringify(copy);
-  const [kept, setKept] = useState<Kept<D>>(() => ({ base: copy, signature, draft: copy, outcome: null, keep: false }));
+  const [kept, setKept] = useState<Kept<D>>(() => ({
+    base: copy,
+    signature,
+    draft: copy,
+    outcome: null,
+    keep: false,
+    restart: false,
+  }));
 
   // React's "adjusting some state when a prop changes": worked out in the render that sees the change.
   let next = kept;
   if (state.status !== "idle" && state.at !== next.outcome) {
     const reloaded = wasReloaded(state);
-    next = { ...next, outcome: state.at, keep: reloaded || (state.status === "error" && next.keep) };
+    const saved = state.status === "success";
+    next = {
+      ...next,
+      outcome: state.at,
+      keep: reloaded || (state.status === "error" && next.keep),
+      restart: saved || (!reloaded && next.restart),
+    };
   }
-  if (signature !== next.signature && !pending) {
-    const draft = next.keep ? keep(next.base, next.draft, copy) : copy;
-    next = { base: copy, signature, draft, outcome: next.outcome, keep: false };
+  if ((signature !== next.signature || next.restart) && !pending) {
+    const draft = next.keep && signature !== next.signature ? keep(next.base, next.draft, copy) : copy;
+    next = { base: copy, signature, draft, outcome: next.outcome, keep: false, restart: false };
   }
   if (next !== kept) {
     setKept(next);
@@ -63,6 +83,6 @@ export function useKeptDraft<D>(
         ...current,
         draft: typeof update === "function" ? (update as (current: D) => D)(current.draft) : update,
       })),
-    discard: () => setKept((current) => ({ ...current, draft: current.base, keep: false })),
+    discard: () => setKept((current) => ({ ...current, draft: current.base, keep: false, restart: false })),
   };
 }

@@ -62,10 +62,8 @@ export function KeysCard({
   const { source, pasted, url } = draft;
   const set = <K extends keyof KeysDraft>(field: K, value: KeysDraft[K]) =>
     setDraft((current) => ({ ...current, [field]: value }));
-  useActionFeedback(state, () => {
-    set("pasted", "");
-    setConfirming(false);
-  });
+  // A save that went through starts the draft again from Clavia's copy: the keys pasted are gone from the field.
+  useActionFeedback(state, () => setConfirming(false));
   const send = () => {
     const data = new FormData();
     data.set("source", source);

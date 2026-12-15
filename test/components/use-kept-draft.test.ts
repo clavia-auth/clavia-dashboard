@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { draftOf, keptOver } from "@/app/(console)/applications/[clientId]/settings";
-import { type ConnectionDraft, keptConnection } from "@/app/(console)/connections/[name]/settings";
+import { type ConnectionDraft, connectionPatchOf, keptConnection } from "@/app/(console)/connections/[name]/settings";
 import { type ActionState, IDLE } from "@/server/action-state";
 
 import { client } from "../support/clients";
@@ -92,6 +92,58 @@ describe("a form's draft of what Clavia holds", () => {
     const { draft } = render(pool({ display_name: "Acme customers" }), saved(1), false, keptConnection);
 
     expect(draft).toEqual(pool({ display_name: "Acme customers" }));
+  });
+
+  it("starts again from the copy after a save that went through, even when the copy reads the same", () => {
+    editAndSave();
+
+    expect(render(pool(), saved(1), false, keptConnection).draft).toEqual(pool());
+  });
+
+  it("waits for the save to settle before starting again, then starts from the copy read again", () => {
+    editAndSave();
+
+    expect(render(pool(), saved(1), true, keptConnection).draft.display_name).toBe("Acme customers");
+    expect(render(pool({ display_name: "Acme customers" }), saved(1), false, keptConnection).draft).toEqual(
+      pool({ display_name: "Acme customers" }),
+    );
+  });
+
+  describe("a secret Clavia never gives back (an OpenID provider's client secret)", () => {
+    const oidc = (changes: Partial<ConnectionDraft> = {}) =>
+      pool({ oidc_issuer: "https://acme.okta.example", oidc_client_id: "0oa1", ...changes });
+
+    /** The operator types a new client secret, the only change, then saves. */
+    function typeSecretAndSave() {
+      const { setDraft } = render(oidc(), IDLE, false, keptConnection);
+      setDraft((current) => ({ ...current, oidc_client_secret: "not-a-real-secret" }));
+      expect(connectionPatchOf("oidc", oidc(), render(oidc(), IDLE, false, keptConnection).draft)).toEqual({
+        oidc_client_secret: "not-a-real-secret",
+      });
+      render(oidc(), IDLE, true, keptConnection);
+    }
+
+    it("is gone from the field once saved, though the copy reads the same, and the next save does not send it", () => {
+      typeSecretAndSave();
+
+      // Clavia's copy is the same after the save: it never shows the secret.
+      const { draft } = render(oidc(), saved(1), false, keptConnection);
+
+      expect(draft.oidc_client_secret).toBe("");
+      expect(connectionPatchOf("oidc", oidc(), draft)).toEqual({});
+    });
+
+    it("is kept to send again when the save is refused as changed meanwhile, and dropped by discarding", () => {
+      typeSecretAndSave();
+
+      const theirs = oidc({ display_name: "Okta workforce" });
+      const { draft, discard } = render(theirs, refused(1), false, keptConnection);
+      expect(draft.oidc_client_secret).toBe("not-a-real-secret");
+      expect(connectionPatchOf("oidc", theirs, draft)).toEqual({ oidc_client_secret: "not-a-real-secret" });
+
+      discard();
+      expect(render(theirs, refused(1), false, keptConnection).draft.oidc_client_secret).toBe("");
+    });
   });
 
   describe("after a save refused because the record changed meanwhile (issue 256)", () => {

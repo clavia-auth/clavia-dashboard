@@ -222,7 +222,9 @@ export async function updateRole(roleId: string, _: ActionState, form: FormData)
   caller passes (`{ changed: changedMeanwhile("application") }`, `core/changed-meanwhile.ts`).
 - **A form editing a record Clavia may refuse as changed meanwhile** (an application's or a sign-in
   method's `PATCH`) holds its draft with `useKeptDraft(copy, state, pending, keep)`: started again from
-  each new copy, except after a `reloaded` refusal, when the fields the operator changed keep their values
+  each new copy and after every save that went through, even when the copy reads the same (a field Clavia never
+  gives back, an OpenID provider's client secret, would otherwise stay typed and be sent again), except after a
+  `reloaded` refusal, when the fields the operator changed keep their values
   over the current copy (`keepEdits()` in `core/drafts.ts`, read as the form compares them; `keptClaims()`
   claim by claim), and `ChangedMeanwhileNotice` says so. It sends only what changed (a rules module per
   form: `settings.ts`, `signed-requests/requests.ts`, `connections/[name]/settings.ts`), and dispatches its

@@ -89,7 +89,9 @@ layer still checks every request.
   sign-in method, worked out from the record as Clavia first read it: issue 256) is the adapter's
   `changed` error. `perform()` then re-reads the page in the same round trip and answers `reloaded`,
   in words naming the record (`core/changed-meanwhile.ts`). The form's draft is held by
-  `useKeptDraft()`: started again from each new copy of the record, except after such a refusal, when
+  `useKeptDraft()`: started again from each new copy of the record and after every save that went
+  through, even one the copy does not show (a client secret Clavia never gives back is then no longer
+  typed, nor sent again), except after such a refusal, when
   each field the operator changed keeps what they left in it over the current copy (`keepEdits()`,
   claim by claim for custom claims), and `ChangedMeanwhileNotice` says so until they save again or
   discard. Those forms send only what changed, so a save never restates someone else's change, and
