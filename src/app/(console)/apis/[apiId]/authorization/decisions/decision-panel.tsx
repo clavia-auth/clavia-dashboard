@@ -148,7 +148,10 @@ export function DecisionPanel({
   );
 }
 
-/** The answer to the last question: a notice, the kind of denial, and the version of the model that answered. */
+/**
+ * The answer to the last question: a notice, the kind of denial, and the version of the model it was asked against, as
+ * Clavia names it in the answer (a version put in force since is not this one).
+ */
 export function AnswerCard({ trial }: { trial: Trial }) {
   return (
     <Card title="Answer">
@@ -171,13 +174,9 @@ export function AnswerCard({ trial }: { trial: Trial }) {
                   </dd>
                 </>
               )}
-              <dt>Model in force</dt>
+              <dt>Model version</dt>
               <dd>
-                {trial.modelId === null ? (
-                  <span className="cl-muted">Not known</span>
-                ) : (
-                  <Identifier value={trial.modelId} shown={shortUlid(trial.modelId)} name="the model's version" />
-                )}
+                <Identifier value={trial.modelId} shown={shortUlid(trial.modelId)} name="the model's version" />
               </dd>
             </dl>
           </>

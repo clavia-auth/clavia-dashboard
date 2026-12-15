@@ -29,7 +29,7 @@ const GRACE: User = {
   app_metadata: {},
 };
 
-const session = (created_at: string, amr: string[], connection = "acme-workforce"): UserSession => ({
+const session = (created_at: string, amr: UserSession["amr"], connection = "acme-workforce"): UserSession => ({
   sid: `sid-${created_at}`,
   created_at,
   expires_at: "2026-12-14T21:12:00Z",

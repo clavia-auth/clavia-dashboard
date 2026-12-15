@@ -15,6 +15,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   method's Settings) now reads the record again and shows it as it is, with the operator's changes kept on top and a
   notice saying so, for them to review and save again. Every one of those forms sends only what the operator changed,
   so a save never restates a setting someone else just changed. Switching a sign-in method on or off says so too.
+- **An API's Authorization tab, from what Clavia 0.16 says** (#249, clavia-auth/clavia#453): Try a decision shows the
+  version of the model the decision was asked against, as Clavia names it in the answer, under "Model version"; it no
+  longer reads the model in force apart, which could be a version saved since. Relationships names the people,
+  applications and roles of a page with one request per kind (`ids`, at most a hundred), instead of one per subject. A
+  subject Clavia does not know, whose id is not in its kind's form, or whose kind the operator's roles do not let them
+  read, is shown by its id, as before.
 
 ## [0.15.2] - 2026-12-15
 

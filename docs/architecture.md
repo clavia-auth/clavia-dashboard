@@ -177,6 +177,16 @@ decision engine, which pages by token and gives no total, so they have a pager o
 the engine cannot answer says why: the API has no store, the deployment names no engine, or the
 engine does not answer now.
 
+A relationship names its subject as OpenFGA writes it (`user:<id>`, `client:<id>`, `role:<id>#member`).
+The Relationships view shows each person, application and role by its name, read with one request
+per kind for the whole page: the lists of users, clients and roles take `ids`, each id a parameter
+of its own (a client id may hold a comma), at most a hundred, and leave out an id that names nothing.
+Only ids in their kind's form are sent, never the wildcard `*`, since one malformed id would have
+Clavia refuse the whole read; each kind needs its own scope. A subject left unnamed, for any of
+these reasons, is shown as written. Try a decision shows the version of the model the question was
+asked against, which Clavia names in the answer (`context.model_id`): the model in force, read
+apart, could be a version saved since.
+
 ## Rendering
 
 Every page is rendered on demand: the dashboard shows live data to a signed-in operator, so

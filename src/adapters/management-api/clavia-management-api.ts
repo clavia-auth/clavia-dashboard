@@ -6,6 +6,7 @@ import type {
   AuditEventsApi,
   AuditQuery,
   AuthorizationApi,
+  ByIdsQuery,
   ClientGrantsApi,
   ClientsApi,
   ConnectionsApi,
@@ -22,6 +23,7 @@ import type {
   UsersApi,
   WebhooksApi,
 } from "@/core/management/management-api";
+import type { Page } from "@/core/management/schemas";
 
 import { type ConflictMeaning, managementError } from "./problems";
 
@@ -61,7 +63,7 @@ export class ClaviaManagementApi implements ManagementApi {
     });
 
     this.users = {
-      list: (query) => call(api.users.list(listParameters(query))),
+      list: (query) => byIds(query, () => call(api.users.list({ ...listParameters(query), ...idsParameter(query) }))),
       get: (userId) => call(api.users.get(userId)),
       create: (user) => call(api.users.create(user)),
       update: (userId, changes) => call(api.users.update(userId, changes)),
@@ -84,11 +86,14 @@ export class ClaviaManagementApi implements ManagementApi {
 
     this.clients = {
       list: (query) =>
-        call(
-          api.clients.list({
-            ...listParameters(query),
-            ...(query?.registration === undefined ? {} : { registration: query.registration }),
-          }),
+        byIds(query, () =>
+          call(
+            api.clients.list({
+              ...listParameters(query),
+              ...idsParameter(query),
+              ...(query?.registration === undefined ? {} : { registration: query.registration }),
+            }),
+          ),
         ),
       get: (clientId) => call(api.clients.get(clientId)),
       create: (client) => call(api.clients.create(client)),
@@ -141,7 +146,7 @@ export class ClaviaManagementApi implements ManagementApi {
     };
 
     this.roles = {
-      list: (query) => call(api.roles.list(listParameters(query))),
+      list: (query) => byIds(query, () => call(api.roles.list({ ...listParameters(query), ...idsParameter(query) }))),
       get: (roleId) => call(api.roles.get(roleId)),
       create: (role) => call(api.roles.create(role)),
       update: (roleId, changes) => call(api.roles.update(roleId, changes)),
@@ -221,6 +226,26 @@ function listParameters(query: ListQuery | undefined): { page?: number; per_page
     ...(query?.perPage === undefined ? {} : { per_page: query.perPage }),
     ...(search === undefined || search === "" ? {} : { q: search }),
   };
+}
+
+/**
+ * Only those with these ids: an array, which the SDK's client sends as one `ids` parameter per id (`form`, exploded),
+ * never joined with commas, since a client id may hold one.
+ */
+function idsParameter(query: ByIdsQuery | undefined): { ids?: string[] } {
+  return query?.ids === undefined ? {} : { ids: [...query.ids] };
+}
+
+/**
+ * A list read by ids, where none is asked for: an empty page, without asking Clavia (its page size the one asked for,
+ * else Clavia's default, 50). Sent, an empty `ids` would be no parameter at all, and the list would be every one.
+ */
+function byIds<T>(query: ByIdsQuery | undefined, read: () => Promise<Page<T>>): Promise<Page<T>> {
+  if (query?.ids?.length === 0) {
+    return Promise.resolve({ items: [], total: 0, page: query.page ?? 1, per_page: query.perPage ?? 50 });
+  }
+
+  return read();
 }
 
 function tokenPageParameters(query: TokenPageQuery | undefined): { page_size?: number; page_token?: string } {

@@ -42,6 +42,34 @@ describe("ClaviaManagementApi", () => {
     expect(new URL(requests[1]!.url).search).toBe("");
   });
 
+  it("reads people, applications and roles by id, each id a parameter of its own, never joined", async () => {
+    const { requests, api } = server(() => json(PAGE));
+
+    await api.users.list({ ids: ["3f8e2d1c-5b4a-4c9e-8d7f-6a5b4c3d2e1f", "0ce5e83d-dc05-4a31-a869-4eba42aaab18"] });
+    await api.clients.list({ ids: ["reports,backend", "spa"], perPage: 100 });
+    await api.roles.list({ ids: ["rol_S4f9Gh2Jk7Lp3Qa1"], perPage: 100 });
+
+    expect(new URL(requests[0]!.url).searchParams.getAll("ids")).toEqual([
+      "3f8e2d1c-5b4a-4c9e-8d7f-6a5b4c3d2e1f",
+      "0ce5e83d-dc05-4a31-a869-4eba42aaab18",
+    ]);
+    expect(new URL(requests[1]!.url).pathname).toBe("/api/v1/clients");
+    expect(new URL(requests[1]!.url).searchParams.getAll("ids")).toEqual(["reports,backend", "spa"]);
+    expect(new URL(requests[1]!.url).searchParams.get("per_page")).toBe("100");
+    expect(new URL(requests[2]!.url).pathname).toBe("/api/v1/roles");
+    expect(new URL(requests[2]!.url).searchParams.getAll("ids")).toEqual(["rol_S4f9Gh2Jk7Lp3Qa1"]);
+  });
+
+  it("answers a read by no id with an empty page, without asking Clavia for every one", async () => {
+    const { requests, api } = server(() => json(PAGE));
+
+    await expect(api.users.list({ ids: [] })).resolves.toEqual({ items: [], total: 0, page: 1, per_page: 50 });
+    await expect(api.clients.list({ ids: [], perPage: 100 })).resolves.toMatchObject({ items: [], per_page: 100 });
+    await expect(api.roles.list({ ids: [] })).resolves.toMatchObject({ items: [], total: 0 });
+
+    expect(requests).toEqual([]);
+  });
+
   it("lists only the clients that registered themselves openly, when asked", async () => {
     const { requests, api } = server(() => json(PAGE));
 
@@ -788,8 +816,9 @@ describe("ClaviaManagementApi", () => {
       ]);
     });
 
-    it("tries a decision with AuthZEN's question and returns the decision with its kind", async () => {
-      const { requests, api } = server(() => json({ decision: false, context: { reason: "no_relation" } }));
+    it("tries a decision with AuthZEN's question and returns the decision with its kind and model version", async () => {
+      const answer = { decision: false, context: { reason: "no_relation", model_id: SETTINGS.model_id } };
+      const { requests, api } = server(() => json(answer));
       const question = {
         subject: { type: "user", id: "u-1" },
         action: { name: "viewer" },
@@ -797,10 +826,7 @@ describe("ClaviaManagementApi", () => {
         context: { network: "office" },
       };
 
-      await expect(api.authorization.evaluate("rs_1", question)).resolves.toEqual({
-        decision: false,
-        context: { reason: "no_relation" },
-      });
+      await expect(api.authorization.evaluate("rs_1", question)).resolves.toEqual(answer);
       expect(route(requests[0]!)).toBe("POST /api/v1/resource-servers/rs_1/authorization/evaluation");
       expect(await requests[0]!.json()).toEqual(question);
     });
