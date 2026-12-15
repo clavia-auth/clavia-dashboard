@@ -54,6 +54,9 @@ export function whatHappened(event: Pick<AuditEvent, "type" | "details">): strin
     case "webhook.tested":
       return "Sent a test event";
     case "webhook.disabled":
+      // Since Clavia #448 an operator's switch-off is this event too, with `reason: operator`, its actor theirs;
+      // Clavia's own, after days of failures, says `reason: failing`. Only the latter is Clavia's doing.
+      if (details.reason !== "failing") return "Switched off";
       return typeof details.days === "number"
         ? `Switched off by Clavia: every delivery failed for ${details.days} days`
         : "Switched off by Clavia: every delivery kept failing";

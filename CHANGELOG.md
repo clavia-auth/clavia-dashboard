@@ -63,6 +63,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 - **A secret shown once is readable on a phone** (#231): its box shared the row with **Show** and **Copy** and was left
   about 134 px, four lines for a 43-character secret; it now takes the row when the dialog is that narrow, the two
   buttons under it, and keeps them beside it on a wider screen.
+- **A webhook an operator switched off no longer reads as Clavia's doing** (#235). Since Clavia records an operator's
+  switch-off as `webhook.disabled` (`reason: operator`), as it does its own after five days of failures, the webhook's
+  Activity told both as "Switched off by Clavia"; an operator's now reads "Switched off", by them.
 - **An empty list no longer repeats its page's action** (#212): on APIs, Roles and Self-registration, the empty list
   said what to do with a second **Create API**, **Create role** or **Issue access token…** under the page's own; it
   now says what to do, and the page's head holds the one button.
