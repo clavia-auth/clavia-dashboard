@@ -7,6 +7,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-15
+
+A webhook switched on, and the day Clavia switched one off, from Clavia 0.15.0. It works with Clavia 0.14 too, where
+it reads as 0.15.0 did. **Upgrading from 0.15.0**: nothing to do.
+
 ### Changed
 
 - **A webhook switched on, and when Clavia switched one off** (#236), with `@clavia-auth/core` 0.17 and
@@ -818,7 +823,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.2...v0.15.0
 [0.14.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.0...v0.14.1
