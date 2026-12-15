@@ -85,7 +85,7 @@ test("the sections behind Menu do not scroll sideways at a phone's width", async
   await expectNoSidewaysScroll(page);
 });
 
-// An API's pages, where the overflow was first seen: its settings and its authorization tab.
+// An API's pages, where the overflow was first seen: every tab of an API (#155), its authorization's included.
 test.describe("an API's tabs at a phone's width", () => {
   test.skip(!SEED, "E2E_CLAVIA_SEED names the stack's machine client, which makes the API.");
 
@@ -102,7 +102,7 @@ test.describe("an API's tabs at a phone's width", () => {
     await management?.dispose();
   });
 
-  for (const tab of ["", "/permissions", "/claims", "/authorization"]) {
+  for (const tab of ["", "/permissions", "/applications", "/user-access", "/claims", "/authorization", "/activity"]) {
     test(`${tab === "" ? "settings" : tab.slice(1)} does not scroll sideways`, async ({ page }) => {
       await page.goto(`apis/${apiId}${tab}`);
 
