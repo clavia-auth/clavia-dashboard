@@ -58,7 +58,7 @@ from `AGENTS.md` applies: read the guide in `node_modules/next/dist/docs/` befor
 | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `npm run dev`                     | Development server on port 3000; Clavia's Caddy serves it at `https://management.{domain}/dashboard` |
 | `npm run build` · `npm start`     | Production build · serve it                                                                          |
-| `npm run check`                   | Format check, ESLint, `tsc`, unit tests: what CI runs                                                |
+| `npm run check`                   | Format check, ESLint, route types (`next typegen`) then `tsc`, unit tests: what CI runs              |
 | `npm test` · `npm run test:watch` | Vitest                                                                                               |
 | `npm run e2e`                     | Playwright suite against a running dashboard (`E2E_DASHBOARD_URL`, `E2E_EMAIL`, `E2E_PASSWORD`)      |
 | `npm run format`                  | Prettier, 120 columns                                                                                |
