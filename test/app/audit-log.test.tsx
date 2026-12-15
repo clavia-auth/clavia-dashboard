@@ -254,7 +254,7 @@ describe("the audit log page", () => {
     expect(markup).toContain("Signed in");
     expect(markup).toContain("Refused");
     expect(markup).toContain("Wrong password");
-    expect(markup).toContain("Directory");
+    expect(markup).toContain("A directory");
     expect(markup).toContain("Provisioning token 9d1e0000…");
     expect(markup).toContain('<a href="/keys">');
     expect(markup).toContain('<span class="cl-mono">203.0.113.9</span>');
@@ -334,7 +334,7 @@ describe("an event's row", () => {
   it("keeps ids where the operator may not read names, and says why a sign-in was refused", () => {
     const row = auditRow(REFUSED, NO_NAMES);
 
-    expect(row.who).toMatchObject({ label: "Anonymous", href: null, sub: "Wrong password" });
+    expect(row.who).toMatchObject({ label: "Someone not signed in", href: null, sub: "Wrong password" });
     expect(row.target).toMatchObject({ label: "4a7c0e2b…", mono: true, href: `/users/${BEN}` });
     expect(row.everything.map((link) => link.label)).toEqual(["Everything about 4a7c0e2b…"]);
   });

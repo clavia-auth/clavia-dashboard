@@ -1,8 +1,6 @@
 import { describeEvent } from "@/components/audit/describe";
 import type { AuditEvent } from "@/core/management/schemas";
 
-export { byWhom } from "../../../roles/[roleId]/activity/what-happened";
-
 /** The Management API's names of an API's fields, as a change lists them, in words. */
 const FIELDS: Readonly<Record<string, string>> = {
   name: "name",

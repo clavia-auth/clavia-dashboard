@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { RelativeTime } from "@/components/app/relative-time";
+import { actorName } from "@/components/audit/actor";
 import { describeEvent, targetHref } from "@/components/audit/describe";
 import { Badge, Button, Card, EmptyState, Notice } from "@/components/clavia";
 import type { AuditEvent } from "@/core/management/schemas";
@@ -29,7 +30,6 @@ import { Greeting } from "./_overview/greeting";
 import { PostureBoard } from "./_overview/posture-board";
 import { busiestAddress, refusalReasons } from "./_overview/refusals";
 import { SignInChart } from "./_overview/sign-in-chart";
-import { byWhom } from "./roles/[roleId]/activity/what-happened";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -287,7 +287,7 @@ async function RecentChanges() {
                 <td className="cl-nowrap cl-muted">
                   <RelativeTime value={event.occurred_at} />
                 </td>
-                <td>{byWhom(event.actor, names.users)}</td>
+                <td>{actorName(event.actor, names).label}</td>
                 <td>
                   {described.label}
                   <Target target={event.target} names={names} />

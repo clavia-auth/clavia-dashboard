@@ -2,6 +2,7 @@ import type { Metadata, Route } from "next";
 
 import { RelativeTime } from "@/components/app/relative-time";
 import { Restricted } from "@/components/app/restricted";
+import { actorName } from "@/components/audit/actor";
 import { Button, Card, EmptyState } from "@/components/clavia";
 import { webhookName } from "@/core/webhooks";
 import { auditNames } from "@/server/audit-names";
@@ -9,7 +10,7 @@ import { find } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { webhookById } from "../data";
-import { byWhom, whatHappened } from "./what-happened";
+import { whatHappened } from "./what-happened";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -67,7 +68,7 @@ export default async function WebhookActivityPage({ params }: { params: Promise<
                     <td className="cl-nowrap">
                       <RelativeTime value={event.occurred_at} />
                     </td>
-                    <td>{event.type === "webhook.disabled" ? "Clavia" : byWhom(event.actor, names.users)}</td>
+                    <td>{actorName(event.actor, names).label}</td>
                     <td>{whatHappened(event)}</td>
                   </tr>
                 ))}

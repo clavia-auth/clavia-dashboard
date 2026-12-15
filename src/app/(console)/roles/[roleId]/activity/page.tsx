@@ -2,6 +2,7 @@ import type { Metadata, Route } from "next";
 
 import { RelativeTime } from "@/components/app/relative-time";
 import { Restricted } from "@/components/app/restricted";
+import { actorName } from "@/components/audit/actor";
 import { describeEvent } from "@/components/audit/describe";
 import { Badge, Button, Card, EmptyState } from "@/components/clavia";
 import { auditNames } from "@/server/audit-names";
@@ -9,7 +10,7 @@ import { find } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { roleById } from "../data";
-import { byWhom, whatHappened } from "./what-happened";
+import { whatHappened } from "./what-happened";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -68,7 +69,7 @@ export default async function RoleActivityPage({ params }: { params: Promise<{ r
                       <Badge>{describeEvent(event.type).label}</Badge>
                     </td>
                     <td>{whatHappened(event)}</td>
-                    <td>{byWhom(event.actor, names.users)}</td>
+                    <td>{actorName(event.actor, names).label}</td>
                   </tr>
                 ))}
               </tbody>

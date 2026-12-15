@@ -2,7 +2,7 @@ import type { Route } from "next";
 
 import { isTargetType, targetLabel } from "@/components/audit/describe";
 import type { AuditNames } from "@/components/audit/names";
-import { shortId } from "@/components/audit/rows";
+import { shortId } from "@/components/audit/actor";
 
 import { auditHref, type Search } from "./query";
 

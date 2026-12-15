@@ -2,8 +2,6 @@ import { describeEvent } from "@/components/audit/describe";
 import { eventsSummary } from "@/components/webhooks/events";
 import type { AuditEvent } from "@/core/management/schemas";
 
-export { byWhom } from "../../../roles/[roleId]/activity/what-happened";
-
 /** The Management API's names of a webhook's fields, as a change lists them, in words. */
 const FIELDS: Readonly<Record<string, string>> = {
   url: "address",
