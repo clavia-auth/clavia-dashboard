@@ -22,6 +22,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   subject Clavia does not know, whose id is not in its kind's form, or whose kind the operator's roles do not let them
   read, is shown by its id, as before.
 
+### Fixed
+
+- **Long identifiers in a dialog sit under their names** (#262): a signing key's certificate shows its key ID and
+  fingerprints each across the dialog's width, its copy button at its end, where they were squeezed beside their names
+  and broken over up to four lines; the registration and provisioning token dialogs show their URL the same way.
+
 ## [0.15.2] - 2026-12-15
 
 Since when a webhook is off, where Clavia 0.15 says. It works with Clavia 0.14 too, where it reads as 0.15.1 did.

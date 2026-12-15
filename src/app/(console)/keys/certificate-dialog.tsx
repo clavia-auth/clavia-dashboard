@@ -121,7 +121,7 @@ export function CertificateContent({
             {copied === "failed" ? "The clipboard is not available here: select the certificate and copy it." : ""}
           </span>
         </div>
-        <dl className="cl-facts">
+        <dl className="cl-facts cl-facts-stacked">
           <dt>Key ID</dt>
           <dd>
             <Identifier value={kid} name="the key ID" />

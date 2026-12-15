@@ -66,7 +66,7 @@ export function IssuedTokenDialog({ issued, onDone }: { issued: Issued | null; o
       intro="The directory needs the token and the base URL. This is the only time the token is shown."
       facts={
         issued !== null ? (
-          <dl className="cl-facts">
+          <dl className="cl-facts cl-facts-stacked">
             <dt>Base URL</dt>
             <dd>
               <Identifier value={issued.baseUrl} />

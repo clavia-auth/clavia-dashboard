@@ -405,5 +405,7 @@ describe("the keys' dialogs", () => {
     expect(markup).toContain("SHA-1 fingerprint");
     expect(markup).toContain("SHA-256 fingerprint");
     expect(markup).toContain('aria-label="Download the certificate"');
+    // The key ID and the fingerprints each under their name, the dialog's width (#262): beside it, they broke.
+    expect(markup).toContain('<dl class="cl-facts cl-facts-stacked">');
   });
 });
