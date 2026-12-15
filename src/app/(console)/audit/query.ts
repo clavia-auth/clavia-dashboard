@@ -1,6 +1,6 @@
-import { pageFrom } from "@/components/app/pager";
 import { isEventType, isPeriod, isTargetType, type PERIODS } from "@/components/audit/describe";
 import { eventCategory } from "@/components/audit/filters";
+import { pageFrom } from "@/components/clavia/rules";
 import type { AuditQuery } from "@/core/management/management-api";
 
 export const PER_PAGE = 50;

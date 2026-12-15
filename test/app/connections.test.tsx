@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { maskSecret, Verbatim } from "@/components/clavia";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Connection, ManagementScope, ProvisioningToken } from "@/core/management/schemas";
 import { IDLE } from "@/server/action-state";
 
@@ -126,11 +125,8 @@ function token(changes: Partial<ProvisioningToken> = {}): ProvisioningToken {
 }
 
 const params = Promise.resolve({ name: "okta-acme" });
-// The console's providers give the tooltips of RelativeTime their context.
 const render = (element: React.ReactElement) =>
-  renderToStaticMarkup(<TooltipProvider>{element}</TooltipProvider>)
-    .replaceAll("&#x27;", "'")
-    .replaceAll("&quot;", '"');
+  renderToStaticMarkup(element).replaceAll("&#x27;", "'").replaceAll("&quot;", '"');
 
 function serve(method: Connection, tokens: ProvisioningToken[] = []) {
   signedIn.api = {

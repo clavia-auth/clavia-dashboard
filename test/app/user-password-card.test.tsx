@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PasswordCard } from "@/app/(console)/users/[userId]/password-card";
 import { lastSignIn, signInDescription } from "@/app/(console)/users/[userId]/words";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { User, UserSession } from "@/core/management/schemas";
 import { IDLE } from "@/server/action-state";
 
@@ -121,9 +120,7 @@ describe("the Password card", () => {
 
   it("says when the password was set, the exact time on hover", () => {
     const card = html(
-      <TooltipProvider>
-        <PasswordCard user={{ ...GRACE, password_changed_at: "2026-11-02T08:30:00Z" }} canSetPassword canSendLink />
-      </TooltipProvider>,
+      <PasswordCard user={{ ...GRACE, password_changed_at: "2026-11-02T08:30:00Z" }} canSetPassword canSendLink />,
     );
 
     expect(card).toMatch(/<dt>Password<\/dt><dd>Set <time[^>]* datetime="2026-11-02T08:30:00Z"/i);

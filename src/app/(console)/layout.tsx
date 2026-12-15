@@ -40,7 +40,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
           deadline={signedInAt > 0 ? signedInAt + settings.sessionLifetime * 1000 : null}
           idleMinutes={Math.round(settings.sessionIdleTimeout / 60)}
         />
-        <main id="content" tabIndex={-1} className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <main id="content" tabIndex={-1} className="cl-main">
           {children}
         </main>
       </div>

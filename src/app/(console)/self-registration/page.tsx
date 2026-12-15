@@ -2,10 +2,8 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { pageFrom } from "@/components/app/pager";
 import { Restricted } from "@/components/app/restricted";
-import { TableSkeleton } from "@/components/app/table-skeleton";
-import { Card, Identifier, Notice, SearchField } from "@/components/clavia";
+import { Card, Identifier, Notice, pageFrom, SearchField, TableSkeleton } from "@/components/clavia";
 import { publishedUrl } from "@/core/endpoints";
 import { discovery } from "@/server/discovery";
 import { load } from "@/server/load";

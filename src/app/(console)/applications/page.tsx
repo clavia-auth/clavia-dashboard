@@ -2,10 +2,8 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { Fragment, Suspense } from "react";
 
-import { pageFrom } from "@/components/app/pager";
 import { Restricted } from "@/components/app/restricted";
-import { TableSkeleton } from "@/components/app/table-skeleton";
-import { Button, Card, SearchField } from "@/components/clavia";
+import { Button, Card, pageFrom, SearchField, TableSkeleton } from "@/components/clavia";
 import type { ClientRegistrationAccess } from "@/core/management/schemas";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";

@@ -15,6 +15,19 @@
   display: flex;
   flex-direction: column;
 }
+/* The page itself, under the top bar: its parts one under another. */
+.cl-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4);
+}
+@media (min-width: 768px) {
+  .cl-main {
+    padding: var(--space-6);
+  }
+}
 
 /* Keyboard users go straight to the page. */
 .cl-skip {

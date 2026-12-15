@@ -17,7 +17,6 @@ import {
   signingKeyLeaves,
 } from "@/app/(console)/keys/words";
 import { ConsequenceDialog, Verbatim } from "@/components/clavia";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { ManagementError } from "@/core/management/errors";
 import type { EncryptionKey, ManagementScope, SamlKey, SigningKey } from "@/core/management/schemas";
 
@@ -119,7 +118,7 @@ function samlKey(changes: Partial<SamlKey>): SamlKey {
 }
 
 const html = async (element: React.ReactElement | Promise<React.ReactElement>) =>
-  renderToStaticMarkup(<TooltipProvider>{await element}</TooltipProvider>)
+  renderToStaticMarkup(await element)
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"');
 

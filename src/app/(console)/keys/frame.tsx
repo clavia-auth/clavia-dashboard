@@ -37,7 +37,7 @@ export function KeysFrame({
         {actions ? <div className="cl-head-actions">{actions}</div> : null}
       </div>
       <PageTabs items={tabs} label="Kinds of key" />
-      <div className="flex flex-col gap-6">{children}</div>
+      <div className="cl-flow">{children}</div>
     </>
   );
 }

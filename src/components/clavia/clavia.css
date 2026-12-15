@@ -497,6 +497,10 @@
   border-top: 1px solid var(--line-soft);
   background: var(--surface-sunken);
 }
+/* A foot's button that stands apart from the card's own action, at the other end (adding a row beside saving). */
+.cl-card-foot > .cl-foot-start {
+  margin-right: auto;
+}
 
 /* Page header and crumbs */
 .cl-crumbs {
@@ -802,6 +806,24 @@
   background: var(--surface-sunken);
   border-style: dashed;
   color: var(--ink-secondary);
+}
+/* A page's parts one under another: its head, its tabs, its cards, a form's cards. */
+.cl-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+/* A form beside what it changes looks like (an application's look and its sign-in page), side by side once both fit. */
+.cl-beside {
+  display: grid;
+  align-items: start;
+  gap: var(--space-6);
+}
+@media (min-width: 1024px) {
+  .cl-beside {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  }
 }
 /* Cards side by side where they fit, one column where they do not (a phone), each as tall as its content. */
 .cl-columns {
@@ -1245,6 +1267,10 @@
 .cl-inline > .cl-grow {
   flex: 1 1 200px;
   min-width: 0;
+}
+/* A button lined up with the foot of the field beside it, not its label. */
+.cl-inline > .cl-at-foot {
+  align-self: flex-end;
 }
 
 /* ⓘ: a button that opens one sentence about the control beside it. */
@@ -1716,6 +1742,49 @@
 .cl-skeleton-rows {
   height: 160px;
   margin: 18px 22px;
+}
+/* A page on its way (PageSkeleton): its head, then its card. */
+.cl-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.cl-skeleton-heading {
+  width: 224px;
+  max-width: 100%;
+  height: 34px;
+}
+.cl-skeleton-line {
+  width: 384px;
+  max-width: 100%;
+  height: 16px;
+}
+.cl-skeleton-page {
+  height: 320px;
+  margin: 22px;
+}
+/* A table's rows on their way (TableSkeleton), spaced as the table's own. */
+.cl-skeleton-table {
+  display: flex;
+  flex-direction: column;
+}
+.cl-skeleton-table-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cl-skeleton-table-row:last-child {
+  border-bottom: 0;
+}
+.cl-skeleton-cell {
+  flex: 1;
+  height: 20px;
+}
+.cl-skeleton-cell:first-child {
+  flex: 2;
+  height: 32px;
 }
 /* Sign-ins by day: each day's refusals stacked on its sign-ins. */
 .cl-chart {

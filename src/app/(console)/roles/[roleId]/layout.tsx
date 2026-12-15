@@ -69,7 +69,7 @@ export default async function RoleLayout({
         </div>
       </div>
       <PageTabs items={tabs} />
-      <div className="flex flex-col gap-6">{children}</div>
+      <div className="cl-flow">{children}</div>
     </>
   );
 }

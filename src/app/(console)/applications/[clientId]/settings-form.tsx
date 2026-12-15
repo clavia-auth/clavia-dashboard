@@ -79,7 +79,7 @@ export function SettingsForm({
 
   return (
     <form
-      className="flex flex-col gap-6"
+      className="cl-flow"
       onSubmit={(event) => {
         event.preventDefault();
         askOrSave();
@@ -90,7 +90,7 @@ export function SettingsForm({
           Your roles do not grant <code className="cl-word">update:clients</code>, which changing these settings needs.
         </Notice>
       ) : null}
-      <fieldset disabled={!editable || pending} className="cl-fieldset flex flex-col gap-6">
+      <fieldset disabled={!editable || pending} className="cl-fieldset cl-flow">
         <Card title="Basics">
           <div className="cl-form">
             <Field label="Name" help="People see it on the sign-in and consent pages." error={error("name")}>

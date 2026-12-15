@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { Restricted } from "@/components/app/restricted";
-import { TableSkeleton } from "@/components/app/table-skeleton";
-import { Card } from "@/components/clavia";
+import { Card, TableSkeleton } from "@/components/clavia";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 

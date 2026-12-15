@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { pageFrom } from "@/components/app/pager";
 import { Restricted } from "@/components/app/restricted";
-import { TableSkeleton } from "@/components/app/table-skeleton";
-import { Card } from "@/components/clavia";
+import { Card, pageFrom, TableSkeleton } from "@/components/clavia";
 import { webhookHost } from "@/core/webhooks";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";

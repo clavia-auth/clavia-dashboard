@@ -183,12 +183,11 @@ describe("the views of an API's authorization", () => {
     expect(markup).not.toContain("view");
   });
 
-  it("wait in a Clavia card, not a shadcn skeleton", async () => {
+  it("wait in a Clavia card", async () => {
     const markup = await render(<Loading />);
 
     expect(markup).toContain('class="cl-card"');
     expect(markup).toContain("cl-skeleton cl-skeleton-editor");
-    expect(markup).not.toContain("animate-pulse");
   });
 });
 

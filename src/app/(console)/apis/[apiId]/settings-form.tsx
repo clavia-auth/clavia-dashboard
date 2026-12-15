@@ -68,7 +68,7 @@ export function ApiSettingsForm({ resourceServer, editable }: { resourceServer: 
 
   return (
     <form
-      className="flex flex-col gap-6"
+      className="cl-flow"
       onSubmit={(event) => {
         event.preventDefault();
         askOrSave();
@@ -80,7 +80,7 @@ export function ApiSettingsForm({ resourceServer, editable }: { resourceServer: 
           settings needs.
         </Notice>
       ) : null}
-      <fieldset disabled={!editable || pending} className="cl-fieldset flex flex-col gap-6">
+      <fieldset disabled={!editable || pending} className="cl-fieldset cl-flow">
         <Card title="Basics">
           <div className="cl-form">
             <Field label="Name" help="What operators and the consent screen call it." error={error("name")}>

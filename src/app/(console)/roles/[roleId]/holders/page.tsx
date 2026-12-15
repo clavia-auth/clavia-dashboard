@@ -2,8 +2,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { ConsequenceButton } from "@/components/app/consequence-button";
-import { pageFrom } from "@/components/app/pager";
-import { Card, EmptyState, Pager } from "@/components/clavia";
+import { Card, EmptyState, pageFrom, Pager } from "@/components/clavia";
 import { find } from "@/server/load";
 import { signedIn } from "@/server/operator";
 

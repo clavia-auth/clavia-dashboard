@@ -89,7 +89,7 @@ export function ClaimsTable({
           editable ? (
             <>
               <Button
-                className="mr-auto"
+                className="cl-foot-start"
                 disabled={rows.length >= MAX_MAPPINGS || saving}
                 onClick={() => setEditing({ key: null, draft: NEW_CLAIM })}
                 aria-haspopup="dialog"
@@ -476,7 +476,7 @@ function PreviewCard({
               />
             </Field>
           </div>
-          <Button type="submit" disabled={pending || search.trim() === ""} aria-busy={pending} className="self-end">
+          <Button type="submit" disabled={pending || search.trim() === ""} aria-busy={pending} className="cl-at-foot">
             Preview
           </Button>
         </form>

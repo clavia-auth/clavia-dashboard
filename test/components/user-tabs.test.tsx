@@ -11,7 +11,6 @@ import { secondFactor } from "@/app/(console)/users/[userId]/passkeys/second-fac
 import { shortSid, signInMethods, signInPhrase } from "@/app/(console)/users/[userId]/sessions/methods";
 import { callName, day } from "@/app/(console)/users/[userId]/words";
 import { ConsequenceButton } from "@/components/app/consequence-button";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AuditEvent, ManagementScope, User, UserPasskey, UserSession } from "@/core/management/schemas";
 import { IDLE } from "@/server/action-state";
 
@@ -78,9 +77,8 @@ const PASSKEY: UserPasskey = {
 };
 
 const params = Promise.resolve({ userId: USER.id });
-// The console's providers give the tooltips of RelativeTime their context.
 const html = async (page: Promise<React.ReactElement>) =>
-  renderToStaticMarkup(<TooltipProvider>{await page}</TooltipProvider>)
+  renderToStaticMarkup(await page)
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"');
 

@@ -88,7 +88,7 @@ export function CreateMethodForm({ initialKind = "database" }: { initialKind?: C
   const metadataError = error("saml/metadata_url") ?? error("saml/metadata") ?? error("saml");
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form action={action} className="cl-flow">
       <Card title="Kind" description="What people sign in with. It never changes once the method is added.">
         <fieldset className="cl-options">
           <legend className="cl-sr-only">Kind</legend>
@@ -315,7 +315,7 @@ export function CreateMethodForm({ initialKind = "database" }: { initialKind?: C
         </div>
       </Card>
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="cl-form-actions">
         <Button href="/connections">Cancel</Button>
         <Button variant="primary" type="submit" disabled={pending} aria-busy={pending}>
           Add sign-in method

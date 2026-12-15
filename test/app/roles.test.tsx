@@ -18,7 +18,6 @@ import {
   permissionKey,
   systemApisHeld,
 } from "@/app/(console)/roles/words";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type {
   AuditEvent,
   ManagementScope,
@@ -135,9 +134,8 @@ const ADA: User = {
 
 const page = <T,>(items: T[], total = items.length): Page<T> => ({ items, total, page: 1, per_page: 25 });
 const params = Promise.resolve({ roleId: ROLE.id });
-// The console's providers give the tooltips of RelativeTime their context.
 const html = async (element: React.ReactElement | Promise<React.ReactElement>) =>
-  renderToStaticMarkup(<TooltipProvider>{await element}</TooltipProvider>)
+  renderToStaticMarkup(await element)
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"');
 
