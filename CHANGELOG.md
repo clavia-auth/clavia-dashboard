@@ -7,6 +7,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-15
+
+Since when a webhook is off, where Clavia 0.15 says. It works with Clavia 0.14 too, where it reads as 0.15.1 did.
+**Upgrading from 0.15.1**: nothing to do.
+
 ### Changed
 
 - **Since when a webhook is off** (#253): one an operator switched off reads "Off for 2 days" on its page, and the
@@ -829,7 +834,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.2...v0.15.0
 [0.14.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.14.1...v0.14.2
