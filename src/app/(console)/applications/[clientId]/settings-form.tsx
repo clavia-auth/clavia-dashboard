@@ -2,8 +2,10 @@
 
 import { useId, useState, useTransition } from "react";
 
+import { ChangedMeanwhileNotice } from "@/components/app/changed-meanwhile-notice";
 import { mfaPolicyOptions } from "@/components/app/mfa-policy";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
+import { useKeptDraft } from "@/components/app/use-kept-draft";
 import { Card, ChangeBar, ConsequenceDialog, Field, Notice, Switch } from "@/components/clavia";
 import type { Client, GrantType, MfaPolicy } from "@/core/management/schemas";
 import { type ActionState, fieldError, IDLE } from "@/server/action-state";
@@ -16,6 +18,7 @@ import {
   consequencesOf,
   draftOf,
   isInPlay,
+  keptOver,
   patchOf,
   type SettingName,
   type SettingsDraft,
@@ -38,16 +41,11 @@ export function SettingsForm({
 }) {
   const confidential = client.client_type === "confidential";
   const context = { confidential, dashboard };
-  // The form starts again from the application whenever Clavia's copy changes (a save, another operator's).
-  const signature = JSON.stringify(draftOf(client));
-  const [seen, setSeen] = useState(signature);
-  const [draft, setDraft] = useState<SettingsDraft>(() => draftOf(client));
-  if (seen !== signature) {
-    setSeen(signature);
-    setDraft(draftOf(client));
-  }
   const [state, setState] = useState<ActionState>(IDLE);
   const [pending, startTransition] = useTransition();
+  // The form starts again from the application whenever Clavia's copy changes (a save, another operator's), except
+  // after a save refused because it changed meanwhile: the operator's changes are then kept over the new copy.
+  const { draft, setDraft, discard } = useKeptDraft(draftOf(client), state, pending, keptOver);
   const [asking, setAsking] = useState(false);
   useActionFeedback(state);
 
@@ -90,6 +88,7 @@ export function SettingsForm({
           Your roles do not grant <code className="cl-word">update:clients</code>, which changing these settings needs.
         </Notice>
       ) : null}
+      <ChangedMeanwhileNotice state={state} />
       <fieldset disabled={!editable || pending} className="cl-fieldset cl-flow">
         <Card title="Basics">
           <div className="cl-form">
@@ -292,7 +291,7 @@ export function SettingsForm({
           saving={pending}
           onSave={askOrSave}
           onDiscard={() => {
-            setDraft(draftOf(client));
+            discard();
             setState(IDLE);
           }}
         >

@@ -60,6 +60,17 @@ export function accentContrast(hex: string): { text: string; name: "White" | "Da
   };
 }
 
+/**
+ * The colour field over a newer copy of the application's colour, after Clavia refused a save because the application
+ * changed meanwhile (issue 256): what the operator typed when they changed it (case and spaces aside), else the
+ * colour it has now. Each is the field's text: empty for Clavia's own.
+ */
+export function keptColour(base: string, mine: string, theirs: string): string {
+  const read = (colour: string) => colour.trim().toLowerCase();
+
+  return read(mine) === read(base) ? theirs : mine;
+}
+
 /** Clavia's own accent on its sign-in pages, which an application without a colour keeps. */
 export const CLAVIA_ACCENT = "#2d6a4f";
 

@@ -125,6 +125,7 @@ export interface ClientsApi {
   list(query?: ClientListQuery): Promise<Page<Client>>;
   get(clientId: string): Promise<Client>;
   create(client: ClientCreate): Promise<ClientWithSecret>;
+  /** Only the fields given change; `changed` when the client changed while this change was made. */
   update(clientId: string, changes: ClientUpdate): Promise<Client>;
   delete(clientId: string): Promise<void>;
   rotateSecret(clientId: string): Promise<ClientWithSecret>;
@@ -296,6 +297,7 @@ export interface ConnectionsApi {
   list(): Promise<Connection[]>;
   get(name: string): Promise<Connection>;
   create(connection: ConnectionCreate): Promise<Connection>;
+  /** Only the fields given change; `changed` when the connection changed while this change was made. */
   update(name: string, changes: ConnectionUpdate): Promise<Connection>;
   delete(name: string): Promise<void>;
   /** Read a SAML connection's metadata URL again, after its identity provider rolled a certificate over. */

@@ -3,11 +3,19 @@ import type { ManagementError as CoreManagementError } from "@clavia-auth/core/m
 import { type FieldProblem, ManagementError } from "@/core/management/errors";
 
 /**
+ * What a 409 means for the operation that got it: a uniqueness or state `conflict`, or, for an update Clavia works out
+ * from the record as it first read it and then refuses to save over a change made meanwhile (`PATCH` of a client or
+ * a connection, clavia-auth/clavia#472), that the record `changed`.
+ */
+export type ConflictMeaning = "conflict" | "changed";
+
+/**
  * Clavia's refusal, as `@clavia-auth/core/management` reports it (the RFC 9457 problem document, or the RFC 6750
  * bearer error and its `WWW-Authenticate` challenge), turned into the dashboard's {@link ManagementError}: in terms
- * a page can act on, and never repeating a server error's body to the operator.
+ * a page can act on, and never repeating a server error's body to the operator. `conflict` says what a 409 of this
+ * operation means, as its contract documents it.
  */
-export function managementError(error: CoreManagementError): ManagementError {
+export function managementError(error: CoreManagementError, conflict: ConflictMeaning = "conflict"): ManagementError {
   const status = error.status;
   const detail = error.detail ?? (error.title || `The Management API answered ${String(status)}.`);
 
@@ -42,7 +50,7 @@ export function managementError(error: CoreManagementError): ManagementError {
     case 404:
       return new ManagementError("not_found", detail);
     case 409:
-      return new ManagementError("conflict", detail);
+      return new ManagementError(conflict, detail);
     case 400:
     case 415:
     case 422:

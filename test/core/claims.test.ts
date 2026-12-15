@@ -6,6 +6,7 @@ import {
   type ClaimSubject,
   draftOf,
   joinSource,
+  keptClaims,
   mappingsOf,
   metadataText,
   parseMetadata,
@@ -176,5 +177,48 @@ describe("application metadata", () => {
   it("is shown indented, and empty as an object", () => {
     expect(metadataText({})).toBe("{}");
     expect(metadataText({ a: 1 })).toBe('{\n  "a": 1\n}');
+  });
+});
+
+describe("the claims over a newer copy, after a save refused because they changed meanwhile (issue 256)", () => {
+  const claim = (name: string, value = '"x"'): ClaimDraft => ({
+    name,
+    kind: "constant",
+    detail: "",
+    value,
+    in: ["id_token", "userinfo"],
+  });
+
+  it("keeps each claim the operator added, changed or removed, and takes the others as Clavia holds them now", () => {
+    const base = [claim("tier"), claim("region"), claim("plan")];
+    // The operator changed tier, removed plan and added team.
+    const mine = [claim("tier", '"gold"'), claim("region"), claim("team")];
+    // Meanwhile someone changed region and plan, and added unit.
+    const theirs = [claim("tier"), claim("region", '"eu"'), claim("plan", '"pro"'), claim("unit")];
+
+    expect(keptClaims(base, mine, theirs)).toEqual([
+      claim("tier", '"gold"'),
+      claim("region", '"eu"'),
+      claim("team"),
+      claim("unit"),
+    ]);
+  });
+
+  it("drops a claim removed meanwhile that the operator left alone", () => {
+    expect(keptClaims([claim("tier"), claim("plan")], [claim("tier"), claim("plan")], [claim("tier")])).toEqual([
+      claim("tier"),
+    ]);
+  });
+
+  it("reads the destinations as a set, so ticking them in another order changes nothing", () => {
+    const reordered = { ...claim("tier"), in: ["userinfo", "id_token"] } as ClaimDraft;
+
+    expect(keptClaims([claim("tier")], [reordered], [claim("tier", '"gold"')])).toEqual([claim("tier", '"gold"')]);
+  });
+
+  it("keeps the operator's rows whole when a name repeats, which tells no claim from another", () => {
+    const mine = [claim("tier"), claim("tier", '"gold"')];
+
+    expect(keptClaims([claim("tier")], mine, [claim("plan")])).toEqual(mine);
   });
 });

@@ -85,6 +85,17 @@ layer still checks every request.
   messages, and names the missing scope when Clavia refuses one. Inputs are parsed with zod
   before Clavia sees them.
 - After a change, `refresh()` re-renders the current route in the same round trip.
+- A change Clavia refuses because its record changed meanwhile (a `PATCH` of an application or a
+  sign-in method, worked out from the record as Clavia first read it: issue 256) is the adapter's
+  `changed` error. `perform()` then re-reads the page in the same round trip and answers `reloaded`,
+  in words naming the record (`core/changed-meanwhile.ts`). The form's draft is held by
+  `useKeptDraft()`: started again from each new copy of the record and after every save that went
+  through, even one the copy does not show (a client secret Clavia never gives back is then no longer
+  typed, nor sent again), except after such a refusal, when
+  each field the operator changed keeps what they left in it over the current copy (`keepEdits()`,
+  claim by claim for custom claims), and `ChangedMeanwhileNotice` says so until they save again or
+  discard. Those forms send only what changed, so a save never restates someone else's change, and
+  dispatch their action by hand: a form's `action` is followed by React's reset of its fields.
 
 What an operator sees follows their token's scopes (`Operator.can()`). A section they cannot
 read is not in the navigation. An action they cannot take is hidden, or explained where its

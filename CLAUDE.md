@@ -77,6 +77,8 @@ src/
     posture.ts     the overview's security posture: one line per check the Management API can answer
     webhooks.ts    a webhook's name and state, its failing notice, a delivery's state
     certificate.ts certificatePem: a signing key's certificate, as the Management API gives it, as PEM
+    drafts.ts      keepEdits: a form's draft over a newer copy of its record, after a save refused as changed meanwhile
+    changed-meanwhile.ts the words for that refusal, naming the record
     client-grants.ts which applications may call which APIs, as themselves (client grants) or for people (user
                    grants): the rows of the grant tabs
     authorization/ an API's authorization model (its types, relations, OpenFGA's notation) and the
@@ -215,7 +217,19 @@ export async function updateRole(roleId: string, _: ActionState, form: FormData)
   issue, plus "and N more").
 - **`perform()` re-reads the operator**: the page that showed the form proves nothing. It maps a
   `ManagementError` to the form's state: field errors from the problem's pointers, a message
-  naming the missing scope on a 403, a new sign-in on a 401.
+  naming the missing scope on a 403, a new sign-in on a 401. On `changed` (a record changed while
+  the change was made, issue 256) it calls `refresh()` itself and answers `reloaded`, with the words its
+  caller passes (`{ changed: changedMeanwhile("application") }`, `core/changed-meanwhile.ts`).
+- **A form editing a record Clavia may refuse as changed meanwhile** (an application's or a sign-in
+  method's `PATCH`) holds its draft with `useKeptDraft(copy, state, pending, keep)`: started again from
+  each new copy and after every save that went through, even when the copy reads the same (a field Clavia never
+  gives back, an OpenID provider's client secret, would otherwise stay typed and be sent again), except after a
+  `reloaded` refusal, when the fields the operator changed keep their values
+  over the current copy (`keepEdits()` in `core/drafts.ts`, read as the form compares them; `keptClaims()`
+  claim by claim), and `ChangedMeanwhileNotice` says so. It sends only what changed (a rules module per
+  form: `settings.ts`, `signed-requests/requests.ts`, `connections/[name]/settings.ts`), and dispatches its
+  action by hand (`startTransition(() => submit(changes))`, or `FormData` built from the draft), never as the
+  `<form action>`, which React follows with a reset of the fields.
 - **`refresh()`** from `next/cache` re-renders the current route in the same round trip. Call
   `redirect()` outside `perform()`'s callback, after it returns.
 - **`unstable_rethrow()`** first in any `catch` that could swallow Next's control flow
@@ -234,7 +248,8 @@ to the core built from that release, `npm run typecheck`, and fix what it names.
 SDK's client with the operator's own access token (`createManagementClient({ baseUrl, accessToken })`), and maps
 its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_required` (401 with
 `insufficient_user_authentication`, carrying the `acr_values`), `forbidden` (403, with the scope from
-`WWW-Authenticate`), `not_found`, `conflict` (409), `invalid` (400, 415, 422, with fields), `rate_limited` (429),
+`WWW-Authenticate`), `not_found`, `conflict` (409), `changed` (the 409 of `PATCH` clients and connections, which
+the contract documents as the record changed meanwhile: `call(…, "changed")`), `invalid` (400, 415, 422, with fields), `rate_limited` (429),
 `service_unavailable` (503), and `unavailable` for anything else, without echoing the body.
 
 ## Interface
@@ -284,7 +299,8 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   with Clavia's copy by plain rules (`applications/[clientId]/settings.ts`: what counts as a change, what the
   `ChangeBar` says, which changes ask first and what they break), saved as one PATCH of what changed. A change that can
   break something live (an application's DPoP, PAR or sign-in strength) goes through a `ConsequenceDialog` before it is
-  sent; the form starts again from Clavia's copy whenever that changes. Creating a thing with more than a few fields is
+  sent; the form starts again from Clavia's copy whenever that changes, except after a save refused because the
+  application changed meanwhile, when the operator's changes are kept over it (`useKeptDraft`). Creating a thing with more than a few fields is
   a page of its own (`/applications/new`), not a dialog.
 - **An API's page** (`app/(console)/apis/[apiId]/`): the header names the audience, Roles enforced, the token format
   and whom it admits; More holds Delete API…, which counts the applications and people who lose access when it opens
@@ -456,7 +472,9 @@ CLAVIA_E2E_DASHBOARD_IMAGE=<your image> test/e2e/up.sh`, add its names to `/etc/
   `useState` keeps it only because React happens to render it first. To start the fields again from
   Clavia's copy, key only them: a documented `version` prop on their container (the authorization
   form), or a child component holding their state (`MetadataForm`); or, where the draft is the
-  component's own state, `useStartOver(version, reset)` (the claims, the grants, the sign-in methods).
+  component's own state, `useStartOver(version, reset)` (the grants, the sign-in methods), or `useKeptDraft`
+  where a save can be refused as changed meanwhile (an application's settings, look, claims and signed requests, a
+  sign-in method's settings).
   A list keys its items on what identifies them, never on what they save.
 - **A slow DNS lookup looks like a timeout**: Node resolves names in a pool of four threads, so on
   macOS a `.local` Clavia domain (resolved through Bonjour) makes parallel API calls time out.

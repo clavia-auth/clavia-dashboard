@@ -1,6 +1,7 @@
 import type { CurrentSession } from "@clavia-auth/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ManagementError } from "@/core/management/errors";
 import type { ConnectionsApi, ProvisioningTokensApi } from "@/core/management/management-api";
 import { Operator } from "@/core/operator";
 
@@ -37,7 +38,7 @@ vi.mock("@/server/operator", () => ({
   stepUp: async () => {},
 }));
 
-const { createConnection, issueProvisioningToken, updateConnection } =
+const { createConnection, issueProvisioningToken, setConnectionEnabled, updateConnection } =
   await import("@/app/(console)/connections/actions");
 
 const IDLE = { status: "idle" } as const;
@@ -185,19 +186,71 @@ describe("adding a sign-in method", () => {
 });
 
 describe("saving a sign-in method's settings", () => {
-  it("never switches it on or off", async () => {
+  it("sends only the settings changed, as they are typed, and never switches it on or off", async () => {
     const { update } = connections();
 
-    await updateConnection("password", "database", IDLE, form({ display_name: "Customers", offer_passkeys: "on" }));
-
-    expect(update).toHaveBeenCalledWith("password", {
-      display_name: "Customers",
-      is_domain_connection: false,
-      allow_sign_up: false,
-      require_verified_email: false,
+    const state = await updateConnection("password", "database", IDLE, {
+      display_name: " Customers ",
       offer_passkeys: true,
     });
-    expect(update.mock.calls[0]?.[1]).not.toHaveProperty("is_enabled");
+
+    expect(update).toHaveBeenCalledWith("password", { display_name: "Customers", offer_passkeys: true });
+    expect(state).toMatchObject({ status: "success", message: "Settings saved." });
+    expect(navigation.refreshed).toBe(1);
+  });
+
+  it("refuses a setting its kind does not have, and whether it is on, before Clavia sees it", async () => {
+    const { update } = connections();
+
+    const foreign = await updateConnection("password", "database", IDLE, { oidc_issuer: "https://idp.example" });
+    const switched = await updateConnection("password", "database", IDLE, { is_enabled: false });
+
+    expect(update).not.toHaveBeenCalled();
+    expect(foreign).toMatchObject({ status: "error" });
+    expect(switched).toMatchObject({ status: "error" });
+  });
+
+  it("reloads the page and says why when it changed meanwhile, so the form keeps the changes over it (issue 256)", async () => {
+    const { update } = connections();
+    update.mockRejectedValueOnce(
+      new ManagementError(
+        "changed",
+        "The connection changed while this change was made: read it again, send it again.",
+      ),
+    );
+
+    const state = await updateConnection("password", "database", IDLE, { display_name: "Customers" });
+
+    expect(navigation.refreshed).toBe(1);
+    expect(state).toMatchObject({ status: "error", reloaded: true, fields: {} });
+    expect(state.status === "error" ? state.message : "").toBe(
+      "This sign-in method was changed while you were editing it, by another operator, so your changes were not saved. What is shown now is the sign-in method as it is, with your changes kept: review them and save again.",
+    );
+  });
+
+  it("keeps any other conflict as it was: no reload, Clavia's words", async () => {
+    const { update } = connections();
+    update.mockRejectedValueOnce(new ManagementError("conflict", "Taken."));
+
+    const state = await updateConnection("password", "database", IDLE, { display_name: "Customers" });
+
+    expect(navigation.refreshed).toBe(0);
+    expect(state).toMatchObject({ status: "error", message: "Taken." });
+    expect(state).not.toHaveProperty("reloaded");
+  });
+});
+
+describe("switching a sign-in method on or off", () => {
+  it("says nothing was done, and reloads the page, when it changed meanwhile", async () => {
+    const { update } = connections();
+    update.mockRejectedValueOnce(new ManagementError("changed", "The connection changed."));
+
+    const state = await setConnectionEnabled("password", false);
+
+    expect(update).toHaveBeenCalledWith("password", { is_enabled: false });
+    expect(navigation.refreshed).toBe(1);
+    expect(state).toMatchObject({ status: "error", reloaded: true });
+    expect(state.status === "error" ? state.message : "").toContain("switch it again if you still want to");
   });
 });
 

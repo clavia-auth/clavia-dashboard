@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useId, useRef, useState } from "react";
+import { startTransition, useActionState, useId, useRef, useState } from "react";
 
+import { ChangedMeanwhileNotice } from "@/components/app/changed-meanwhile-notice";
 import { ConsequenceButton } from "@/components/app/consequence-button";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
+import { useKeptDraft } from "@/components/app/use-kept-draft";
 import { Button, Card, FilePicker, Notice } from "@/components/clavia";
-import { ACCENT_COLOR, accentContrast, CLAVIA_ACCENT, LOGO_TYPES, logoPreview } from "@/core/branding";
+import { ACCENT_COLOR, accentContrast, CLAVIA_ACCENT, keptColour, LOGO_TYPES, logoPreview } from "@/core/branding";
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { removeLogo, saveLook } from "./actions";
@@ -14,7 +16,9 @@ import { SignInLikeness } from "./sign-in-likeness";
 /**
  * The application's look on its sign-in pages, its colour and its logo, saved together with the card's button, beside
  * a likeness of the sign-in card wearing them as they are typed. Clavia serves both from its own origin and decides
- * what it takes; this form only spares a round trip.
+ * what it takes; this form only spares a round trip. The colour is sent only when it changed; when Clavia refuses it
+ * because the application changed meanwhile, the page shows the application as it is now and the form keeps the
+ * colour typed and the logo chosen (issue 256), submitted without React's reset of the form's fields.
  */
 export function BrandingForm({
   clientId,
@@ -30,13 +34,17 @@ export function BrandingForm({
   editable: boolean;
 }) {
   const id = useId();
-  const [color, setColor] = useState(accentColor ?? "");
   const [chosen, setChosen] = useState<string | null>(null);
   // Which choice of a file the preview is for: a file read after another was chosen, or after the form was saved or
   // discarded, is dropped.
   const choice = useRef(0);
   const [form, setForm] = useState(0);
   const [state, submit, saving] = useActionState(saveLook.bind(null, clientId), IDLE);
+  const {
+    draft: color,
+    setDraft: setColor,
+    discard: discardColor,
+  } = useKeptDraft(accentColor ?? "", state, saving, keptColour);
   const forgetChoice = () => {
     choice.current += 1;
     setChosen(null);
@@ -47,7 +55,7 @@ export function BrandingForm({
     if (choice.current === current) setChosen(preview);
   };
   const discard = () => {
-    setColor(accentColor ?? "");
+    discardColor();
     forgetChoice();
     setForm((current) => current + 1);
   };
@@ -66,7 +74,16 @@ export function BrandingForm({
   return (
     <div className="cl-beside">
       {editable ? (
-        <form action={submit} key={form}>
+        <form
+          key={form}
+          onSubmit={(event) => {
+            // Dispatched by hand rather than as the form's action, which React follows with a reset of the form: a
+            // logo chosen would be dropped when the save is refused, and its preview would no longer be what is sent.
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            startTransition(() => submit(data));
+          }}
+        >
           <input type="hidden" name="accent_before" value={accentColor ?? ""} />
           <Card
             title="Look"
@@ -82,6 +99,7 @@ export function BrandingForm({
               </>
             }
           >
+            {changed ? <ChangedMeanwhileNotice state={state} /> : null}
             <fieldset className="cl-options">
               <legend className="cl-field-label">Colour</legend>
               <div className="cl-inline">

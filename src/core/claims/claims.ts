@@ -89,6 +89,46 @@ export type ClaimDraft = Readonly<{
 
 export type DraftProblem = Readonly<{ index: number; message: string }>;
 
+/**
+ * The editor's rows over a newer copy of the claims, after Clavia refused a save because the record changed meanwhile
+ * (issue 256), claim by claim, each known by its name: a claim the operator added, changed or removed stays as they
+ * left it; every other claim is as Clavia holds it now, a claim added meanwhile coming last and one removed meanwhile
+ * gone. Should names repeat in any of the three, which tells no claim from another, the operator's rows are kept whole.
+ */
+export function keptClaims(
+  base: readonly ClaimDraft[],
+  mine: readonly ClaimDraft[],
+  theirs: readonly ClaimDraft[],
+): ClaimDraft[] {
+  const byName = (drafts: readonly ClaimDraft[]) => new Map(drafts.map((draft) => [draft.name.trim(), draft]));
+  const before = byName(base);
+  const now = byName(theirs);
+  const ours = byName(mine);
+  if (before.size !== base.length || now.size !== theirs.length || ours.size !== mine.length) {
+    return [...mine];
+  }
+  const kept = mine.flatMap((draft): ClaimDraft[] => {
+    const name = draft.name.trim();
+    const was = before.get(name);
+    if (was === undefined || !sameClaim(was, draft)) {
+      return [draft];
+    }
+    const current = now.get(name);
+
+    return current === undefined ? [] : [current];
+  });
+  const added = theirs.filter((draft) => !ours.has(draft.name.trim()) && !before.has(draft.name.trim()));
+
+  return [...kept, ...added];
+}
+
+function sameClaim(one: ClaimDraft, other: ClaimDraft): boolean {
+  const read = (draft: ClaimDraft) =>
+    JSON.stringify([draft.name.trim(), draft.kind, draft.detail, draft.value, [...draft.in].sort()]);
+
+  return read(one) === read(other);
+}
+
 /** The editor's row for a stored mapping. */
 export function draftOf(mapping: ClaimMapping | ApplicationClaimMapping): ClaimDraft {
   const { kind, detail } = splitSource(mapping.source);

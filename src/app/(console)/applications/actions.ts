@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { changedMeanwhile } from "@/core/changed-meanwhile";
 import type { GrantType } from "@/core/management/schemas";
 import { MFA_POLICIES } from "@/core/mfa-policy";
 import { type ActionState, parse, perform } from "@/server/actions";
@@ -119,18 +120,21 @@ export async function saveApplicationSettings(clientId: string, changes: unknown
     );
   }
 
-  return perform(async ({ api }) => {
-    await api.clients.update(clientId, {
-      ...settings,
-      // The code response type goes with the code grant: one issues what the other redeems.
-      ...(settings.grant_types !== undefined
-        ? { response_types: settings.grant_types.includes("authorization_code") ? ["code"] : [] }
-        : {}),
-    });
-    refresh();
+  return perform(
+    async ({ api }) => {
+      await api.clients.update(clientId, {
+        ...settings,
+        // The code response type goes with the code grant: one issues what the other redeems.
+        ...(settings.grant_types !== undefined
+          ? { response_types: settings.grant_types.includes("authorization_code") ? ["code"] : [] }
+          : {}),
+      });
+      refresh();
 
-    return "Settings saved.";
-  });
+      return "Settings saved.";
+    },
+    { changed: changedMeanwhile("application") },
+  );
 }
 
 /** A new client secret, shown once; the old one stops working at once. */

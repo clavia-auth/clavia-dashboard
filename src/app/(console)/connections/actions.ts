@@ -5,10 +5,12 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { changedMeanwhile, switchedMeanwhile } from "@/core/changed-meanwhile";
 import type { Connection } from "@/core/management/schemas";
 import { type ActionState, parse, perform } from "@/server/actions";
 
 import { PROVISIONING_EXPIRIES } from "./[name]/provisioning/expiries";
+import { settingsOf } from "./[name]/settings";
 
 const optional = z
   .string()
@@ -128,63 +130,52 @@ export async function createConnection(_: ActionState, form: FormData): Promise<
   return state;
 }
 
-const updateSchema = z.object({
-  display_name: z.string().trim().min(1, "Give it a name people read.").max(100),
-  is_domain_connection: z.boolean(),
-  allow_sign_up: z.boolean().optional(),
-  require_verified_email: z.boolean().optional(),
-  require_provisioning: z.boolean().optional(),
-  offer_passkeys: z.boolean().optional(),
-  oidc_issuer: optional.pipe(z.url("The provider's issuer, an https URL.").optional()),
-  oidc_client_id: optional,
-  oidc_client_secret: z
-    .string()
-    .transform((value) => (value === "" ? undefined : value))
-    .optional(),
-  oidc_scope: optional,
-});
+const updateSchema = z
+  .strictObject({
+    display_name: z.string().trim().min(1, "Give it a name people read.").max(100),
+    is_domain_connection: z.boolean(),
+    allow_sign_up: z.boolean(),
+    require_verified_email: z.boolean(),
+    require_provisioning: z.boolean(),
+    offer_passkeys: z.boolean(),
+    oidc_issuer: z.string().trim().pipe(z.url("The provider's issuer, an https URL.")),
+    oidc_client_id: z.string().trim().min(1),
+    oidc_client_secret: z.string().min(1),
+    oidc_scope: z.string().trim().min(1),
+  })
+  .partial();
 
 /**
- * Saves a sign-in method's settings, never whether it is on: switching it off goes through its own confirmation.
- * `strategy` says which fields its form has: the OpenID Connect
- * settings for a provider, the self-service switches for a pool, the passkey offer for a pool and the `email`
- * connection, and for either kind of enterprise connection whether only the people a directory provisioned may
- * sign in.
+ * Saves the settings of a sign-in method the card changed, and only those (a PATCH), so Clavia keeps the rest as it
+ * is, someone else's change meanwhile included; never whether it is on: switching it off goes through its own
+ * confirmation. `strategy` says which fields its kind has (`settingsOf`): anything else is refused before Clavia sees
+ * it. A save refused because the sign-in method changed meanwhile reloads the page, the form keeping its changes.
  */
 export async function updateConnection(
   name: string,
   strategy: Connection["strategy"],
   _: ActionState,
-  form: FormData,
+  changes: unknown,
 ): Promise<ActionState> {
-  const oidc = strategy === "oidc";
-  const pool = strategy === "database";
-  const enterprise = strategy === "oidc" || strategy === "saml";
-  const offersPasskeys = pool || strategy === "passwordless";
-  const parsed = parse(updateSchema, {
-    display_name: form.get("display_name"),
-    is_domain_connection: form.get("is_domain_connection") === "on",
-    allow_sign_up: pool ? form.get("allow_sign_up") === "on" : undefined,
-    require_verified_email: pool ? form.get("require_verified_email") === "on" : undefined,
-    require_provisioning: enterprise ? form.get("require_provisioning") === "on" : undefined,
-    offer_passkeys: offersPasskeys ? form.get("offer_passkeys") === "on" : undefined,
-    oidc_issuer: oidc ? (form.get("oidc_issuer") ?? "") : "",
-    oidc_client_id: oidc ? (form.get("oidc_client_id") ?? "") : "",
-    // Left empty, the secret Clavia holds is kept.
-    oidc_client_secret: oidc ? (form.get("oidc_client_secret") ?? "") : "",
-    oidc_scope: oidc ? (form.get("oidc_scope") ?? "") : "",
-  });
+  const parsed = parse(updateSchema, changes);
   if (!parsed.ok) {
     return parsed.state;
   }
-  const changes = Object.fromEntries(Object.entries(parsed.data).filter(([, value]) => value !== undefined));
+  const allowed = new Set<string>(settingsOf(strategy));
+  const foreign = Object.keys(parsed.data).find((setting) => !allowed.has(setting));
+  if (foreign !== undefined) {
+    return { status: "error", message: "This kind of sign-in method has no such setting.", fields: {}, at: Date.now() };
+  }
 
-  return perform(async ({ api }) => {
-    await api.connections.update(name, changes);
-    refresh();
+  return perform(
+    async ({ api }) => {
+      await api.connections.update(name, parsed.data);
+      refresh();
 
-    return "Settings saved.";
-  });
+      return "Settings saved.";
+    },
+    { changed: changedMeanwhile("sign-in method") },
+  );
 }
 
 /** Read a SAML connection's metadata URL again, after its identity provider rolled a certificate over. */
@@ -262,12 +253,15 @@ export async function revokeProvisioningToken(tokenId: string): Promise<ActionSt
 }
 
 export async function setConnectionEnabled(name: string, enabled: boolean): Promise<ActionState> {
-  return perform(async ({ api }) => {
-    await api.connections.update(name, { is_enabled: enabled });
-    refresh();
+  return perform(
+    async ({ api }) => {
+      await api.connections.update(name, { is_enabled: enabled });
+      refresh();
 
-    return enabled ? "Sign-in method switched on." : "Sign-in method switched off.";
-  });
+      return enabled ? "Sign-in method switched on." : "Sign-in method switched off.";
+    },
+    { changed: switchedMeanwhile("sign-in method", enabled) },
+  );
 }
 
 export async function deleteConnection(name: string): Promise<ActionState> {

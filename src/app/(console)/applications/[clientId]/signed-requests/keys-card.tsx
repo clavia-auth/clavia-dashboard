@@ -1,16 +1,22 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 
+import { ChangedMeanwhileNotice } from "@/components/app/changed-meanwhile-notice";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
+import { useKeptDraft } from "@/components/app/use-kept-draft";
 import { Button, Card, ConsequenceDialog, Field, Notice } from "@/components/clavia";
 import { keyType, readPastedKeys } from "@/core/client-keys";
+import { keepEdits } from "@/core/drafts";
 import type { ClientJwks } from "@/core/management/schemas";
 import { type ActionState, fieldError, IDLE } from "@/server/action-state";
 
 import { saveKeys } from "./actions";
 
 type Source = "keys" | "url" | "none";
+
+/** The card as the operator edits it: where the keys are, the keys pasted, the URL typed. */
+type KeysDraft = { source: Source; pasted: string; url: string };
 
 const SOURCES: readonly { value: Source; label: string; help: string }[] = [
   { value: "keys", label: "Registered here", help: "Paste its public keys. Replacing them is how it rotates." },
@@ -25,7 +31,9 @@ const SOURCES: readonly { value: Source; label: string; help: string }[] = [
 /**
  * The public keys Clavia verifies the application's request objects with: registered here (a JWK Set) or published at
  * a URL. The application keeps the private halves and signs with them; a private key pasted here is refused before it
- * leaves the browser. Removing them is confirmed first: Clavia then verifies nothing it signs.
+ * leaves the browser. Removing them is confirmed first: Clavia then verifies nothing it signs. When Clavia refuses a
+ * save because the application changed meanwhile, the card shows its keys as they are now and keeps what the operator
+ * chose, pasted or typed (issue 256), submitted without React's reset of the form's fields.
  */
 export function KeysCard({
   clientId,
@@ -43,16 +51,26 @@ export function KeysCard({
   editable: boolean;
 }) {
   const current: Source = jwks !== null ? "keys" : jwksUri !== null ? "url" : "none";
-  const [source, setSource] = useState<Source>(current);
-  const [pasted, setPasted] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const confirmed = useRef(false);
-  const form = useRef<HTMLFormElement>(null);
   const [state, submit, saving] = useActionState(saveKeys.bind(null, clientId), IDLE);
-  useActionFeedback(state, () => {
-    setPasted("");
-    setConfirming(false);
-  });
+  const { draft, setDraft } = useKeptDraft<KeysDraft>(
+    { source: current, pasted: "", url: jwksUri ?? "" },
+    state,
+    saving,
+    keepEdits,
+  );
+  const { source, pasted, url } = draft;
+  const set = <K extends keyof KeysDraft>(field: K, value: KeysDraft[K]) =>
+    setDraft((current) => ({ ...current, [field]: value }));
+  // A save that went through starts the draft again from Clavia's copy: the keys pasted are gone from the field.
+  useActionFeedback(state, () => setConfirming(false));
+  const send = () => {
+    const data = new FormData();
+    data.set("source", source);
+    data.set("jwks", pasted);
+    data.set("jwks_uri", url);
+    startTransition(() => submit(data));
+  };
   // Said as it is typed: a private key is refused here, never sent.
   const leaked = source === "keys" && pasted.trim() !== "" ? readPastedKeys(pasted) : null;
   const warning = leaked !== null && !leaked.ok && leaked.reason === "private" ? leaked.message : undefined;
@@ -60,14 +78,15 @@ export function KeysCard({
 
   return (
     <form
-      ref={form}
-      action={submit}
       onSubmit={(event) => {
-        if (removing && !confirmed.current) {
-          event.preventDefault();
+        // Sent by hand rather than as the form's action, which React follows with a reset of the form: what the
+        // operator pasted or typed would be lost when the save is refused.
+        event.preventDefault();
+        if (removing) {
           setConfirming(true);
+        } else {
+          send();
         }
-        confirmed.current = false;
       }}
     >
       <Card
@@ -91,6 +110,7 @@ export function KeysCard({
             Your roles do not grant <code className="cl-word">update:clients</code>, which changing its keys needs.
           </Notice>
         ) : null}
+        <ChangedMeanwhileNotice state={state} />
         {jwks !== null ? <KeyTable jwks={jwks} state={state} /> : null}
         {jwksUri !== null ? (
           <dl className="cl-facts">
@@ -112,7 +132,7 @@ export function KeysCard({
                     name="source"
                     value={option.value}
                     checked={source === option.value}
-                    onChange={() => setSource(option.value)}
+                    onChange={() => set("source", option.value)}
                   />
                   <span className="cl-toggle-text">
                     <span className="cl-field-label">{option.label}</span>
@@ -139,7 +159,7 @@ export function KeysCard({
                   rows={6}
                   value={pasted}
                   disabled={saving}
-                  onChange={(event) => setPasted(event.target.value)}
+                  onChange={(event) => set("pasted", event.target.value)}
                   placeholder='{"keys": [{"kty": "EC", "crv": "P-256", "kid": "…", "x": "…", "y": "…"}]}'
                   spellCheck={false}
                 />
@@ -156,7 +176,8 @@ export function KeysCard({
                   name="jwks_uri"
                   type="url"
                   disabled={saving}
-                  defaultValue={jwksUri ?? ""}
+                  value={url}
+                  onChange={(event) => set("url", event.target.value)}
                   placeholder="https://app.example.com/.well-known/jwks.json"
                 />
               </Field>
@@ -183,8 +204,7 @@ export function KeysCard({
         onConfirm={() => {
           // The dialog closes and the card's own button says it is saving; a refusal shows in the card.
           setConfirming(false);
-          confirmed.current = true;
-          form.current?.requestSubmit();
+          send();
         }}
         onCancel={() => setConfirming(false)}
       />

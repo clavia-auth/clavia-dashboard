@@ -1,3 +1,4 @@
+import { keepEdits } from "@/core/drafts";
 import type { AuthMethod, Client, GrantType, MfaPolicy } from "@/core/management/schemas";
 import { MFA_POLICIES } from "@/core/mfa-policy";
 
@@ -97,6 +98,15 @@ export function draftOf(client: Client): SettingsDraft {
     dpop_bound_access_tokens: client.dpop_bound_access_tokens,
     require_pushed_authorization_requests: client.require_pushed_authorization_requests,
   };
+}
+
+/**
+ * The operator's draft, started from `base`, over a newer copy of the application (`theirs`), after Clavia refused
+ * the save because the application changed meanwhile: each setting they changed keeps what they left in it, read as
+ * Clavia would read it, and the others show the application as it is now.
+ */
+export function keptOver(base: SettingsDraft, mine: SettingsDraft, theirs: SettingsDraft): SettingsDraft {
+  return keepEdits(base, mine, theirs, valuesOf);
 }
 
 /** One URL a line, blank lines and the spaces around each dropped. */

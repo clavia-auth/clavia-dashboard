@@ -232,40 +232,33 @@ describe("saving the keys", () => {
 });
 
 describe("saving what Clavia requires and accepts", () => {
-  it("sends the requirement, the algorithm and the encryption in one change", async () => {
+  it("sends what the card changed, and nothing else", async () => {
     const { update } = clients();
 
-    const state = await saveRequests(
-      "acme-reports",
-      IDLE,
-      form({
-        require_signed_request_object: "on",
-        request_object_signing_alg: "ES256",
-        request_object_encryption_alg: "RSA-OAEP-256",
-        request_object_encryption_enc: "A256GCM",
-      }),
-    );
+    const state = await saveRequests("acme-reports", IDLE, {
+      require_signed_request_object: true,
+      request_object_encryption_alg: "RSA-OAEP-256",
+      request_object_encryption_enc: "A256GCM",
+    });
 
     expect(update).toHaveBeenCalledWith("acme-reports", {
       require_signed_request_object: true,
-      request_object_signing_alg: "ES256",
       request_object_encryption_alg: "RSA-OAEP-256",
       request_object_encryption_enc: "A256GCM",
     });
     expect(state).toMatchObject({ message: "Saved. It must sign every authorization request now." });
   });
 
-  it("clears what is left to any, and sends no content encryption without an algorithm", async () => {
+  it("clears what is left to any with null", async () => {
     const { update } = clients();
 
-    const state = await saveRequests(
-      "acme-reports",
-      IDLE,
-      form({ request_object_signing_alg: "any", request_object_encryption_alg: "any" }),
-    );
+    const state = await saveRequests("acme-reports", IDLE, {
+      request_object_signing_alg: null,
+      request_object_encryption_alg: null,
+      request_object_encryption_enc: null,
+    });
 
     expect(update).toHaveBeenCalledWith("acme-reports", {
-      require_signed_request_object: false,
       request_object_signing_alg: null,
       request_object_encryption_alg: null,
       request_object_encryption_enc: null,
@@ -276,34 +269,73 @@ describe("saving what Clavia requires and accepts", () => {
   it("refuses a content encryption without an algorithm, as OpenID Connect registration does", async () => {
     const { update } = clients();
 
-    const state = await saveRequests(
-      "acme-reports",
-      IDLE,
-      form({
-        request_object_signing_alg: "any",
-        request_object_encryption_alg: "any",
-        request_object_encryption_enc: "A256GCM",
-      }),
-    );
+    const state = await saveRequests("acme-reports", IDLE, {
+      request_object_encryption_alg: null,
+      request_object_encryption_enc: "A256GCM",
+    });
 
     expect(update).not.toHaveBeenCalled();
     expect(state).toMatchObject({ status: "error", fields: { request_object_encryption_enc: expect.any(String) } });
   });
 
+  it("refuses anything the card does not change", async () => {
+    const { update } = clients();
+
+    const state = await saveRequests("acme-reports", IDLE, { jwks: null });
+
+    expect(update).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ status: "error" });
+  });
+
   it("never requires the dashboard's own application to sign", async () => {
     const { update } = clients();
 
-    await saveRequests(
-      "dashboard",
-      IDLE,
-      form({
-        require_signed_request_object: "on",
-        request_object_signing_alg: "any",
-        request_object_encryption_alg: "any",
-      }),
-    );
+    const state = await saveRequests("dashboard", IDLE, { require_signed_request_object: true });
 
-    expect(update).toHaveBeenCalledWith("dashboard", expect.objectContaining({ require_signed_request_object: false }));
+    expect(update).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ status: "error", fields: { require_signed_request_object: expect.any(String) } });
+  });
+});
+
+describe("a save refused because the application changed meanwhile (issue 256)", () => {
+  const CHANGED = new ManagementError(
+    "changed",
+    "The client changed while this change was made: read it again and send it again.",
+  );
+  const SAID =
+    "This application was changed while you were editing it, by another operator or by the application itself, so your changes were not saved. What is shown now is the application as it is, with your changes kept: review them and save again.";
+
+  it.each([
+    ["the requests", () => saveRequests("acme-reports", IDLE, { request_object_signing_alg: "ES256" })],
+    ["the keys", () => saveKeys("acme-reports", IDLE, form({ source: "url", jwks_uri: "https://app.example/jwks" }))],
+    ["the colour", () => saveLook("acme-reports", IDLE, form({ accent_color: "#1f4e8c", accent_before: "" }))],
+    [
+      "the claims",
+      () =>
+        saveApplicationClaims("acme-reports", [
+          { name: "tier", kind: "constant", detail: "", value: '"gold"', in: ["id_token"] },
+        ]),
+    ],
+  ])("reloads the page and says the changes are kept, for %s", async (_, save) => {
+    const update = vi.fn<ClientsApi["update"]>(async () => Promise.reject(CHANGED));
+    const { setLogo } = clients({ update });
+
+    const state = await save();
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(setLogo).not.toHaveBeenCalled();
+    expect(navigation.refreshed).toBe(1);
+    expect(state).toEqual({ status: "error", message: SAID, fields: {}, at: expect.any(Number), reloaded: true });
+  });
+
+  it("uploads no logo when the colour saved with it is refused, so both are sent again together", async () => {
+    const { setLogo } = clients({ update: vi.fn<ClientsApi["update"]>(async () => Promise.reject(CHANGED)) });
+    const logo = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "logo.png", { type: "image/png" });
+
+    const state = await saveLook("acme-reports", IDLE, form({ accent_color: "#1f4e8c", accent_before: "", logo }));
+
+    expect(setLogo).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ status: "error", reloaded: true });
   });
 });
 
