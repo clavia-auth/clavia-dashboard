@@ -330,7 +330,7 @@ its refusal to `ManagementError` kinds: `unauthenticated` (401), `step_up_requir
   their sections move, `PageHeader`, `SectionTabs`,
   `EmptyState`, `Restricted` (the Clavia empty state), `Pager`,
   `SearchField` (debounced, drives `?q=`), `TextField`/`SwitchField`/`LinesField`/
-  `CheckboxesField`, `SecretDialog` (a secret shown once), `CopyButton`, `RelativeTime`,
+  `CheckboxesField`, `CopyButton`, `RelativeTime`,
   `StatusBadges`, `UserAvatar`.
 - **The shell** (`components/shell/`, on the Clavia design system, `shell.css`): `navigation.ts` lists the sections,
   in their groups (People, Apps & APIs, Security, Developers), with the scope each needs; the navigation and the
