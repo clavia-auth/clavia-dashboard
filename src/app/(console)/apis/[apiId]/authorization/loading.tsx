@@ -1,11 +1,11 @@
-import { Skeleton } from "@/components/ui/skeleton";
-
-/** A tab of the API's authorization, read from the decision engine: the tabs stay, the card waits. */
+/** A view of the API's authorization, read from the decision engine: the views stay, the card waits. */
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading">
-      <Skeleton className="h-32 w-full rounded-xl" />
-      <Skeleton className="h-80 w-full rounded-xl" />
-    </div>
+    <section className="cl-card" aria-busy="true" aria-label="Loading">
+      <div className="cl-card-body">
+        <span className="cl-skeleton cl-skeleton-title" />
+        <span className="cl-skeleton cl-skeleton-editor" />
+      </div>
+    </section>
   );
 }

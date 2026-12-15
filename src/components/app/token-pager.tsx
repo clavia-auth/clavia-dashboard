@@ -1,8 +1,6 @@
-import { ChevronRightIcon, ChevronsLeftIcon } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clavia";
 
 /**
  * Paging for what the decision engine pages by token: it gives the next page's token and no total,
@@ -23,9 +21,6 @@ export function TokenPager({
   /** How many items this page holds. */
   count: number;
 }) {
-  if (current === undefined && next === undefined) {
-    return null;
-  }
   const href = (token: string | undefined) => {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
@@ -42,26 +37,24 @@ export function TokenPager({
   };
 
   return (
-    <div className="flex items-center justify-between gap-4 border-t px-4 py-3 text-sm text-muted-foreground">
+    <nav className="cl-pager" aria-label="Pages">
       <span aria-live="polite">
-        {count.toLocaleString()} on this page{next === undefined ? ", the last" : ""}
+        {count.toLocaleString("en")} on this page{next === undefined ? ", the last" : ""}
       </span>
-      <div className="flex items-center gap-1">
-        {current !== undefined ? (
-          <Button variant="ghost" size="sm" asChild>
-            <Link href={href(undefined)} scroll={false}>
-              <ChevronsLeftIcon aria-hidden /> First page
-            </Link>
-          </Button>
-        ) : null}
-        {next !== undefined ? (
-          <Button variant="ghost" size="sm" asChild>
-            <Link href={href(next)} scroll={false}>
-              Next page <ChevronRightIcon aria-hidden />
-            </Link>
-          </Button>
-        ) : null}
-      </div>
-    </div>
+      {current !== undefined || next !== undefined ? (
+        <div className="cl-pager-links">
+          {current !== undefined ? (
+            <Button size="sm" href={href(undefined)} scroll={false}>
+              First page
+            </Button>
+          ) : null}
+          {next !== undefined ? (
+            <Button size="sm" href={href(next)} scroll={false}>
+              Next page
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </nav>
   );
 }

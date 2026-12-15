@@ -1,15 +1,14 @@
-import { ShieldOffIcon } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 
-import { EmptyState } from "@/components/app/empty-state";
-import { SectionTabs } from "@/components/app/section-tabs";
-import { Card } from "@/components/ui/card";
+import { Card, EmptyState, Identifier, StatusChip } from "@/components/clavia";
 
 import { apiById } from "../data";
+import { authorizationOf } from "./data";
+import { AuthorizationViews } from "./views";
+import { shortUlid } from "./words";
 
 type Props = { params: Promise<{ apiId: string }>; children: React.ReactNode };
 
-// A tab's own title is followed by the API's name, as every tab of the API's page is.
 export async function generateMetadata({ params }: Omit<Props, "children">): Promise<Metadata> {
   const { apiId } = await params;
   const { name } = await apiById(apiId);
@@ -17,34 +16,47 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
   return { title: { absolute: `Authorization · ${name}`, template: `%s · Authorization · ${name}` } };
 }
 
+/**
+ * An API's fine-grained authorization: its four views as one segmented choice, with whether it is on and the API's
+ * store beside them. A system API takes none.
+ */
 export default async function AuthorizationLayout({ params, children }: Props) {
   const { apiId } = await params;
   const resourceServer = await apiById(apiId);
 
   if (resourceServer.is_system) {
     return (
-      <Card className="py-0">
-        <EmptyState
-          icon={ShieldOffIcon}
-          title="A system API takes no fine-grained authorization"
-          description="Its tokens are read by the server itself, which decides with roles alone."
-        />
+      <Card>
+        <EmptyState title="A system API takes no fine-grained authorization">
+          Its tokens are read by the server itself, which decides with roles alone.
+        </EmptyState>
       </Card>
     );
   }
-  const base = `/apis/${resourceServer.id}/authorization`;
+  const authorization = await authorizationOf(resourceServer.id);
 
   return (
     <>
-      <SectionTabs
-        label="Authorization"
-        tabs={[
-          { label: "Model", href: base as Route },
-          { label: "Versions", href: `${base}/versions` as Route },
-          { label: "Relationships", href: `${base}/relationships` as Route },
-          { label: "Try a decision", href: `${base}/decisions` as Route },
-        ]}
-      />
+      <div className="cl-views-bar">
+        <AuthorizationViews base={`/apis/${resourceServer.id}/authorization`} />
+        <div className="cl-views-state">
+          {authorization?.enabled === true ? (
+            <StatusChip state="in-place">On</StatusChip>
+          ) : (
+            <StatusChip state="recommended">Off</StatusChip>
+          )}
+          {authorization === null ? (
+            <span className="cl-muted">No store yet</span>
+          ) : (
+            <Identifier
+              value={authorization.store_id}
+              shown={shortUlid(authorization.store_id)}
+              label="Store"
+              name="the store's ID"
+            />
+          )}
+        </div>
+      </div>
       {children}
     </>
   );

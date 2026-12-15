@@ -9,6 +9,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
+- **An API's authorization, on the Clavia design system** (#156). Its four views (Model, Versions, Relationships, Try a
+  decision) are one segmented choice under the API's tabs, with On or Off and the API's store beside them. The model is
+  written in an editor with line numbers and OpenFGA's language coloured (keywords, types, relations, the types a
+  relation admits and the schema version each their own colour); it is checked as you type, and a refused model shows
+  its error on the line it points at. **Save and put in force** writes a new version. **Switch off…** says every decision
+  is then refused; **Delete the store…** cannot be undone and asks for the API's name. **Versions** opens each version's
+  model; **Relationships** names the people and roles a relationship names; **Try a decision** gives the answer as a
+  notice, with the kind of denial and the version of the model that answered. Nothing to do on upgrading: no new scope,
+  no new setting.
 - **An id nobody named reads as an id in every list** (#240): where the operator may not read a person's or an
   application's name, the overview and the role, API, webhook and sign-in method activities show the start of its id
   in monospace, as the audit log does, instead of as if it were a name.

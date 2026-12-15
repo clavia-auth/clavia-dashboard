@@ -147,12 +147,24 @@ conversion is OpenFGA's own syntax transformer, behind the `ModelLanguage` port,
 only. Its grammar refuses `map<any>`, the type a condition reads Clavia's facts through, though
 the engine takes it and the transformer writes it. `OpenFgaModelLanguage` reads such a
 parameter as `map<string>` and sets it back to `any` in the JSON, so a model reads back as it
-was typed. The syntax is checked before the model is sent; whether it makes sense is the
-engine's to say.
+was typed. The syntax is checked as the operator types (a server action, `checkModel`, so the
+transformer never reaches the browser) and again before the model is sent; whether it makes sense
+is the engine's to say. A problem the grammar finds is shown on the line it points at.
 
-The versions and the relationships are read from the decision engine, which pages by token and
-gives no total, so they have a pager of their own. A tab the engine cannot answer says why: the
-API has no store, the deployment names no engine, or the engine does not answer now.
+The editor is CodeMirror 6 (`@codemirror/state`, `view`, `commands`), loaded with `import()` by the
+Model view alone, never in the console's shared bundle; until it loads, or if it cannot, a plain
+textarea holds the model. It colours the model from the dashboard's own lexer (`model-syntax.ts`):
+keywords, the types declared, relation names, the types a relation admits and the schema version
+each get a class of their own, coloured from the design system's tokens. There is no OpenFGA
+grammar package: the lexer only colours, and OpenFGA's transformer is the one that reads.
+
+The four views (Model, Versions, Relationships, Try a decision) are one segmented choice under the
+API's tabs, with whether authorization is on and the API's store beside it. Switching it off and
+deleting the store each go through a `ConsequenceDialog`; deleting asks for the API's name, and is
+the only call that sends `confirm=delete`. The versions and the relationships are read from the
+decision engine, which pages by token and gives no total, so they have a pager of their own. A view
+the engine cannot answer says why: the API has no store, the deployment names no engine, or the
+engine does not answer now.
 
 ## Rendering
 
