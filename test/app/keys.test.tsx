@@ -16,7 +16,7 @@ import {
   signingKeyDoes,
   signingKeyLeaves,
 } from "@/app/(console)/keys/words";
-import { ConsequenceDialog } from "@/components/clavia";
+import { ConsequenceDialog, Verbatim } from "@/components/clavia";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ManagementError } from "@/core/management/errors";
 import type { EncryptionKey, ManagementScope, SamlKey, SigningKey } from "@/core/management/schemas";
@@ -158,6 +158,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** A value as Verbatim prints it: hyphens kept with the character after them. */
+const verbatim = (value: string) => renderToStaticMarkup(<Verbatim value={value} />);
+
 describe("the Signing keys tab", () => {
   it("shows the page's head, its tabs with their counts, and the posture line", async () => {
     const markup = await html(SigningKeysPage());
@@ -169,7 +172,7 @@ describe("the Signing keys tab", () => {
     expect(markup).toMatch(/SAML keys<span class="cl-tab-count">2<\/span>/);
     expect(markup).toContain('aria-label="Kinds of key"');
     expect(markup).toContain("The next key has been published for 31 days");
-    expect(markup).toContain("https://auth.acme.example/.well-known/jwks.json");
+    expect(markup).toContain(verbatim("https://auth.acme.example/.well-known/jwks.json"));
   });
 
   it("lists each key with its state, what it does, when it leaves, and its certificate or Revoke…", async () => {

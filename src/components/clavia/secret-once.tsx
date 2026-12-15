@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 
 import { Modal } from "./dialog";
 import { maskSecret } from "./rules";
+import { Verbatim } from "./verbatim";
 
 /**
  * A secret handed out once: masked until asked, copied in one click, and closed only once the operator says it is
@@ -49,7 +50,9 @@ export function SecretOnce({
     <div className="cl-secret">
       <span className="cl-secret-title">{title}</span>
       <div className="cl-secret-row">
-        <span className="cl-secret-value">{shown ? secret : maskSecret(secret)}</span>
+        <span className="cl-secret-value">
+          <Verbatim value={shown ? secret : maskSecret(secret)} />
+        </span>
         <button type="button" className="cl-btn cl-btn-secondary" aria-pressed={shown} onClick={() => setShown(!shown)}>
           {shown ? "Hide" : "Show"}
         </button>

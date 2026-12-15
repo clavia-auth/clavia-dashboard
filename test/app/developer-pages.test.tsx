@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Verbatim } from "@/components/clavia";
 import { HIDDEN_TOKEN, RevealToken } from "@/components/tools/reveal-token";
 import { TokenInspector } from "@/components/tools/token-inspector";
 import { DecodedParts } from "@/components/tools/token-parts";
@@ -147,6 +148,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** A value as Verbatim prints it: hyphens kept with the character after them. */
+const verbatim = (value: string) => renderToStaticMarkup(<Verbatim value={value} />);
+
 describe("Endpoints", () => {
   it("starts with the issuer and its discovery document, then the endpoints and the management host's", async () => {
     const markup = await renderWhole(await EndpointsPage());
@@ -156,7 +160,7 @@ describe("Endpoints", () => {
       /<h2 class="cl-card-title">Start here<\/h2>[\s\S]*<dt>Issuer<\/dt><dd>[\s\S]*https:\/\/auth\.acme\.example</,
     );
     expect(markup.indexOf("Start here")).toBeLessThan(markup.indexOf("OAuth 2.1 and OpenID Connect"));
-    expect(markup).toContain("https://auth.acme.example/.well-known/openid-configuration");
+    expect(markup).toContain(verbatim("https://auth.acme.example/.well-known/openid-configuration"));
     expect(markup).toContain("https://auth.acme.example/oauth2/par");
     expect(markup).toContain(">RFC 9126<");
     expect(markup).toContain("https://management.acme.example/scim/v2");

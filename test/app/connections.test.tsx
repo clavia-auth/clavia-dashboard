@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { maskSecret, Verbatim } from "@/components/clavia";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Connection, ManagementScope, ProvisioningToken } from "@/core/management/schemas";
 import { IDLE } from "@/server/action-state";
@@ -163,6 +164,9 @@ beforeEach(() => {
   serve(connection());
 });
 
+/** A value as Verbatim prints it: hyphens kept with the character after them. */
+const verbatim = (value: string) => renderToStaticMarkup(<Verbatim value={value} />);
+
 describe("the sign-in methods list", () => {
   const rows = [
     { connection: connection(), applications: 3 },
@@ -217,7 +221,7 @@ describe("a sign-in method's page", () => {
 
     expect(html).toContain("Sign-in method · SAML");
     expect(html).toContain('<h1 class="cl-head-title">Okta — Acme staff</h1>');
-    expect(html).toContain('<span class="cl-id-value">okta-acme</span>');
+    expect(html).toContain(`<span class="cl-id-value">${verbatim("okta-acme")}</span>`);
     expect(html).toMatch(/cl-chip-in-place">.*?On<\/span>/);
     const tabs = [...html.matchAll(/class="cl-tab"[^>]*>([^<]+)/g)].map((match) => match[1]);
     expect(tabs).toEqual(["Settings", "Identity provider", "Provisioning", "Activity"]);
@@ -258,7 +262,7 @@ describe("a SAML method's identity provider", () => {
     const html = render(await IdentityProviderPage({ params }));
 
     expect(html).toContain("Give these to Okta — Acme staff");
-    expect(html).toContain("https://auth.clavia.test/auth/saml/okta-acme/acs");
+    expect(html).toContain(verbatim("https://auth.clavia.test/auth/saml/okta-acme/acs"));
     expect(html).toMatch(/cl-chip-attention">.*?In 24 days<\/span>/);
     expect(html).toContain("14 March 2028");
     expect(html).toContain("Must be encrypted, with AES-GCM");
@@ -324,7 +328,7 @@ describe("a provisioning token just issued", () => {
     expect(html).toContain("13 December 2027");
     // Masked until the operator asks to see it.
     expect(html).not.toContain(issued.token);
-    expect(html).toContain("not-a-");
+    expect(html).toContain(verbatim(maskSecret(issued.token)));
   });
 
   it("closes only once the operator says it is stored", () => {

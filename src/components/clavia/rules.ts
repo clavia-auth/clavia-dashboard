@@ -36,6 +36,15 @@ export function maskSecret(value: string): string {
 }
 
 /**
+ * A value copied character for character (a secret, an ID), cut into the parts it is printed in: each run of
+ * hyphens together with the character after it, and the text between. Kept together, a hyphen never ends a line, where
+ * it would read as hyphenation rather than part of the value. Joined, the parts are the value.
+ */
+export function verbatimParts(value: string): string[] {
+  return value.split(/(-+.?)/u).filter((part) => part !== "");
+}
+
+/**
  * Where a pager's link goes: the list's path with its query kept, only `page` changed, so a search survives paging.
  * Page 1 is the bare path, and an empty value is left out.
  */

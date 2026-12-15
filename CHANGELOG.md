@@ -63,6 +63,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 - **An empty list no longer repeats its page's action** (#212): on APIs, Roles and Self-registration, the empty list
   said what to do with a second **Create API**, **Create role** or **Issue access token…** under the page's own; it
   now says what to do, and the page's head holds the one button.
+- **A secret never ends a line on a hyphen** (#213). A secret shown once (a client secret, an initial access token, a
+  provisioning token, a webhook's signing secret) and an ID with its copy button (a key ID, a client ID) break at any
+  character, evenly, and keep each hyphen with the character after it: a browser preferred to break after one, which
+  reads as hyphenation, so someone copying by hand could leave it out. The copy button is unchanged.
 
 ## [0.14.2] - 2026-12-14
 
