@@ -2,7 +2,7 @@ import type { Route } from "next";
 
 import type { AuditEvent } from "@/core/management/schemas";
 
-import { actorName, shortId } from "./actor";
+import { actorName, nameOrId, shortId } from "./actor";
 import { describeEvent, detailLabel, detailValue, targetHref, targetLabel } from "./describe";
 import { eventMark, type EventMark, REFUSALS } from "./marks";
 import type { AuditNames } from "./names";
@@ -34,7 +34,7 @@ export type AuditRow = Readonly<{
 }>;
 
 function named(label: string | undefined, id: string, href: Route | null, sub: string | null): Named {
-  return { label: label ?? shortId(id), href, sub, mono: label === undefined };
+  return { ...nameOrId(label, id), href, sub };
 }
 
 function application(clientId: string, names: AuditNames, sub: string | null): Named {

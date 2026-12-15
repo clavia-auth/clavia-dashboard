@@ -16,10 +16,16 @@ export function shortId(id: string): string {
   return id.length > 14 ? `${id.slice(0, 8)}…` : id;
 }
 
+/**
+ * A person, an application or a target by its name where the operator may read it, else by the start of its id,
+ * marked `mono` so every list shows that id alike (#240). The one rule for "named, or its id".
+ */
+export function nameOrId(name: string | undefined, id: string): Readonly<{ label: string; mono: boolean }> {
+  return name !== undefined ? { label: name, mono: false } : { label: shortId(id), mono: true };
+}
+
 function byName(name: string | undefined, id: string): ActorName {
-  return name !== undefined
-    ? { label: name, mono: false, phrase: false }
-    : { label: shortId(id), mono: true, phrase: false };
+  return { ...nameOrId(name, id), phrase: false };
 }
 
 function phrase(label: string): ActorName {

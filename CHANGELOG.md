@@ -9,6 +9,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
+- **An id nobody named reads as an id in every list** (#240): where the operator may not read a person's or an
+  application's name, the overview and the role, API, webhook and sign-in method activities show the start of its id
+  in monospace, as the audit log does, instead of as if it were a name.
 - **The overview and the developer pages, on the Clavia design system** (#159). The **overview** opens with the
   security posture: what needs attention (a provisioning token close to expiring, a failing webhook, the signing keys'
   rotation), each with its one action, and every check on demand, including whether operators must sign in with a
