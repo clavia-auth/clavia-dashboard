@@ -199,6 +199,11 @@ export class Management {
     await this.call("DELETE", `/webhooks/${webhookId}`);
   }
 
+  /** A tenant and everything of it: the system tenant's Management API alone does it. */
+  async deleteTenant(tenantId: string): Promise<void> {
+    await this.call("DELETE", `/tenants/${tenantId}?confirm=delete`);
+  }
+
   /** An API of its own, under a name no other test uses: its id. */
   async createApi(permissions: readonly string[] = []): Promise<string> {
     return (await this.createApiNamed(permissions)).id;

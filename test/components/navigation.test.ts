@@ -7,7 +7,14 @@ describe("the navigation", () => {
   it("puts every section in a group, in the order it shows them", () => {
     const groups = groupSections(SECTIONS);
 
-    expect(groups.map((group) => group.label)).toEqual([null, "People", "Apps & APIs", "Security", "Developers"]);
+    expect(groups.map((group) => group.label)).toEqual([
+      null,
+      "People",
+      "Apps & APIs",
+      "Security",
+      "Developers",
+      "Instance",
+    ]);
     expect(groups.flatMap((group) => group.sections)).toHaveLength(SECTIONS.length);
     expect(groups.map((group) => group.sections.map((section) => section.title))).toEqual([
       ["Overview"],
@@ -15,6 +22,7 @@ describe("the navigation", () => {
       ["Applications", "APIs", "Self-registration"],
       ["Keys", "Audit log", "Webhooks"],
       ["Endpoints", "Token inspector", "Try a sign-in", "Your session"],
+      ["Tenants"],
     ]);
   });
 

@@ -126,6 +126,17 @@ export type AuditTargetType = Schemas["AuditTargetType"];
 /** How a person signed in (RFC 8176), as an event's `details.amr` lists it and the audit trail filters on it. */
 export type AuthenticationMethod = Schemas["AuthenticationMethod"];
 
+/**
+ * A tenant of this instance (Clavia 0.17, clavia-auth/clavia#488): an identity provider of its own, managed from the
+ * system tenant's Management API only. The system tenant has no slug, and is never deleted.
+ */
+export type Tenant = Schemas["Tenant"];
+export type TenantCreate = Schemas["TenantCreate"];
+export type TenantUpdate = Schemas["TenantUpdate"];
+/** A tenant just made: with its bootstrap client's secret, given once, and how its administrator's invitation went. */
+export type CreatedTenant = Schemas["CreatedTenant"];
+export type TenantInvitation = CreatedTenant["invitation"];
+
 export type Problem = Schemas["Problem"];
 
 export { MANAGEMENT_SCOPES, type ManagementScope } from "@clavia-auth/core/management";

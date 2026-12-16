@@ -19,6 +19,7 @@ import type {
   SamlKeysApi,
   EncryptionKeysApi,
   SigningKeysApi,
+  TenantsApi,
   TokenPageQuery,
   UsersApi,
   WebhooksApi,
@@ -52,6 +53,7 @@ export class ClaviaManagementApi implements ManagementApi {
   readonly initialAccessTokens: InitialAccessTokensApi;
   readonly provisioningTokens: ProvisioningTokensApi;
   readonly webhooks: WebhooksApi;
+  readonly tenants: TenantsApi;
   readonly auditEvents: AuditEventsApi;
 
   /** `baseUrl` is the Management API's origin (`https://management.{domain}`); its paths are under `/api/v1`. */
@@ -235,6 +237,14 @@ export class ClaviaManagementApi implements ManagementApi {
       rotateSecret: (webhookId) => call(api.webhooks.rotateSecret(webhookId)),
       test: (webhookId) => call(api.webhooks.test(webhookId)),
       deliveries: (webhookId, query) => call(api.webhooks.listDeliveries(webhookId, listParameters(query))),
+    };
+
+    this.tenants = {
+      list: (query) => byIds(query, () => call(api.tenants.list({ ...listParameters(query), ...idsParameter(query) }))),
+      get: (tenantId) => call(api.tenants.get(tenantId)),
+      create: (tenant) => call(api.tenants.create(tenant)),
+      update: (tenantId, changes) => call(api.tenants.update(tenantId, changes)),
+      delete: (tenantId) => call(api.tenants.delete(tenantId, { confirm: "delete" })),
     };
 
     this.auditEvents = {

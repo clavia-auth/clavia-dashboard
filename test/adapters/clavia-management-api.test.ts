@@ -786,6 +786,82 @@ describe("ClaviaManagementApi", () => {
     });
   });
 
+  describe("tenants", () => {
+    const tenant = {
+      id: "8d1f4b6e-2a7c-4e93-b5d0-6c3a9f1e7b24",
+      slug: "acme-reports",
+      name: "Acme Reports",
+      system: false,
+      issuer: "https://auth.acme-reports.clavia.test",
+      hosts: { auth: "auth.acme-reports.clavia.test", management: "management.acme-reports.clavia.test" },
+      created_at: "2026-12-16T10:00:00Z",
+    };
+    const base = "https://management.clavia.test/api/v1/tenants";
+
+    it("lists a page, searching the slug and the name", async () => {
+      const { requests, api } = server(() => json({ ...PAGE, items: [tenant], total: 1 }));
+
+      const page = await api.tenants.list({ search: "acme", page: 2, perPage: 25 });
+
+      expect(requests[0]?.url).toBe(`${base}?page=2&per_page=25&q=acme`);
+      expect(page.items).toEqual([tenant]);
+    });
+
+    it("creates one, with its administrator, and hands back the bootstrap client's secret", async () => {
+      const created = {
+        ...tenant,
+        bootstrap_client: { client_id: "Tq7wN2kP9xL4mR8vB3cZ6hJ1dF5gS0aY", client_secret: "s".repeat(43) },
+        invitation: "sent",
+      };
+      const { requests, api } = server(() => json(created, 201));
+
+      const answer = await api.tenants.create({
+        slug: "acme-reports",
+        name: "Acme Reports",
+        administrator: { email: "ada@acme.example" },
+      });
+
+      expect(requests[0]?.method).toBe("POST");
+      expect(requests[0]?.url).toBe(base);
+      expect(await requests[0]?.json()).toEqual({
+        slug: "acme-reports",
+        name: "Acme Reports",
+        administrator: { email: "ada@acme.example" },
+      });
+      expect(answer.bootstrap_client.client_secret).toBe("s".repeat(43));
+      expect(answer.invitation).toBe("sent");
+    });
+
+    it("renames one by id, sending the name alone", async () => {
+      const { requests, api } = server(() => json({ ...tenant, name: "Acme Europe" }));
+
+      await api.tenants.update(tenant.id, { name: "Acme Europe" });
+
+      expect(requests[0]?.method).toBe("PATCH");
+      expect(requests[0]?.url).toBe(`${base}/${tenant.id}`);
+      expect(await requests[0]?.json()).toEqual({ name: "Acme Europe" });
+    });
+
+    it("deletes one with the confirmation Clavia asks for", async () => {
+      const { requests, api } = server(() => new Response(null, { status: 204 }));
+
+      await api.tenants.delete(tenant.id);
+
+      expect(requests[0]?.method).toBe("DELETE");
+      expect(requests[0]?.url).toBe(`${base}/${tenant.id}?confirm=delete`);
+    });
+
+    it("says a taken slug is a conflict, and the system tenant's deletion too", async () => {
+      const { api } = server(() =>
+        json({ title: "Conflict", status: 409, detail: "The system tenant cannot be deleted." }, 409),
+      );
+
+      await expect(api.tenants.delete("00000000-0000-4000-8000-000000000000")).rejects.toMatchObject({
+        kind: "conflict",
+      });
+    });
+  });
+
   describe("SAML", () => {
     const base = "https://management.clavia.test/api/v1";
 
