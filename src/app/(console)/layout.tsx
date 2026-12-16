@@ -6,6 +6,7 @@ import { TopBar } from "@/components/shell/top-bar";
 import { isMultiFactor, signInMethod } from "@/core/sign-in-method";
 import { attentionOf } from "@/server/attention";
 import { config } from "@/server/config";
+import { site } from "@/server/site";
 import { signedIn } from "@/server/operator";
 
 /**
@@ -15,6 +16,7 @@ import { signedIn } from "@/server/operator";
 export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const { operator, api, signedInAt, amr } = await signedIn();
   const settings = config();
+  const tenant = await site();
 
   return (
     <div className="cl-console">
@@ -36,7 +38,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       <div className="cl-console-main">
         <TopBar
           environment={settings.environment}
-          host={settings.issuer.host}
+          host={tenant.issuer.host}
           deadline={signedInAt > 0 ? signedInAt + settings.sessionLifetime * 1000 : null}
           idleMinutes={Math.round(settings.sessionIdleTimeout / 60)}
         />

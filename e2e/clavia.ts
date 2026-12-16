@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 import { type APIRequestContext, request } from "@playwright/test";
 
@@ -16,6 +17,28 @@ const WEB_REDIRECT = "https://app.e2e.test/callback";
 export const SEED = process.env.E2E_CLAVIA_SEED;
 
 /**
+ * The bootstrap client of a tenant `seed-dev` made, `id:secret`, from `tenants.txt` beside the seed output
+ * (`Created tenant acme at …; bootstrap client …, secret … (shown this once)`); the last made, or null.
+ */
+function bootstrapClient(tenant: string): string | null {
+  if (!SEED) return null;
+  let tenants: string;
+  try {
+    tenants = readFileSync(join(dirname(SEED), "tenants.txt"), "utf8");
+  } catch {
+    return null;
+  }
+  const line =
+    tenants
+      .split("\n")
+      .filter((entry) => entry.startsWith(`Created tenant ${tenant} at `))
+      .at(-1) ?? "";
+  const found = /; bootstrap client ([^,]+), secret (\S+) /.exec(line);
+
+  return found === null ? null : `${found[1]}:${found[2]}`;
+}
+
+/**
  * Clavia's Management API, as the machine client `seed-dev` made calls it: for what a test must arrange or
  * undo without a screen (an operator of its own, a session ended from elsewhere). What the test is about
  * still goes through the dashboard.
@@ -24,22 +47,34 @@ export class Management {
   private constructor(
     private readonly http: APIRequestContext,
     private readonly token: string,
+    /** The tenant's management origin: `https://management.{tenant}.clavia.test`, or the system tenant's. */
+    readonly management: string,
+    /** Its issuer. */
+    readonly auth: string,
   ) {}
 
-  static async connect(): Promise<Management> {
+  /**
+   * As the machine client `seed-dev` made in the system tenant; or, given a `tenant` `seed-dev` made (`acme`), as that
+   * tenant's bootstrap client, which `up.sh` keeps beside the seed output (`tenants.txt`).
+   */
+  static async connect(tenant?: string): Promise<Management> {
     if (!SEED) throw new Error("E2E_CLAVIA_SEED names the file `seed-dev` printed to, for the machine client.");
-    const credentials = /-u '([^']+)'/.exec(readFileSync(SEED, "utf8"))?.[1];
-    if (!credentials) throw new Error(`No machine client in ${SEED}.`);
+    const management =
+      tenant === undefined ? MANAGEMENT : MANAGEMENT.replace("//management.", `//management.${tenant}.`);
+    const auth = tenant === undefined ? AUTH : AUTH.replace("//auth.", `//auth.${tenant}.`);
+    const credentials =
+      tenant === undefined ? /-u '([^']+)'/.exec(readFileSync(SEED, "utf8"))?.[1] : bootstrapClient(tenant);
+    if (!credentials) throw new Error(`No client for ${tenant ?? "the system tenant"} beside ${SEED}.`);
 
     const http = await request.newContext({ ignoreHTTPSErrors: true });
-    const response = await http.post(`${AUTH}/oauth2/token`, {
+    const response = await http.post(`${auth}/oauth2/token`, {
       headers: { Authorization: `Basic ${Buffer.from(credentials).toString("base64")}` },
-      form: { grant_type: "client_credentials", audience: `${MANAGEMENT}/api/v1/` },
+      form: { grant_type: "client_credentials", audience: `${management}/api/v1/` },
     });
     if (!response.ok()) throw new Error(`The machine client got ${response.status()}: ${await response.text()}`);
     const { access_token: token } = (await response.json()) as { access_token: string };
 
-    return new Management(http, token);
+    return new Management(http, token, management, auth);
   }
 
   /**
@@ -99,7 +134,7 @@ export class Management {
    */
   async registerOpenly(): Promise<{ clientId: string; name: string }> {
     const name = `e2e unvetted ${Math.random().toString(36).slice(2, 10)}`;
-    const response = await this.http.post(`${AUTH}/oauth2/register`, {
+    const response = await this.http.post(`${this.auth}/oauth2/register`, {
       data: {
         client_name: name,
         redirect_uris: ["https://unvetted.example/callback"],
@@ -250,7 +285,7 @@ export class Management {
     client: { clientId: string; secret: string },
     audience: string,
   ): Promise<{ scope?: string; error?: string }> {
-    const response = await this.http.post(`${AUTH}/oauth2/token`, {
+    const response = await this.http.post(`${this.auth}/oauth2/token`, {
       headers: { Authorization: `Basic ${Buffer.from(`${client.clientId}:${client.secret}`).toString("base64")}` },
       form: { grant_type: "client_credentials", audience },
     });
@@ -295,7 +330,7 @@ export class Management {
    */
   async authorizationRefusal(clientId: string, audience: string, scope: string): Promise<string | null> {
     const challenge = createHash("sha256").update(randomBytes(32).toString("base64url")).digest("base64url");
-    const response = await this.http.get(`${AUTH}/oauth2/authorize`, {
+    const response = await this.http.get(`${this.auth}/oauth2/authorize`, {
       params: {
         response_type: "code",
         client_id: clientId,
@@ -332,14 +367,14 @@ export class Management {
       "GET",
       "/resource-servers?per_page=100",
     );
-    const api = servers.items.find((server) => server.identifier === `${MANAGEMENT}/api/v1/`);
+    const api = servers.items.find((server) => server.identifier === `${this.management}/api/v1/`);
     if (!api) throw new Error("Clavia does not list the Management API among its APIs.");
 
     return api;
   }
 
   private async call<T = undefined>(method: string, path: string, body?: object): Promise<T> {
-    const response = await this.http.fetch(`${MANAGEMENT}/api/v1${path}`, {
+    const response = await this.http.fetch(`${this.management}/api/v1${path}`, {
       method,
       headers: { Authorization: `Bearer ${this.token}` },
       ...(body === undefined ? {} : { data: body }),

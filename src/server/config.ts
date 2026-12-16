@@ -1,5 +1,6 @@
 import "server-only";
 
+import { clientPublicKeys } from "@clavia-auth/core";
 import { z } from "zod";
 
 import { environmentName } from "@/core/environment";
@@ -12,10 +13,38 @@ import { environmentName } from "@/core/environment";
 const schema = z.object({
   /** The issuer, exactly as Clavia's discovery document states it: `https://auth.{domain}`. */
   CLAVIA_ISSUER: z.url({ protocol: /^https$/, error: "must be an https URL" }),
-  /** The dashboard's own client id at Clavia (a confidential, first-party client). */
+  /** The dashboard's own client id at Clavia's system tenant (a confidential, first-party client). */
   CLAVIA_CLIENT_ID: z.string().min(1),
-  /** Its client secret; sent with HTTP Basic, never to the browser. */
-  CLAVIA_CLIENT_SECRET: z.string().min(16, "must be at least 16 characters"),
+  /**
+   * Its client secret at the system tenant, sent with HTTP Basic, never to the browser: until that client signs in by
+   * key too (`dashboard:register --include-system` at Clavia), for one minor version. Unset, the key below is used.
+   */
+  CLAVIA_CLIENT_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
+  /**
+   * The dashboard's private key, a private JWK as JSON (EC P-256, OKP Ed25519 or RSA of 2048 bits or more, with its
+   * `kid`): every tenant's `clavia-dashboard` client authenticates by it (`private_key_jwt`), and its public half is
+   * served at `{DASHBOARD_URL}/.well-known/jwks.json`, which Clavia's `CLAVIA_DASHBOARD_JWKS_URI` names. Unset, the
+   * dashboard serves the system tenant alone, with its secret.
+   */
+  DASHBOARD_CLIENT_KEY: z
+    .string()
+    .transform((value, context) => {
+      try {
+        const key = JSON.parse(value) as JsonWebKey;
+        clientPublicKeys(key);
+
+        return key;
+      } catch (error) {
+        // Never the value: it is a private key.
+        context.addIssue({
+          code: "custom",
+          message: `must be a private JWK, as JSON: ${error instanceof TypeError ? error.message : "it does not read as JSON"}`,
+        });
+
+        return z.NEVER;
+      }
+    })
+    .optional(),
   /** The Management API's identifier, which is also where it is served: `https://management.{domain}/api/v1/`. */
   CLAVIA_MANAGEMENT_API: z
     .url({ protocol: /^https$/, error: "must be an https URL" })
@@ -57,7 +86,10 @@ const schema = z.object({
 export type DashboardConfig = Readonly<{
   issuer: URL;
   clientId: string;
-  clientSecret: string;
+  /** The system tenant's client secret, while it still has one. */
+  clientSecret: string | null;
+  /** The dashboard's private key, which every tenant's client (and the system tenant's, without a secret) proves itself with. */
+  clientKey: JsonWebKey | null;
   managementApi: URL;
   /** The public base URL, without a trailing slash. */
   dashboardUrl: string;
@@ -83,11 +115,17 @@ export function config(): DashboardConfig {
     throw new Error(`The dashboard's configuration is invalid:\n${problems.join("\n")}`);
   }
   const env = parsed.data;
+  if (env.CLAVIA_CLIENT_SECRET === undefined && env.DASHBOARD_CLIENT_KEY === undefined) {
+    throw new Error(
+      "The dashboard's configuration is invalid:\n  DASHBOARD_CLIENT_KEY: is required, or CLAVIA_CLIENT_SECRET for the system tenant alone",
+    );
+  }
 
   loaded = Object.freeze({
     issuer: new URL(env.CLAVIA_ISSUER),
     clientId: env.CLAVIA_CLIENT_ID,
-    clientSecret: env.CLAVIA_CLIENT_SECRET,
+    clientSecret: env.CLAVIA_CLIENT_SECRET ?? null,
+    clientKey: env.DASHBOARD_CLIENT_KEY ?? null,
     managementApi: new URL(env.CLAVIA_MANAGEMENT_API),
     dashboardUrl: env.DASHBOARD_URL,
     sessionKey: env.DASHBOARD_SESSION_SECRET,

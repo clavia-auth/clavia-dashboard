@@ -63,6 +63,15 @@ vi.mock("@/server/config", () => ({
     managementApi: new URL("https://management.acme.example/api/v1"),
   }),
 }));
+// The tenant the request is for: the system tenant, as these settings describe it.
+vi.mock("@/server/site", () => ({
+  site: () =>
+    Promise.resolve({
+      environment: "Production",
+      issuer: new URL("https://auth.acme.example"),
+      managementApi: new URL("https://management.acme.example/api/v1"),
+    }),
+}));
 vi.mock("@/server/management-api-registration", () => ({ managementApiRegistration: async () => state.registration }));
 vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, notFound: () => {}, redirect: () => {} }));
 

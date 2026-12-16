@@ -12,7 +12,7 @@ import {
 import { changedMeanwhile } from "@/core/changed-meanwhile";
 import type { ClientUpdate } from "@/core/management/schemas";
 import { type ActionState, parse, perform } from "@/server/actions";
-import { config } from "@/server/config";
+import { site } from "@/server/site";
 
 /**
  * Where the application's public keys are (Clavia's signed authorization requests): registered here (`jwks`),
@@ -88,7 +88,7 @@ export async function saveRequests(clientId: string, _: ActionState, changes: un
     return parsed.state;
   }
   // The dashboard's own sign-in does not sign its requests: requiring it would lock every operator out.
-  if (clientId === config().clientId && parsed.data.require_signed_request_object === true) {
+  if (clientId === (await site()).clientId && parsed.data.require_signed_request_object === true) {
     return refused(
       "require_signed_request_object",
       "This is the dashboard's own application. It does not sign its requests, so requiring it would lock every operator out.",

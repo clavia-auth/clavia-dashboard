@@ -9,6 +9,7 @@ import type { ManagementError } from "@/core/management/errors";
 import type { ManagementApi } from "@/core/management/management-api";
 
 import { basePath, clavia, managementApiFor, type SessionData } from "./container";
+import { site } from "./site";
 
 export type SignedIn = Readonly<{
   operator: Operator;
@@ -26,8 +27,9 @@ export type SignedIn = Readonly<{
  * `@clavia-auth/next`'s; a browser with no session, or one Clavia no longer refreshes, is sent to sign in.
  */
 export const signedIn = cache(async (): Promise<SignedIn> => {
-  const session = await clavia().session();
-  const accessToken = session === null ? null : await clavia().accessToken();
+  const [here, tenant] = await Promise.all([clavia(), site()]);
+  const session = await here.session();
+  const accessToken = session === null ? null : await here.accessToken();
   if (session === null || accessToken === null) {
     redirect(signInPath((await headers()).get("x-dashboard-path")));
   }
@@ -35,7 +37,7 @@ export const signedIn = cache(async (): Promise<SignedIn> => {
 
   return {
     operator: Operator.of(session),
-    api: managementApiFor(() => Promise.resolve(accessToken)),
+    api: managementApiFor(tenant.managementApi, () => Promise.resolve(accessToken)),
     signedInAt: typeof data?.signedInAt === "number" ? data.signedInAt : 0,
     amr: Array.isArray(data?.amr) ? data.amr.filter((value): value is string => typeof value === "string") : [],
   };
@@ -48,7 +50,7 @@ export const signedIn = cache(async (): Promise<SignedIn> => {
  */
 export const sessionAccessToken = cache(async (): Promise<string> => {
   await signedIn();
-  const accessToken = await clavia().accessToken();
+  const accessToken = await (await clavia()).accessToken();
   if (accessToken === null) {
     redirect(signInPath((await headers()).get("x-dashboard-path")));
   }

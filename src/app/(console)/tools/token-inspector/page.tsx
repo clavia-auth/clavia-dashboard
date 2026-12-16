@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { type InspectorMode, TokenInspector } from "@/components/tools/token-inspector";
-import { config } from "@/server/config";
 import { signedIn } from "@/server/operator";
+import { site } from "@/server/site";
 
 export const metadata: Metadata = { title: "Token inspector" };
 
@@ -24,7 +24,7 @@ export default async function TokenInspectorPage({ searchParams }: { searchParam
         </div>
       </div>
       {/* The issuer as Clavia’s discovery document states it, with no trailing slash: the builder's default iss. */}
-      <TokenInspector issuer={config().issuer.href.replace(/\/+$/, "")} initialMode={initialMode} />
+      <TokenInspector issuer={(await site()).issuer.href.replace(/\/+$/, "")} initialMode={initialMode} />
     </>
   );
 }

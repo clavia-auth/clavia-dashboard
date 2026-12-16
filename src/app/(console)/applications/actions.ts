@@ -9,9 +9,9 @@ import { changedMeanwhile } from "@/core/changed-meanwhile";
 import type { GrantType } from "@/core/management/schemas";
 import { MFA_POLICIES } from "@/core/mfa-policy";
 import { type ActionState, parse, perform } from "@/server/actions";
-import { config } from "@/server/config";
 
 import { GRANTS, KIND_NAMES, KINDS } from "./kinds";
+import { site } from "@/server/site";
 
 /** A created or rotated application's credentials, handed to the form once: its name, its ID and its secret. */
 export type CredentialsState = ActionState & {
@@ -113,7 +113,7 @@ export async function saveApplicationSettings(clientId: string, changes: unknown
     return parsed.state;
   }
   const settings = parsed.data;
-  if (clientId === config().clientId && settings.dpop_bound_access_tokens === true) {
+  if (clientId === (await site()).clientId && settings.dpop_bound_access_tokens === true) {
     return refused(
       "dpop_bound_access_tokens",
       "This is the dashboard's own application. It sends no DPoP proofs, so requiring them would lock every operator out.",

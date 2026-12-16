@@ -21,6 +21,8 @@ vi.mock("next/cache", () => ({
   },
 }));
 vi.mock("@/server/config", () => ({ config: () => ({ clientId: "dashboard" }) }));
+// The tenant the request is for: the system tenant, as these settings describe it.
+vi.mock("@/server/site", () => ({ site: () => Promise.resolve({ clientId: "dashboard" }) }));
 vi.mock("@/server/operator", () => ({
   signedIn: async () => ({
     operator: Operator.of({

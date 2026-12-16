@@ -7,6 +7,21 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **Every tenant on its own host** (#267): with `DASHBOARD_CLIENT_KEY`, the dashboard serves each tenant of Clavia on
+  `management.{slug}.{domain}/dashboard`, signing its operators in with that tenant's issuer and its `clavia-dashboard`
+  client, authenticated by the key (`private_key_jwt`); every page names that tenant's issuer, Management API and
+  client. The key's public half is at `/dashboard/.well-known/jwks.json`, for Clavia's `CLAVIA_DASHBOARD_JWKS_URI`. A
+  session is its host's alone, and a host that stands for no tenant is `404`. Needs Clavia 0.18.
+
+### Changed
+
+- **`CLAVIA_CLIENT_SECRET` is optional**: the system tenant's client keeps it until Clavia moves that client to the key
+  (`dashboard:register --include-system`), for one minor version; without it, the key signs in there too.
+- **`@clavia-auth/core` 0.20.1 and `@clavia-auth/next` 0.18**, which sign in by key and with the issuer of each
+  request's host.
+
 ## [0.16.0] - 2026-12-15
 
 What Clavia 0.16 says, in place of the dashboard's workarounds: who loses an API and how many hold each role, how

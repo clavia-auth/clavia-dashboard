@@ -5,9 +5,9 @@ import { cache } from "react";
 
 import type { MfaPolicy, ResourceServer } from "@/core/management/schemas";
 
-import { config } from "./config";
 import { load } from "./load";
 import { signedIn } from "./operator";
+import { site } from "./site";
 
 /** The Management API as Clavia registers it: where its settings are, the tokens it takes and whom it lets in. */
 export type ManagementApiRegistration = Readonly<{
@@ -26,7 +26,7 @@ export const managementApiRegistration = cache(async (): Promise<ManagementApiRe
   if (!operator.can("read:resource_servers")) {
     return null;
   }
-  const identifier = config().managementApi.href;
+  const identifier = (await site()).managementApi.href;
   try {
     const { items } = await load(api.resourceServers.list({ search: identifier, perPage: 100 }));
     const found = items.find((item) => item.identifier === identifier);
