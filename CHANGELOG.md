@@ -19,7 +19,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 - **`CLAVIA_CLIENT_SECRET` is optional**: the system tenant's client keeps it until Clavia moves that client to the key
   (`dashboard:register --include-system`), for one minor version; without it, the key signs in there too.
-- **`@clavia-auth/core` 0.20.1 and `@clavia-auth/next` 0.18**, which sign in by key and with the issuer of each
+- **`@clavia-auth/core` 0.20.1 and `@clavia-auth/next` 0.18.1**, which sign in by key and with the issuer of each
   request's host.
 
 ## [0.16.0] - 2026-12-15
