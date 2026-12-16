@@ -33,13 +33,23 @@ and forwards it to port 3000. Set `CLAVIA_DASHBOARD_UPSTREAM` if your dashboard 
 | -------------------------------- | ------------------------------------------------------------------- |
 | `CLAVIA_ISSUER`                  | Clavia's issuer, as its discovery document states it                |
 | `CLAVIA_CLIENT_ID`               | The dashboard's confidential client                                 |
-| `CLAVIA_CLIENT_SECRET`           | Its secret (HTTP Basic at the token endpoint)                       |
+| `CLAVIA_CLIENT_SECRET`           | Its secret at the system tenant, until that client moves to the key |
+| `DASHBOARD_CLIENT_KEY`           | The dashboard's private key (a JWK, as JSON), for every tenant      |
 | `CLAVIA_MANAGEMENT_API`          | The Management API's identifier, which is also where it is served   |
 | `DASHBOARD_URL`                  | Where browsers reach the dashboard, base path included              |
 | `DASHBOARD_SESSION_SECRET`       | 32 random bytes, base64url: the key session records are sealed with |
 | `DASHBOARD_REDIS_URL`            | Where sessions are kept                                             |
 | `DASHBOARD_SESSION_LIFETIME`     | Optional, seconds: a session's longest life (default 8 hours)       |
 | `DASHBOARD_SESSION_IDLE_TIMEOUT` | Optional, seconds: how long a session lasts unused (default 1 hour) |
+
+**Every tenant.** With `DASHBOARD_CLIENT_KEY`, one deployment serves every tenant of Clavia on that tenant's own
+management host: `management.{slug}.{domain}/dashboard` signs in with `auth.{slug}.{domain}` and its `clavia-dashboard`
+client, which authenticates by this key (`private_key_jwt`). The public half is served at
+`{DASHBOARD_URL}/.well-known/jwks.json`; point Clavia's `CLAVIA_DASHBOARD_JWKS_URI` at it, then run
+`bin/clavia dashboard:register` (Clavia's `docs/PRODUCTION.md` §7). Make the key with
+`node -e 'const {privateKey}=require("crypto").generateKeyPairSync("ec",{namedCurve:"P-256"});console.log(JSON.stringify({...privateKey.export({format:"jwk"}),kid:"dashboard-1"}))'`.
+The system tenant's client keeps `CLAVIA_CLIENT_SECRET` while it is set; once Clavia runs
+`dashboard:register --include-system`, set `CLAVIA_CLIENT_ID=clavia-dashboard` and remove the secret.
 
 The settings are checked when the first request needs them, not at build time. The same build
 therefore runs in every environment.

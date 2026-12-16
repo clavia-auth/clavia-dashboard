@@ -4,10 +4,10 @@ import { Fragment } from "react";
 
 import { Badge, Card, Identifier, Notice } from "@/components/clavia";
 import { authorizationApiAudience, endpointsOverview, type Spec } from "@/core/endpoints";
-import { config } from "@/server/config";
 import { discovery } from "@/server/discovery";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
+import { site } from "@/server/site";
 
 export const metadata: Metadata = { title: "Endpoints" };
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Endpoints" };
  * then every endpoint the document publishes, what Clavia serves on the Management API's host, and what it supports.
  */
 export default async function EndpointsPage() {
-  const settings = config();
+  const settings = await site();
   const [published, authorizationApi] = await Promise.all([
     discovery(),
     authorizationApiRegistered(settings.managementApi),

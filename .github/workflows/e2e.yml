@@ -79,7 +79,9 @@ jobs:
 
       - name: Resolve the stack's names
         if: steps.changes.outputs.code == 'true'
-        run: echo '127.0.0.1 clavia.test auth.clavia.test management.clavia.test' | sudo tee -a /etc/hosts
+        run: >-
+          echo '127.0.0.1 clavia.test auth.clavia.test management.clavia.test auth.acme.clavia.test
+          management.acme.clavia.test' | sudo tee -a /etc/hosts
 
       - name: Start the stack
         if: steps.changes.outputs.code == 'true'

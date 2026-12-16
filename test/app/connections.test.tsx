@@ -25,6 +25,10 @@ vi.mock("@/server/pages", () => ({
 vi.mock("@/server/config", () => ({
   config: () => ({ managementApi: new URL("https://management.clavia.test/api/v1") }),
 }));
+// The tenant the request is for: the system tenant, as these settings describe it.
+vi.mock("@/server/site", () => ({
+  site: () => Promise.resolve({ managementApi: new URL("https://management.clavia.test/api/v1") }),
+}));
 vi.mock("@/app/(console)/connections/[name]/data", async (original) => ({
   ...(await original<typeof import("@/app/(console)/connections/[name]/data")>()),
   renderedAt: () => NOW,

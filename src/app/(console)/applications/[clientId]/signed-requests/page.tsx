@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
-import { config } from "@/server/config";
 import { signedIn } from "@/server/operator";
 
 import { applicationById } from "../data";
 import { KeysCard } from "./keys-card";
 import { RequestsCard } from "./requests-card";
+import { site } from "@/server/site";
 
 export const metadata: Metadata = { title: "Signed requests" };
 
@@ -43,7 +43,7 @@ export default async function ApplicationSignedRequestsPage({ params }: { params
         requirePushed={client.require_pushed_authorization_requests}
         hasKeys={client.jwks !== null || client.jwks_uri !== null}
         editable={editable}
-        dashboard={client.client_id === config().clientId}
+        dashboard={client.client_id === (await site()).clientId}
       />
     </>
   );

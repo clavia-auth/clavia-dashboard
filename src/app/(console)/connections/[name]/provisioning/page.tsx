@@ -15,13 +15,13 @@ import {
   tokenState,
 } from "@/core/connections";
 import type { ProvisioningToken } from "@/core/management/schemas";
-import { config } from "@/server/config";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
 import { connectionByName, renderedAt } from "../data";
 import { IssueTokenDialog } from "./issue-token-dialog";
 import { RevokeTokenButton } from "./revoke-token-button";
+import { site } from "@/server/site";
 
 export const metadata: Metadata = { title: "Provisioning" };
 
@@ -79,7 +79,7 @@ export default async function ProvisioningPage({ params }: { params: Promise<{ n
         <dl className="cl-facts">
           <dt>SCIM base URL</dt>
           <dd>
-            <Identifier value={scimBaseUrl(config().managementApi)} />
+            <Identifier value={scimBaseUrl((await site()).managementApi)} />
           </dd>
         </dl>
       </Card>

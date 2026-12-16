@@ -33,6 +33,8 @@ vi.mock("@/server/operator", () => ({
 }));
 vi.mock("@/server/load", () => ({ find: <T,>(read: Promise<T>) => read, load: <T,>(read: Promise<T>) => read }));
 vi.mock("@/server/config", () => ({ config: () => ({ clientId: "dashboard" }) }));
+// The tenant the request is for: the system tenant, as these settings describe it.
+vi.mock("@/server/site", () => ({ site: () => Promise.resolve({ clientId: "dashboard" }) }));
 vi.mock("@/server/claims-preview", () => ({ previewClaims: async () => ({ status: "idle" }) }));
 vi.mock("@/server/audit-names", () => ({
   auditNames: async () => ({

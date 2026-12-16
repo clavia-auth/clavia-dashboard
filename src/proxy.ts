@@ -1,9 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { clavia } from "@/server/container";
+import { claviaFor } from "@/server/container";
+import { siteFor } from "@/server/site";
 
-/** Pages a browser without a session may open: signing in and out, and the signed-out page. */
-const PUBLIC = [/^\/auth\//, /^\/signed-out$/];
+/**
+ * Pages a browser without a session may open: signing in and out, the signed-out page, and the key set Clavia reads
+ * the dashboard's public key from.
+ */
+const PUBLIC = [/^\/auth\//, /^\/signed-out$/, /^\/\.well-known\/jwks\.json$/];
 
 /**
  * Every dashboard response gets a Content-Security-Policy with a fresh nonce, which Next.js
@@ -18,8 +22,15 @@ const PUBLIC = [/^\/auth\//, /^\/signed-out$/];
 export function proxy(request: NextRequest): NextResponse {
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC.some((pattern) => pattern.test(path));
+  // The tenant the host stands for (`core/site.ts`); a host that stands for none is not found, but for the signed-out
+  // page, which names no tenant and is what a health check asks for on the container's own address.
+  const host = request.headers.get("host");
+  const clavia = claviaFor(host);
+  if (clavia === null && path !== "/signed-out") {
+    return new NextResponse("Not found.", { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
 
-  if (!isPublic && request.method === "GET" && !clavia().core.hasSessionCookie(request)) {
+  if (clavia !== null && !isPublic && request.method === "GET" && !clavia.core.hasSessionCookie(request)) {
     const signIn = request.nextUrl.clone();
     signIn.pathname = "/auth/sign-in";
     signIn.search = "";
@@ -32,7 +43,7 @@ export function proxy(request: NextRequest): NextResponse {
   }
 
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64");
-  const policy = contentSecurityPolicy(nonce);
+  const policy = contentSecurityPolicy(nonce, siteFor(host)?.issuer.origin ?? null);
   const forwarded = new Headers(request.headers);
   forwarded.set("x-nonce", nonce);
   forwarded.set("x-dashboard-path", path + request.nextUrl.search);
@@ -44,9 +55,10 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
-function contentSecurityPolicy(nonce: string): string {
+/** The policy, form posts allowed to leave for `issuerOrigin` alone: the issuer of the tenant the host stands for. */
+function contentSecurityPolicy(nonce: string, issuerOrigin: string | null): string {
   const development = process.env.NODE_ENV === "development";
-  const issuer = process.env.CLAVIA_ISSUER === undefined ? "" : ` ${new URL(process.env.CLAVIA_ISSUER).origin}`;
+  const issuer = issuerOrigin === null ? "" : ` ${issuerOrigin}`;
 
   return [
     "default-src 'self'",

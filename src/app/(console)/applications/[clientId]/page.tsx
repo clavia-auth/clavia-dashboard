@@ -3,11 +3,11 @@ import Link from "next/link";
 
 import { RelativeTime } from "@/components/app/relative-time";
 import { Notice } from "@/components/clavia";
-import { config } from "@/server/config";
 import { signedIn } from "@/server/operator";
 
 import { applicationById } from "./data";
 import { SettingsForm } from "./settings-form";
+import { site } from "@/server/site";
 
 /**
  * The Settings tab: how the application came in when it registered itself, what a machine may call, then its settings
@@ -61,7 +61,7 @@ export default async function ApplicationSettingsPage({ params }: { params: Prom
       <SettingsForm
         client={client}
         editable={operator.can("update:clients")}
-        dashboard={client.client_id === config().clientId}
+        dashboard={client.client_id === (await site()).clientId}
       />
     </>
   );

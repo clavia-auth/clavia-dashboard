@@ -30,6 +30,8 @@ vi.mock("next/cache", () => ({
   },
 }));
 vi.mock("@/server/config", () => ({ config: () => ({ clientId: "clavia-dashboard" }) }));
+// The tenant the request is for: the system tenant, as these settings describe it.
+vi.mock("@/server/site", () => ({ site: () => Promise.resolve({ clientId: "clavia-dashboard" }) }));
 vi.mock("@/server/load", () => ({ find: <T,>(read: Promise<T>) => read, load: <T,>(read: Promise<T>) => read }));
 vi.mock("@/server/operator", () => ({
   signedIn: async () => ({

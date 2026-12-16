@@ -139,9 +139,18 @@ The Management API is reached only through the `ManagementApi` port. A page neve
 
 ## Authentication and sessions
 
-The dashboard is a confidential OAuth client of Clavia (`client_secret_basic`), and signs operators in with
-`@clavia-auth/next` on `@clavia-auth/core` (`server/container.ts`): `appUrl` is `DASHBOARD_URL`'s origin and
-`basePath` its path (`/dashboard`), so the SDK's routes are `/dashboard/auth/…`. The flow, as the SDK runs it:
+The dashboard is a confidential OAuth client of every Clavia tenant it serves, and signs operators in with
+`@clavia-auth/next` on `@clavia-auth/core` (`server/container.ts`). **The tenant is the host's** (`core/site.ts`,
+`server/site.ts`): `DASHBOARD_URL`'s host is the system tenant's, with `CLAVIA_ISSUER`, `CLAVIA_CLIENT_ID` and
+`CLAVIA_MANAGEMENT_API`; with `DASHBOARD_CLIENT_KEY`, `management.{slug}.{root}` is the tenant `slug`'s, with
+`https://auth.{slug}.{root}`, the client `clavia-dashboard` and `https://management.{slug}.{root}/api/v1/`, once that
+issuer's discovery names itself (else the dashboard's `404`, as for any other host). Every page reads the tenant with
+`site()`, never the settings' issuer, Management API or client. Two SDK clients: the system tenant's (`client_secret_basic`
+while `CLAVIA_CLIENT_SECRET` is set, else the key) and every other tenant's (`issuerFor`, `private_key_jwt` by the
+key, the tenant's Management API as `audience`); `claviaFor(host)` picks one, the routes, the proxy and the Data Access
+Layer alike. The key's public half is `GET /.well-known/jwks.json`. A session is the issuer's that made it: the SDK
+serves it on that host alone. `appUrl` is the tenant's management origin and `basePath` `DASHBOARD_URL`'s path
+(`/dashboard`), so the SDK's routes are `/dashboard/auth/…`. The flow, as the SDK runs it:
 
 1. **`GET /auth/sign-in`** sends the browser to Clavia: PKCE (S256), a state and a nonce, a pushed request,
    `openid profile email` plus every management scope, the Management API as `audience`. The attempt is kept
