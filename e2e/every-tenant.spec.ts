@@ -32,10 +32,11 @@ test.describe("the dashboard of every tenant", () => {
       // Signed in with acme's issuer, back on acme's host.
       expect(new URL(page.url()).host).toBe(ACME.host);
       await page.goto(new URL(`${ACME.pathname}/users?q=${encodeURIComponent(acmeEmail)}`, ACME).href);
-      await expect(page.getByText(acmeEmail)).toBeVisible();
+      await expect(page.getByRole("row").filter({ hasText: acmeEmail })).toHaveCount(1);
       await page.goto(new URL(`${ACME.pathname}/users?q=${encodeURIComponent(systemEmail)}`, ACME).href);
-      await expect(page.getByRole("heading", { level: 1, name: "Users" })).toBeVisible();
-      await expect(page.getByText(systemEmail)).toHaveCount(0);
+      // Searched for, and found nowhere: the page says so, repeating the address, and lists nobody.
+      await expect(page.getByRole("heading", { name: "No match" })).toBeVisible();
+      await expect(page.getByRole("row").filter({ hasText: systemEmail })).toHaveCount(0);
 
       // Acme's session handle, carried by hand to the system tenant's host, is no session there: sign in again.
       const handle = (await context.cookies(ACME.href)).find((cookie) => cookie.name === "__Host-clavia_session");
