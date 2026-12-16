@@ -7,7 +7,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
-## [0.18.0] - 2026-12-16
+## [0.18.0] - 2026-12-17
 
 **Every tenant of Clavia, from one dashboard.** The dashboard serves each tenant on that tenant's own management
 host, signing its operators in with that tenant's issuer and a client Clavia registers there, authenticated by the
