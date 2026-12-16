@@ -22,14 +22,15 @@ const PUBLIC = [/^\/auth\//, /^\/signed-out$/, /^\/\.well-known\/jwks\.json$/];
 export function proxy(request: NextRequest): NextResponse {
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC.some((pattern) => pattern.test(path));
-  // The tenant the host stands for (`core/site.ts`); a host that stands for none is not found.
+  // The tenant the host stands for (`core/site.ts`); a host that stands for none is not found, but for the signed-out
+  // page, which names no tenant and is what a health check asks for on the container's own address.
   const host = request.headers.get("host");
   const clavia = claviaFor(host);
-  if (clavia === null) {
+  if (clavia === null && path !== "/signed-out") {
     return new NextResponse("Not found.", { status: 404, headers: { "Cache-Control": "no-store" } });
   }
 
-  if (!isPublic && request.method === "GET" && !clavia.core.hasSessionCookie(request)) {
+  if (clavia !== null && !isPublic && request.method === "GET" && !clavia.core.hasSessionCookie(request)) {
     const signIn = request.nextUrl.clone();
     signIn.pathname = "/auth/sign-in";
     signIn.search = "";
