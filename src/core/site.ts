@@ -33,6 +33,23 @@ export type SiteSettings = Readonly<{
   tenants: boolean;
 }>;
 
+/**
+ * The Management API's scopes only the system tenant's defines (Clavia's `ManagementPermission::isTheSystemTenants()`):
+ * the tenants themselves. Another tenant's Management API defines none of them, and Clavia refuses a request for a scope
+ * nothing defines (`invalid_scope`), so the dashboard asks another tenant for the rest alone.
+ */
+export const SYSTEM_TENANT_SCOPES: readonly string[] = [
+  "create:tenants",
+  "read:tenants",
+  "update:tenants",
+  "delete:tenants",
+];
+
+/** What the dashboard asks a tenant other than the system one for, of `requested`: all but the system tenant's own. */
+export function otherTenantScopes(requested: readonly string[]): readonly string[] {
+  return requested.filter((scope) => !SYSTEM_TENANT_SCOPES.includes(scope));
+}
+
 /** The dashboard's client in every tenant but the system one, as Clavia registers it (`dashboard:register`). */
 export const TENANT_CLIENT_ID = "clavia-dashboard";
 

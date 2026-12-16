@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rootDomain, siteOf, type SiteSettings, TENANT_CLIENT_ID } from "@/core/site";
+import { otherTenantScopes, rootDomain, siteOf, type SiteSettings, TENANT_CLIENT_ID } from "@/core/site";
 
 const SETTINGS: SiteSettings = {
   issuer: new URL("https://auth.example.com"),
@@ -62,5 +62,11 @@ describe("the tenant a host stands for", () => {
     expect(rootDomain(custom)).toBeNull();
     expect(siteOf("management.acme.example.com", custom)).toBeNull();
     expect(rootDomain(SETTINGS)).toBe("example.com");
+  });
+
+  it("asks another tenant for every scope but the tenants', which its Management API does not define", () => {
+    const requested = ["openid", "read:users", "read:tenants", "create:tenants", "update:tenants", "delete:tenants"];
+
+    expect(otherTenantScopes(requested)).toEqual(["openid", "read:users"]);
   });
 });

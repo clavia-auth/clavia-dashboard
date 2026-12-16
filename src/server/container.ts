@@ -12,6 +12,7 @@ import { OpenFgaModelLanguage } from "@/adapters/openfga/openfga-model-language"
 import type { ModelLanguage } from "@/core/authorization/model-language";
 import type { ProviderMetadata } from "@/core/endpoints";
 import { MANAGEMENT_SCOPES } from "@/core/management/schemas";
+import { otherTenantScopes } from "@/core/site";
 import type { ManagementApi } from "@/core/management/management-api";
 
 import { config } from "./config";
@@ -102,6 +103,8 @@ function services(): Services {
       : createClavia({
           ...shared,
           clientKey,
+          // Every tenant here is another than the system one: none defines the tenants' own scopes.
+          scopes: otherTenantScopes(REQUESTED_SCOPES),
           // The tenant of the request's host, with its own client and Management API; none for the system tenant's
           // host, which `system` serves.
           issuerFor: (request) => {
