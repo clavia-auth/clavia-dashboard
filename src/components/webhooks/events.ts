@@ -27,6 +27,7 @@ const CONFIGURATION = [
   "Initial access tokens",
   "Provisioning tokens",
   "Webhooks",
+  "Tenants",
   "Passkeys",
 ] as const;
 const ACTIVITY = ["Sign-in", "Consent", "Tokens"] as const;

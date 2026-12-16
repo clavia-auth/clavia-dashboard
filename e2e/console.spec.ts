@@ -12,6 +12,7 @@ const SECTIONS = [
   { path: "keys", heading: "Keys" },
   { path: "audit", heading: "Audit log" },
   { path: "webhooks", heading: "Webhooks" },
+  { path: "tenants", heading: "Tenants" },
   { path: "endpoints", heading: "Endpoints" },
   { path: "tools/session", heading: "Your session" },
   { path: "tools/token-inspector", heading: "Token inspector" },

@@ -13,6 +13,7 @@ import type {
   ClientGrant,
   ClientWithSecret,
   Connection,
+  CreatedTenant,
   ConnectionCreate,
   ConnectionUpdate,
   EffectivePermission,
@@ -38,6 +39,9 @@ import type {
   Role,
   RoleCreate,
   RoleUpdate,
+  Tenant,
+  TenantCreate,
+  TenantUpdate,
   RoleWithPermissions,
   SamlKey,
   SamlKeyRotation,
@@ -85,6 +89,7 @@ export interface ManagementApi {
   readonly initialAccessTokens: InitialAccessTokensApi;
   readonly provisioningTokens: ProvisioningTokensApi;
   readonly webhooks: WebhooksApi;
+  readonly tenants: TenantsApi;
   readonly auditEvents: AuditEventsApi;
 }
 
@@ -310,6 +315,21 @@ export interface WebhooksApi {
   test(webhookId: string): Promise<void>;
   /** Newest first, kept seven days after they end. Never a body. */
   deliveries(webhookId: string, query?: Omit<ListQuery, "search">): Promise<Page<WebhookDelivery>>;
+}
+
+/**
+ * The tenants of this instance, on the system tenant's Management API alone (anywhere else Clavia answers `404`).
+ * Newest first, the system tenant included; the search reads the slug and the name.
+ */
+export interface TenantsApi {
+  list(query?: ByIdsQuery): Promise<Page<Tenant>>;
+  get(tenantId: string): Promise<Tenant>;
+  /** Its bootstrap client's secret is in this answer alone. A slug another tenant has is `conflict`. */
+  create(tenant: TenantCreate): Promise<CreatedTenant>;
+  /** Renames it: the slug never changes. */
+  update(tenantId: string, changes: TenantUpdate): Promise<Tenant>;
+  /** The tenant and everything of it; the system tenant is refused (`conflict`). */
+  delete(tenantId: string): Promise<void>;
 }
 
 /** A page of roles: `resourceServer` keeps those granting at least one permission on that API, by its id. */

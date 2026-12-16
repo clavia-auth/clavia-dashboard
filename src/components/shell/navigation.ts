@@ -3,7 +3,7 @@ import type { Route } from "next";
 import type { ManagementScope } from "@/core/management/schemas";
 
 /** The groups the navigation sorts sections into, in the order it shows them; null heads no group. */
-export const GROUPS = [null, "People", "Apps & APIs", "Security", "Developers"] as const;
+export const GROUPS = [null, "People", "Apps & APIs", "Security", "Developers", "Instance"] as const;
 
 export type Group = (typeof GROUPS)[number];
 
@@ -22,6 +22,7 @@ export type Section = Readonly<{
     | "tokens"
     | "audit"
     | "webhooks"
+    | "tenants"
     | "endpoints"
     | "session"
     | "authorize"
@@ -145,6 +146,14 @@ export const SECTIONS: readonly Section[] = [
     needs: null,
     description: "The token your session acts with",
     group: "Developers",
+  },
+  {
+    title: "Tenants",
+    href: "/tenants",
+    icon: "tenants",
+    needs: "read:tenants",
+    description: "Identity providers of this instance, each with its own accounts and keys",
+    group: "Instance",
   },
 ];
 

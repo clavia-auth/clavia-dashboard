@@ -141,6 +141,7 @@ const CONTRACT_TARGETS = {
   initial_access_token: "5d0e3c1a-7b2f-4e9d-8a6c-0f1e2d3cb81f",
   provisioning_token: "9d1e0000-0000-4000-8000-00000000000a",
   webhook: "6b0e5c9a-2f4d-4a1e-9b3c-7d8e9f0a1b2c",
+  tenant: "8d1f4b6e-2a7c-4e93-b5d0-6c3a9f1e7b24",
 } satisfies Record<AuditTargetType, string>;
 
 /** A value as Verbatim prints it: hyphens kept with the character after them. */
@@ -354,6 +355,7 @@ describe("an event's row", () => {
     );
     expect(targetHref("provisioning_token", "t")).toBeNull();
     expect(targetHref("webhook", "w1")).toBe("/webhooks/w1");
+    expect(targetHref("tenant", "t1")).toBe("/tenants/t1");
     expect(
       auditRow(event({ target: { type: "webhook", id: "6b0e5c9a-2f4d-4a1e-9b3c-7d8e9f0a1b2c" } }), NAMES).target,
     ).toMatchObject({ label: "SIEM export", sub: "Webhook" });

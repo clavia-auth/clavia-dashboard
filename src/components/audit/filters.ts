@@ -92,6 +92,9 @@ export const EVENT_CATEGORIES: readonly EventCategory[] = [
       "webhook.secret_rotated",
       "webhook.tested",
       "webhook.disabled",
+      "tenant.created",
+      "tenant.updated",
+      "tenant.deleted",
     ],
   },
   {

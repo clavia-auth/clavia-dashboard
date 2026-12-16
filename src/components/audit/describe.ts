@@ -96,6 +96,9 @@ const EVENT_TYPES: Readonly<Record<AuditEventType, EventDescription>> = {
   "webhook.tested": { label: "Webhook tested", group: "Webhooks", tone: "neutral" },
   "webhook.disabled": { label: "Webhook switched off", group: "Webhooks", tone: "danger" },
   "webhook.enabled": { label: "Webhook switched on", group: "Webhooks", tone: "positive" },
+  "tenant.created": { label: "Tenant created", group: "Tenants", tone: "positive" },
+  "tenant.updated": { label: "Tenant renamed", group: "Tenants", tone: "neutral" },
+  "tenant.deleted": { label: "Tenant deleted", group: "Tenants", tone: "danger" },
 };
 
 export type Tone = "neutral" | "positive" | "warning" | "danger";
@@ -135,6 +138,7 @@ const TARGET_TYPES: Readonly<Record<AuditTargetType, string>> = {
   initial_access_token: "Initial access token",
   provisioning_token: "Provisioning token",
   webhook: "Webhook",
+  tenant: "Tenant",
 };
 
 /** What kind of thing an event's target is, in a word or two; a kind the dashboard does not know by its own name. */
@@ -150,9 +154,9 @@ export function isTargetType(value: string): value is AuditTargetType {
 }
 
 /**
- * Where an event's target lives in the dashboard. A user, an application, an API, a role, a sign-in method and a
- * webhook have a page of their own; a key, an initial access token and a provisioning token are a row of a list, so
- * the link is to that list (a provisioning token's, its sign-in method's Provisioning tab, when the event names the
+ * Where an event's target lives in the dashboard. A user, an application, an API, a role, a sign-in method, a webhook
+ * and a tenant have a page of their own; a key, an initial access token and a provisioning token are a row of a list,
+ * so the link is to that list (a provisioning token's, its sign-in method's Provisioning tab, when the event names the
  * method). Null for a kind the dashboard does not know.
  */
 export function targetHref(type: string, id: string, details: AuditEvent["details"] = {}): Route | null {
@@ -170,6 +174,8 @@ export function targetHref(type: string, id: string, details: AuditEvent["detail
       return own("/connections");
     case "webhook":
       return own("/webhooks");
+    case "tenant":
+      return own("/tenants");
     case "signing_key":
       return "/keys";
     case "encryption_key":
