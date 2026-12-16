@@ -7,8 +7,28 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-17
+
+**Every tenant of Clavia, from one dashboard.** The dashboard serves each tenant on that tenant's own management
+host, signing its operators in with that tenant's issuer and a client Clavia registers there, authenticated by the
+dashboard's key. The system tenant's operators also get a Tenants page. Needs Clavia 0.18, released with it; there
+is no dashboard 0.17.
+
+**Upgrading from 0.16**: nothing is required: with its settings as they are, the dashboard serves the system tenant
+as before. To serve every tenant, give it a key and register it with Clavia:
+
+1. Make a key and set `DASHBOARD_CLIENT_KEY` (the README says how).
+2. At Clavia, set `CLAVIA_DASHBOARD_JWKS_URI` to `{DASHBOARD_URL}/.well-known/jwks.json` and run
+   `bin/clavia dashboard:register` (Clavia's `docs/PRODUCTION.md` §7).
+3. When ready, `bin/clavia dashboard:register --include-system` at Clavia, then `CLAVIA_CLIENT_ID=clavia-dashboard`
+   here and no `CLAVIA_CLIENT_SECRET`. The secret is accepted for the system tenant for one minor version.
+
 ### Added
 
+- **Tenants** (#266), for the system tenant's operators (`read:tenants`, which its Management API alone holds): the
+  list, creating one (its bootstrap client's secret shown once, with where to use it and how the administrator's
+  invitation went), renaming one, and deleting one with its slug typed, never the system tenant. The audit log names
+  the tenant events and links a tenant to its page, and webhooks may hear them.
 - **Every tenant on its own host** (#267): with `DASHBOARD_CLIENT_KEY`, the dashboard serves each tenant of Clavia on
   `management.{slug}.{domain}/dashboard`, signing its operators in with that tenant's issuer and its `clavia-dashboard`
   client, authenticated by the key (`private_key_jwt`); every page names that tenant's issuer, Management API and
@@ -904,7 +924,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.16.0...v0.18.0
 [0.16.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.0...v0.15.1
