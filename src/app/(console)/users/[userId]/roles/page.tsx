@@ -11,24 +11,35 @@ import { RolesEditor } from "../../../roles-editor";
 import { replaceRoles } from "../../actions";
 import { userById } from "../data";
 import { callName } from "../words";
+import { OrganizationFilter } from "./organization-filter";
 
 export const metadata: Metadata = { title: "Roles" };
 
 /**
  * The roles the person holds and everything they grant, API by API. The Management API lists the roles held, not
- * how each came to be held (by an operator or through a directory group), so the tab does not say it.
+ * how each came to be held (by an operator or through a directory group), so the tab does not say it. What they may do
+ * is shown everywhere, or within one of their organizations (`?organization=`), where the roles given there count too.
  */
-export default async function UserRolesPage({ params }: { params: Promise<{ userId: string }> }) {
+export default async function UserRolesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ userId: string }>;
+  searchParams: Promise<{ organization?: string }>;
+}) {
   const { operator, api } = await signedIn();
   if (!operator.can("read:roles")) {
     return <Restricted scope="read:roles" what="roles" />;
   }
-  const { userId } = await params;
+  const [{ userId }, { organization: asked }] = await Promise.all([params, searchParams]);
   const canChange = operator.can("update:roles");
+  const organizations = operator.can("read:organizations") ? await find(api.users.organizations(userId)) : [];
+  // Only one of theirs: any other id names nothing they belong to, so the card shows everywhere.
+  const within = organizations.find((organization) => organization.id === asked);
   const [user, held, permissions, all] = await Promise.all([
     userById(userId),
     find(api.users.roles(userId)),
-    find(api.users.permissions(userId)),
+    find(api.users.permissions(userId, within?.id)),
     canChange ? load(api.roles.list({ perPage: 100 })) : null,
   ]);
   const name = callName(user);
@@ -81,8 +92,22 @@ export default async function UserRolesPage({ params }: { params: Promise<{ user
         )}
       </Card>
       <Card
-        title={`What ${name} may do`}
-        description="Every permission these roles grant, and which role grants it."
+        title={within === undefined ? `What ${name} may do` : `What ${name} may do in ${within.display_name}`}
+        description={
+          within === undefined
+            ? "Every permission these roles grant, and which role grants it."
+            : `When a request names ${within.display_name}: what their roles grant, with the roles given them there.`
+        }
+        actions={
+          organizations.length > 0 ? (
+            <OrganizationFilter
+              organizations={organizations.map((organization) => ({
+                id: organization.id,
+                name: organization.display_name,
+              }))}
+            />
+          ) : undefined
+        }
         flush
       >
         {rows.length === 0 ? (

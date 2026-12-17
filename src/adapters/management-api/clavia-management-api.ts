@@ -96,7 +96,9 @@ export class ClaviaManagementApi implements ManagementApi {
       unlinkIdentity: (userId, connection) => call(api.users.unlinkIdentity(userId, connection)),
       roles: (userId) => call(api.users.listRoles(userId)),
       replaceRoles: (userId, roleIds) => call(api.users.setRoles(userId, { role_ids: [...roleIds] })),
-      permissions: (userId) => call(api.users.listPermissions(userId)),
+      permissions: (userId, organizationId) =>
+        call(api.users.listPermissions(userId, organizationId === undefined ? {} : { organization: organizationId })),
+      organizations: (userId) => call(api.users.listOrganizations(userId)),
     };
 
     this.clients = {

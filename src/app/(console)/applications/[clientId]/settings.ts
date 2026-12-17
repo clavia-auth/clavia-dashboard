@@ -1,5 +1,5 @@
 import { keepEdits } from "@/core/drafts";
-import type { AuthMethod, Client, GrantType, MfaPolicy } from "@/core/management/schemas";
+import type { AuthMethod, Client, GrantType, MfaPolicy, OrganizationUsage } from "@/core/management/schemas";
 import { MFA_POLICIES } from "@/core/mfa-policy";
 
 import { GRANTS } from "../kinds";
@@ -7,7 +7,8 @@ import { GRANTS } from "../kinds";
 /**
  * The rules of an application's Settings tab, apart from React so they are tested on their own: what the form holds,
  * which of its fields count as changes, what the change bar says of them, and which changes ask first because they
- * can stop an application already live from working (tightening DPoP, PAR or the sign-in strength), with what they break.
+ * can stop an application already live from working (tightening DPoP, PAR, the sign-in strength or how it names an
+ * organization), with what they break.
  */
 
 /** The form as the operator edits it: lists as the text of their textareas, one URL a line. */
@@ -23,6 +24,7 @@ export type SettingsDraft = {
   mfa_policy: MfaPolicy;
   dpop_bound_access_tokens: boolean;
   require_pushed_authorization_requests: boolean;
+  organization_usage: OrganizationUsage;
 };
 
 export type SettingName = keyof SettingsDraft;
@@ -40,6 +42,7 @@ type SettingValues = {
   mfa_policy: MfaPolicy;
   dpop_bound_access_tokens: boolean;
   require_pushed_authorization_requests: boolean;
+  organization_usage: OrganizationUsage;
 };
 
 /** The settings of the page, in the order the page shows them. */
@@ -52,6 +55,7 @@ export const SETTINGS = [
   "require_pkce",
   "dpop_bound_access_tokens",
   "require_pushed_authorization_requests",
+  "organization_usage",
   "post_logout_redirect_uris",
   "backchannel_logout_uri",
   "backchannel_logout_session_required",
@@ -69,6 +73,7 @@ export const SETTING_LABELS: Readonly<Record<SettingName, string>> = {
   mfa_policy: "Sign-in strength",
   dpop_bound_access_tokens: "Require DPoP",
   require_pushed_authorization_requests: "Require PAR",
+  organization_usage: "Organizations",
 };
 
 /** How the change bar names a sign-in strength, after "Sign-in strength:". */
@@ -77,6 +82,16 @@ const STRENGTH_WORDS: Readonly<Record<MfaPolicy, string>> = {
   required: "a second factor",
   phishing_resistant: "a passkey",
 };
+
+/** How the change bar names how requests name an organization, after "Organizations:". */
+const ORGANIZATION_WORDS: Readonly<Record<OrganizationUsage, string>> = {
+  deny: "never named",
+  allow: "may be named",
+  require: "always named",
+};
+
+/** From the loosest to the strictest: `allow` refuses nothing, `deny` refuses requests naming one, `require` asks. */
+const ORGANIZATION_USAGES: readonly OrganizationUsage[] = ["allow", "deny", "require"];
 
 const AUTH_METHOD_WORDS: Readonly<Partial<Record<AuthMethod, string>>> = {
   client_secret_basic: "Authorization header",
@@ -97,6 +112,7 @@ export function draftOf(client: Client): SettingsDraft {
     mfa_policy: client.mfa_policy,
     dpop_bound_access_tokens: client.dpop_bound_access_tokens,
     require_pushed_authorization_requests: client.require_pushed_authorization_requests,
+    organization_usage: client.organization_usage,
   };
 }
 
@@ -166,6 +182,12 @@ export function isInPlay(
       return context.confidential && signsPeopleIn(draft);
     case "require_pushed_authorization_requests":
       return signsPeopleIn(draft);
+    case "organization_usage":
+      return (
+        signsPeopleIn(draft) ||
+        draft.grant_types.includes("urn:ietf:params:oauth:grant-type:device_code") ||
+        client.organization_usage !== "deny"
+      );
     case "post_logout_redirect_uris":
     case "backchannel_logout_uri":
     case "backchannel_logout_session_required":
@@ -207,6 +229,8 @@ function describe(setting: SettingName, before: SettingValues, after: SettingVal
   switch (setting) {
     case "mfa_policy":
       return `${label}: ${STRENGTH_WORDS[before.mfa_policy]} → ${STRENGTH_WORDS[after.mfa_policy]}`;
+    case "organization_usage":
+      return `${label}: ${ORGANIZATION_WORDS[before.organization_usage]} → ${ORGANIZATION_WORDS[after.organization_usage]}`;
     case "token_endpoint_auth_method":
       return `${label}: ${AUTH_METHOD_WORDS[before.token_endpoint_auth_method] ?? before.token_endpoint_auth_method} → ${
         AUTH_METHOD_WORDS[after.token_endpoint_auth_method] ?? after.token_endpoint_auth_method
@@ -257,6 +281,8 @@ export function consequencesOf(client: Client, draft: SettingsDraft, changes: re
         return values.require_pushed_authorization_requests ? [parOn(name)] : [];
       case "mfa_policy":
         return STRENGTH(values.mfa_policy) > STRENGTH(client.mfa_policy) ? [stronger(name, values.mfa_policy)] : [];
+      case "organization_usage":
+        return organizationConsequence(name, client.organization_usage, values.organization_usage);
       default:
         return [];
     }
@@ -299,6 +325,37 @@ function stronger(name: string, policy: MfaPolicy): Consequence {
       : `Sign-ins through ${name} by people who cannot give a second factor, such as someone whose address is not confirmed and who has none.`,
     keeps: "The refresh tokens it holds now, and the sessions they came from.",
   };
+}
+
+/**
+ * Narrowing how requests name an organization refuses requests that worked: `deny` refuses those naming one, `require`
+ * those of a device naming none, and asks everyone else to choose. Allowing one refuses nothing.
+ */
+function organizationConsequence(name: string, before: OrganizationUsage, after: OrganizationUsage): Consequence[] {
+  if (ORGANIZATION_USAGES.indexOf(after) <= ORGANIZATION_USAGES.indexOf(before) && after !== "deny") return [];
+  if (after === "deny") {
+    return before === "deny"
+      ? []
+      : [
+          {
+            setting: "organization_usage",
+            summary: `A request from ${name} naming an organization is refused as soon as you save.`,
+            step: `${name}'s requests name no organization from then on: one that does is refused (invalid_request).`,
+            stops: `Sign-ins and device requests from ${name} naming an organization.`,
+            keeps: "Its sign-ins and device requests that name no organization.",
+          },
+        ];
+  }
+
+  return [
+    {
+      setting: "organization_usage",
+      summary: `Every request from ${name} must be for an organization from then on: people who sign in choose one, and a device naming none is refused.`,
+      step: `Each request from ${name} is for an organization: one naming none sends the person to choose among theirs after signing in, and a device request naming none is refused. Someone who belongs to none cannot sign in.`,
+      stops: `Sign-ins through ${name} by people who belong to no organization, and its device requests naming none.`,
+      keeps: "Sign-ins through it by people who belong to an organization, which they choose.",
+    },
+  ];
 }
 
 /** What the change bar says: how many changes, the one by name, and what saving does. */

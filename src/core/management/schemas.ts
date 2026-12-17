@@ -36,6 +36,11 @@ export type ClientRegistrationAccess = NonNullable<Client["registration"]>["acce
 export type ClaimMapping = Schemas["ClaimMapping"];
 export type ApplicationClaimMapping = Schemas["ApplicationClaimMapping"];
 export type ClientType = Schemas["ClientType"];
+/**
+ * Whether an application's requests name an organization (Clavia 0.19): `deny` (none, the default), `allow` (one may,
+ * answered for a member only), `require` (every one does, or the person chooses one after signing in).
+ */
+export type OrganizationUsage = Schemas["OrganizationUsage"];
 export type AuthMethod = Schemas["AuthMethod"];
 export type GrantType = Schemas["GrantType"];
 export type MfaPolicy = Schemas["MfaPolicy"];

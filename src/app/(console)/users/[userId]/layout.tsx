@@ -42,6 +42,7 @@ export default async function UserLayout({
   const tabs = [
     { label: "Profile", href: base as Route },
     ...(operator.can("read:roles") ? [{ label: "Roles", href: `${base}/roles` as Route }] : []),
+    ...(operator.can("read:organizations") ? [{ label: "Organizations", href: `${base}/organizations` as Route }] : []),
     { label: "Sessions", href: `${base}/sessions` as Route },
     { label: "Applications", href: `${base}/applications` as Route },
     {

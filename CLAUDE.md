@@ -387,7 +387,11 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   `MetadataForm`, the history) and Members (paged; `PeoplePicker` to add several at once; each member's Roles and
   Remove…). A member's page (`members/[userId]`) shows the roles given within the organization and changes them with the
   shared `RolesEditor`: Clavia gives and takes them one change at a time, so `replaceMemberRoles` sends the difference
-  (the new ones in one call, then each taken). More's Delete organization… asks for its name.
+  (the new ones in one call, then each taken). More's Delete organization… asks for its name. A person's page has an
+  Organizations tab (`users/[userId]/organizations`, `read:organizations`), and its Roles tab a choice of where
+  (`?organization=`, `OrganizationFilter`, among the person's own organizations only: any other id shows everywhere).
+  An application's Settings carry `organization_usage` in a card of its own; narrowing it (to never, or to always)
+  asks first, in `settings.ts`.
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's

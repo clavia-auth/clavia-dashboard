@@ -109,7 +109,7 @@ describe("which changes ask first", () => {
     return consequencesOf(app, draft, changesOf(app, draft, WEB));
   };
 
-  it("are DPoP, PAR and the sign-in strength, and nothing else", () => {
+  it("are DPoP, PAR, the sign-in strength and organizations, and nothing else", () => {
     const app = client();
 
     expect(asked(app, { name: "Reports", redirect_uris: "https://r.example/cb", require_pkce: false })).toEqual([]);
@@ -249,5 +249,44 @@ describe("the draft over a newer copy, after a save refused because the applicat
     const mine = edit(before, { name: "Reports" });
 
     expect(keptOver(draftOf(before), mine, draftOf(client({ name: "Acme Reporting" }))).name).toBe("Reports");
+  });
+});
+
+describe("whether requests name an organization", () => {
+  it("is in play for an application signing people in or devices, or one that names organizations already", () => {
+    const machine = client({ grant_types: ["client_credentials"] });
+
+    expect(isInPlay("organization_usage", client(), draftOf(client()), WEB)).toBe(true);
+    expect(isInPlay("organization_usage", machine, draftOf(machine), WEB)).toBe(false);
+    const allowing = client({ grant_types: ["client_credentials"], organization_usage: "allow" });
+    expect(isInPlay("organization_usage", allowing, draftOf(allowing), WEB)).toBe(true);
+  });
+
+  it("is described in words, and sent as Clavia takes it", () => {
+    const app = client();
+    const changes = changesOf(app, edit(app, { organization_usage: "allow" }), WEB);
+
+    expect(changes.map((change) => change.description)).toEqual(["Organizations: never named → may be named"]);
+    expect(patchOf(edit(app, { organization_usage: "allow" }), changes)).toEqual({ organization_usage: "allow" });
+  });
+
+  it("asks first when it refuses requests that worked: never naming one, or always", () => {
+    const ask = (before: "deny" | "allow" | "require", after: "deny" | "allow" | "require") => {
+      const app = client({ organization_usage: before });
+      const draft = edit(app, { organization_usage: after });
+
+      return consequencesOf(app, draft, changesOf(app, draft, WEB)).map((consequence) => consequence.summary);
+    };
+
+    expect(ask("deny", "allow")).toEqual([]);
+    expect(ask("require", "allow")).toEqual([]);
+    expect(ask("allow", "deny")).toEqual([
+      "A request from Acme Reports naming an organization is refused as soon as you save.",
+    ]);
+    expect(ask("require", "deny")).toHaveLength(1);
+    expect(ask("deny", "require")).toEqual([
+      "Every request from Acme Reports must be for an organization from then on: people who sign in choose one, and a device naming none is refused.",
+    ]);
+    expect(ask("allow", "require")).toHaveLength(1);
   });
 });
