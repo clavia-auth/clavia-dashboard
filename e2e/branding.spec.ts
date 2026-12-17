@@ -28,7 +28,7 @@ test.describe("branding", () => {
       await expect(page.getByText("Look saved.")).toBeVisible();
       await page.reload();
       await expect(page.getByLabel("Colour, as # and six hexadecimal digits")).toHaveValue("#0f766e");
-      await expect(page.getByRole("img", { name: "Your logo" })).toBeVisible();
+      await expect(page.getByRole("img", { name: "The logo", exact: true })).toBeVisible();
 
       // A stylesheet Clavia refuses is not kept, and says why; one it takes is shown as it keeps it.
       await page.getByRole("link", { name: "Stylesheet" }).click();

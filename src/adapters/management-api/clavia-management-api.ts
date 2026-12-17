@@ -296,6 +296,16 @@ export class ClaviaManagementApi implements ManagementApi {
       css: () => call(api.branding.getCustomCss()),
       setCss: (css) => call(api.branding.setCustomCss({ css })),
       removeCss: () => call(api.branding.removeCustomCss()),
+      organization: (organizationId) => call(api.branding.getOrganization(organizationId)),
+      updateOrganization: (organizationId, changes) => call(api.branding.updateOrganization(organizationId, changes)),
+      organizationLogo: async (organizationId) => {
+        const image = await call(api.branding.getOrganizationLogo(organizationId));
+
+        return { type: image.type || "application/octet-stream", bytes: await image.arrayBuffer() };
+      },
+      setOrganizationLogo: (organizationId, logo) =>
+        call(api.branding.setOrganizationLogo(organizationId, new Blob([logo.bytes], { type: logo.type }))),
+      removeOrganizationLogo: (organizationId) => call(api.branding.removeOrganizationLogo(organizationId)),
     };
 
     this.auditEvents = {

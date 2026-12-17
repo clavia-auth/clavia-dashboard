@@ -1055,6 +1055,33 @@ describe("ClaviaManagementApi", () => {
       expect(`${requests[1]?.method} ${requests[1]?.url}`).toBe(`DELETE ${base}/logo`);
     });
 
+    it("reads and changes an organization's look, and its logo", async () => {
+      const { requests, api } = server((request) =>
+        request.method === "GET" || request.method === "PATCH"
+          ? json({
+              display_name: "Initech",
+              accent_color: null,
+              page_background: { light: null, dark: null },
+              logo_version: null,
+            })
+          : new Response(null, { status: 204 }),
+      );
+      const organization = "https://management.clavia.test/api/v1/organizations/org_K4q8Zt2Lm6Xp9Wd3/branding";
+
+      await api.branding.organization("org_K4q8Zt2Lm6Xp9Wd3");
+      await api.branding.updateOrganization("org_K4q8Zt2Lm6Xp9Wd3", { accent_color: "#1f2a44" });
+      await api.branding.setOrganizationLogo("org_K4q8Zt2Lm6Xp9Wd3", { type: "image/png", bytes: new ArrayBuffer(4) });
+      await api.branding.removeOrganizationLogo("org_K4q8Zt2Lm6Xp9Wd3");
+
+      expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+        `GET ${organization}`,
+        `PATCH ${organization}`,
+        `PUT ${organization}/logo`,
+        `DELETE ${organization}/logo`,
+      ]);
+      expect(await requests[1]?.json()).toEqual({ accent_color: "#1f2a44" });
+    });
+
     it("sets the stylesheet, and says each refusal at /css", async () => {
       const { requests, api } = server(() =>
         json(

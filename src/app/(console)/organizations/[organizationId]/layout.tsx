@@ -61,6 +61,7 @@ export default async function OrganizationLayout({ params, children }: Props) {
         items={[
           { label: "Settings", href: base as Route },
           { label: "Members", href: `${base}/members` as Route },
+          ...(operator.can("read:branding") ? [{ label: "Branding", href: `${base}/branding` as Route }] : []),
         ]}
       />
       <div className="cl-flow">{children}</div>

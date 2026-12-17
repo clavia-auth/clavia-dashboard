@@ -388,7 +388,9 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   publishes the record in the stack's DNS zone (`e2e/zone.ts`, the file beside `E2E_CLAVIA_SEED`, as clavia's scenarios
   write it).
 - **Branding** (`app/(console)/branding/`, the Sign-in pages group, every tenant): tabs Look and Stylesheet. Look
-  (`look-form.tsx`) sends only what changed (`before_…` fields, each value emptied a `null`, a background's scheme on
+  (the shared `look-form.tsx` at the console's root, read on the server by `server/look.ts`'s `readLook()`, an
+  organization's Branding tab its other user: no name field there, each empty value the tenant's, its `fallback`)
+  sends only what changed (`before_…` fields, each value emptied a `null`, a background's scheme on
   its own), a logo chosen with it, beside `SignInLikeness` (`components/app`, shared with an application's Branding)
   in both schemes (`data-theme` on the likeness, the background as its style); a background's contrast with the pages'
   text is `backgroundContrast()` in `core/branding.ts` (`PAGE_INK`, 4.5:1), as Clavia judges it. Stylesheet edits in

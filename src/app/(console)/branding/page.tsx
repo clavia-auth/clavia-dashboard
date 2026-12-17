@@ -3,7 +3,10 @@ import type { Metadata } from "next";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
-import { LookForm } from "./look-form";
+import { CLAVIA_ACCENT } from "@/core/branding";
+
+import { LookForm } from "../look-form";
+import { removeLogo, saveLook } from "./actions";
 
 export const metadata: Metadata = { title: "Branding" };
 
@@ -17,8 +20,13 @@ export default async function BrandingPage() {
   return (
     <LookForm
       look={look}
+      named
+      description="What every sign-in page of your tenant wears, error pages included."
+      fallback={{ from: "Clavia's", accent: CLAVIA_ACCENT, light: null, dark: null, logoUrl: null }}
       logoUrl={look.logo_version === null ? null : `/dashboard/branding/logo?v=${look.logo_version}`}
       editable={operator.can("update:branding")}
+      save={saveLook}
+      removeLogo={removeLogo}
     />
   );
 }
