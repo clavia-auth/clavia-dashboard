@@ -35,8 +35,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 - **Branding** (#277): a page per tenant for the look of its sign-in pages (Clavia 0.20), in the Sign-in pages group.
   Look: a display name above the heading, a colour, a page background for each colour scheme (its contrast with the
   pages' text said as it is typed, Clavia refusing under 4.5:1) and a logo, beside the sign-in card in both schemes.
-  Stylesheet: the tenant's own, in the code editor, each fault Clavia refuses listed, and shown as Clavia keeps it once
-  saved. Needs `read:branding`, and `update:branding` to change it.
+  Stylesheet: the tenant's own, in the code editor, each fault Clavia refuses listed with its line and marked on it
+  (#286), and shown as Clavia keeps it once saved. Needs `read:branding`, and `update:branding` to change it.
 
 - **An organization's branding** (#278): an organization's page has a Branding tab: its colour, a page background for
   each colour scheme and its logo, worn by the pages of a request naming it, each left empty falling back to the
@@ -45,7 +45,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ### Changed
 
-- **Needs Clavia 0.21.** The dashboard is built on `@clavia-auth/core` 0.21, generated from Clavia 0.21's Management
+- **Needs Clavia 0.21.** The dashboard is built on `@clavia-auth/core` 0.21.1, generated from Clavia 0.21's Management
   API, and asks for every scope it lists when an operator signs in. Run `bin/clavia management-api:register` in each
   tenant after upgrading Clavia, or the sign-in is refused (`invalid_scope`).
 - The audit log knows the events of organizations, branding and custom domains, under kinds of their own, and offers

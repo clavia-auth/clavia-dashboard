@@ -37,7 +37,11 @@ test.describe("branding", () => {
       const editor = page.getByRole("textbox", { name: "Stylesheet" });
       await editor.fill("@import url(https://example.com/x.css);");
       await page.getByRole("button", { name: "Save stylesheet" }).click();
-      await expect(page.getByRole("list", { name: "What Clavia refused" })).toBeVisible();
+      const refused = page.getByRole("list", { name: "What Clavia refused" });
+      await expect(refused).toBeVisible();
+      // Clavia names the line at fault: listed with it, and marked on it in the editor.
+      await expect(refused.getByText(/^Line 1: /)).toBeVisible();
+      await expect(page.locator(".cl-code-line-error")).toHaveCount(1);
 
       await editor.fill(".clavia-card { border-radius: 4px; }");
       await page.getByRole("button", { name: "Save stylesheet" }).click();
