@@ -78,6 +78,8 @@ src/
     webhooks.ts    a webhook's name and state, its failing notice, a delivery's state
     certificate.ts certificatePem: a signing key's certificate, as the Management API gives it, as PEM
     tenants.ts     tenantAccess: where a tenant is administered (its token endpoint, its own Management API)
+    slug.ts        slugify: an identifier made from a name (a new tenant's slug, a new organization's name), which a
+                   dialog fills as the name is typed (`useDerivedField`) until the operator writes their own
     custom-domains.ts a custom domain's state, its notice (missing record, lapsed), the records its zone needs
     drafts.ts      keepEdits: a form's draft over a newer copy of its record, after a save refused as changed meanwhile
     changed-meanwhile.ts the words for that refusal, naming the record
@@ -366,7 +368,8 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   `read:audit_events` beside the write scope.
 - **Tenants** (`app/(console)/tenants/`, the Instance group): the system tenant's Management API alone holds
   `read:tenants`, so the section shows only on the system tenant. The list (newest first, the system tenant among them,
-  searched by slug and name), Create tenant in a dialog (slug, name, an optional administrator's address), then the
+  searched by slug and name), Create tenant in a dialog (name, then the slug `slugify()` makes of it, which the operator may change, and an
+  optional administrator's address), then the
   bootstrap client's secret in `SecretOnceDialog` with the tenant's token endpoint and Management API
   (`tenantAccess()`) and how the invitation went; the dashboard keeps the secret nowhere. A tenant's page: its slug,
   issuer and hosts, which never change, its name in a card of its own (Rename tenant), and More's Delete tenant… with the
@@ -398,8 +401,8 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   `line` where the SDK gives it) and starts over from Clavia's copy once saved (`useStartOver` on its version). The logo
   is read through `branding/logo/route.ts`, as an application's is.
 - **Organizations** (`app/(console)/organizations/`, the People group): the list (paged, searched by name and display
-  name, newest first), Create organization in a dialog (name, optional display name, which Clavia otherwise takes from
-  the name), which leads to its page. A layout with Settings (name and display name in one card, metadata in the shared
+  name, newest first), Create organization in a dialog (optional display name, then the name `slugify()` makes of it,
+  which the operator may change; without a display name Clavia takes the name), which leads to its page. A layout with Settings (name and display name in one card, metadata in the shared
   `MetadataForm`, the history) and Members (paged; `PeoplePicker` to add several at once; each member's Roles and
   Remove…). A member's page (`members/[userId]`) shows the roles given within the organization and changes them with the
   shared `RolesEditor`: Clavia gives and takes them one change at a time, so `replaceMemberRoles` sends the difference

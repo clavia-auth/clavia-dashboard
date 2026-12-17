@@ -10,7 +10,8 @@ test.describe("tenants", () => {
   }) => {
     const run = Math.random().toString(36).slice(2, 10);
     const slug = `e2e-${run}`;
-    const name = `End to end ${run}`;
+    // Its slug is made from its name: "E2E 1a2b3c4d" makes "e2e-1a2b3c4d".
+    const name = `E2E ${run}`;
     let tenantId: string | undefined;
 
     try {
@@ -18,8 +19,8 @@ test.describe("tenants", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Tenants" })).toBeVisible();
       await page.getByRole("button", { name: "Create tenant" }).click();
       const form = page.getByRole("dialog", { name: "Create a tenant" });
-      await form.getByLabel("Slug").fill(slug);
       await form.getByLabel("Name").fill(name);
+      await expect(form.getByLabel("Slug")).toHaveValue(slug);
       await form.getByRole("button", { name: "Create tenant" }).click();
 
       // The bootstrap client, its secret once, with where to use it.

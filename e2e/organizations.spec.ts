@@ -22,8 +22,10 @@ test.describe("organizations", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Organizations" })).toBeVisible();
       await page.getByRole("button", { name: "Create organization" }).click();
       const form = page.getByRole("dialog", { name: "Create an organization" });
-      await form.getByLabel("Name", { exact: true }).fill(name);
+      // The name is made from the display name, and stays the operator's to change.
       await form.getByLabel("Display name").fill(displayName);
+      await expect(form.getByLabel("Name", { exact: true })).toHaveValue(`end-to-end-${run}`);
+      await form.getByLabel("Name", { exact: true }).fill(name);
       await form.getByRole("button", { name: "Create organization" }).click();
 
       // Its page, then its members: nobody yet.
