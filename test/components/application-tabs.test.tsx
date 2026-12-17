@@ -8,7 +8,7 @@ import {
   type ApplicationActivityNames,
 } from "@/app/(console)/applications/[clientId]/activity/what-happened";
 import { userGrantExplanation } from "@/app/(console)/applications/[clientId]/apis/words";
-import { SignInLikeness } from "@/app/(console)/applications/[clientId]/branding/sign-in-likeness";
+import { SignInLikeness } from "@/components/app/sign-in-likeness";
 import { methodsChange, names } from "@/app/(console)/applications/[clientId]/connections/methods";
 import { accentContrast, contrastRatio } from "@/core/branding";
 import { droppedNames } from "@/core/claims/claims";
@@ -385,7 +385,9 @@ describe("the Branding tab", () => {
   });
 
   it("draws Clavia's mark in the likeness when there is no logo, and dark text on a pale colour", () => {
-    const markup = renderToStaticMarkup(<SignInLikeness name="Acme Reports" accent="#f9e27d" logo={null} />);
+    const markup = renderToStaticMarkup(
+      <SignInLikeness title="Sign in to Acme Reports" accent="#f9e27d" logo={null} />,
+    );
 
     expect(markup).toContain("cl-likeness-mark");
     expect(markup).toContain("color:#12211a");

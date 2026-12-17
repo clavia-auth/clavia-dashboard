@@ -169,3 +169,12 @@ export type CustomDomainStatus = CustomDomain["status"];
 export type Organization = Schemas["Organization"];
 export type OrganizationCreate = Schemas["OrganizationCreate"];
 export type OrganizationUpdate = Schemas["OrganizationUpdate"];
+
+/**
+ * A tenant's look on its sign-in pages (Clavia 0.20): a display name above the heading, an accent colour, a page
+ * background per colour scheme, a logo and a stylesheet of its own, each optional, each falling back to Clavia's.
+ */
+export type Branding = Schemas["Branding"];
+export type BrandingUpdate = Schemas["BrandingUpdate"];
+/** The tenant's own stylesheet, as Clavia keeps it: written out from its parse, never as sent. */
+export type CustomCss = Schemas["CustomCss"];

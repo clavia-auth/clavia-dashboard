@@ -4,6 +4,7 @@ import { startTransition, useActionState, useId, useRef, useState } from "react"
 
 import { ChangedMeanwhileNotice } from "@/components/app/changed-meanwhile-notice";
 import { ConsequenceButton } from "@/components/app/consequence-button";
+import { SignInLikeness } from "@/components/app/sign-in-likeness";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { useKeptDraft } from "@/components/app/use-kept-draft";
 import { Button, Card, FilePicker, Notice } from "@/components/clavia";
@@ -11,7 +12,6 @@ import { ACCENT_COLOR, accentContrast, CLAVIA_ACCENT, keptColour, LOGO_TYPES, lo
 import { fieldError, IDLE } from "@/server/action-state";
 
 import { removeLogo, saveLook } from "./actions";
-import { SignInLikeness } from "./sign-in-likeness";
 
 /**
  * The application's look on its sign-in pages, its colour and its logo, saved together with the card's button, beside
@@ -211,7 +211,7 @@ export function BrandingForm({
         title="On the sign-in page"
         description={changed ? "As it will look once saved." : "As a person sees it on its sign-in page."}
       >
-        <SignInLikeness name={name} accent={accent} logo={logo} />
+        <SignInLikeness title={`Sign in to ${name}`} accent={accent} logo={logo} />
       </Card>
     </div>
   );

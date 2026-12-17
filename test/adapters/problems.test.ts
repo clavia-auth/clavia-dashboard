@@ -24,6 +24,21 @@ function read(answer: Response, body: Record<string, unknown>) {
 }
 
 describe("managementError", () => {
+  it("keeps the line a refusal of a text read line by line points at, a stylesheet's", () => {
+    const error = read(response(422), {
+      title: "Unprocessable Content",
+      errors: [
+        { pointer: "/css", line: 3, detail: "This at-rule is not allowed." },
+        { pointer: "/css", detail: "No line." },
+      ],
+    });
+
+    expect(error.fields).toEqual([
+      { pointer: "/css", parameter: null, detail: "This at-rule is not allowed.", line: 3 },
+      { pointer: "/css", parameter: null, detail: "No line." },
+    ]);
+  });
+
   // 400: a request the contract refuses; 422: a rule of the server refusing a well-formed one.
   it.each([
     [400, "Bad Request"],

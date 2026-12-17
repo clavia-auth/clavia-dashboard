@@ -32,6 +32,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   acknowledged: there is no way back. A kind whose backend is Clavia's database here is said so, not offered. Needs
   `read:tenants`, `update:tenants` to change, and `read:signing_keys` to know which backends are at a provider.
 
+- **Branding** (#277): a page per tenant for the look of its sign-in pages (Clavia 0.20), in the Sign-in pages group.
+  Look: a display name above the heading, a colour, a page background for each colour scheme (its contrast with the
+  pages' text said as it is typed, Clavia refusing under 4.5:1) and a logo, beside the sign-in card in both schemes.
+  Stylesheet: the tenant's own, in the code editor, each fault Clavia refuses listed, and shown as Clavia keeps it once
+  saved. Needs `read:branding`, and `update:branding` to change it.
+
 ### Changed
 
 - **Needs Clavia 0.21.** The dashboard is built on `@clavia-auth/core` 0.21, generated from Clavia 0.21's Management

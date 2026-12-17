@@ -77,6 +77,7 @@ function fieldsOf(errors: unknown): FieldProblem[] {
     pointer: typeof error.pointer === "string" ? error.pointer : null,
     parameter: typeof error.parameter === "string" ? error.parameter : null,
     detail: typeof error.detail === "string" ? error.detail : "Invalid.",
+    ...(typeof error.line === "number" && Number.isInteger(error.line) && error.line > 0 ? { line: error.line } : {}),
   }));
 }
 

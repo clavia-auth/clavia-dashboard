@@ -14,6 +14,7 @@ const SECTIONS = [
   { path: "audit", heading: "Audit log" },
   { path: "webhooks", heading: "Webhooks" },
   { path: "tenants", heading: "Tenants" },
+  { path: "branding", heading: "Branding" },
   { path: "custom-domains", heading: "Custom domains" },
   { path: "endpoints", heading: "Endpoints" },
   { path: "tools/session", heading: "Your session" },

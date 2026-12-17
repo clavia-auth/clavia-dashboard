@@ -24,6 +24,7 @@ export type Section = Readonly<{
     | "webhooks"
     | "tenants"
     | "domains"
+    | "branding"
     | "organizations"
     | "endpoints"
     | "session"
@@ -100,6 +101,14 @@ export const SECTIONS: readonly Section[] = [
     needs: "read:initial_access_tokens",
     description: "Let software register itself (initial access tokens)",
     group: "Apps & APIs",
+  },
+  {
+    title: "Branding",
+    href: "/branding",
+    icon: "branding",
+    needs: "read:branding",
+    description: "How your sign-in pages look",
+    group: "Sign-in pages",
   },
   {
     title: "Custom domains",

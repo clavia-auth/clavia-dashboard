@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { ACCENT_COLOR, accentTextColor, keptColour, logoPreview } from "@/core/branding";
+import {
+  ACCENT_COLOR,
+  accentTextColor,
+  backgroundContrast,
+  CLAVIA_GROUND,
+  keptColour,
+  logoPreview,
+} from "@/core/branding";
 
 describe("an application's accent colour", () => {
   it("is # and six hexadecimal digits, nothing else", () => {
@@ -44,5 +51,19 @@ describe("the colour over a newer copy, after a save refused because the applica
 
   it("takes the application's colour now where the operator left it alone, case and spaces aside", () => {
     expect(keptColour(ours, ` ${ours.toUpperCase()} `, theirs)).toBe(theirs);
+  });
+});
+
+describe("a page background", () => {
+  it("keeps the pages' text readable at 4.5:1, dark text on a light one, light text on a dark one", () => {
+    expect(backgroundContrast("#f7f4ee", "light")).toEqual({ ratio: "16.2:1", readable: true });
+    expect(backgroundContrast("#7a7a7a", "light").readable).toBe(false);
+    expect(backgroundContrast("#101820", "dark").readable).toBe(true);
+    expect(backgroundContrast("#f7f4ee", "dark").readable).toBe(false);
+  });
+
+  it("is Clavia's own where none is set, readable in its scheme", () => {
+    expect(backgroundContrast(CLAVIA_GROUND.light, "light").readable).toBe(true);
+    expect(backgroundContrast(CLAVIA_GROUND.dark, "dark").readable).toBe(true);
   });
 });

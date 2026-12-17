@@ -1023,6 +1023,59 @@ describe("ClaviaManagementApi", () => {
     });
   });
 
+  describe("branding", () => {
+    const base = "https://management.clavia.test/api/v1/branding";
+    const look = {
+      display_name: "Acme",
+      accent_color: "#0f766e",
+      page_background: { light: "#f7f4ee", dark: null },
+      logo_version: null,
+      css_version: null,
+    };
+
+    it("reads the tenant's look, and changes only what it is given", async () => {
+      const { requests, api } = server(() => json(look));
+
+      expect(await api.branding.get()).toEqual(look);
+      await api.branding.update({ page_background: { dark: "#101820" } });
+
+      expect(requests[0]?.url).toBe(base);
+      expect(`${requests[1]?.method} ${requests[1]?.url}`).toBe(`PATCH ${base}`);
+      expect(await requests[1]?.json()).toEqual({ page_background: { dark: "#101820" } });
+    });
+
+    it("sends a logo as the image it is, and removes it", async () => {
+      const { requests, api } = server(() => new Response(null, { status: 204 }));
+
+      await api.branding.setLogo({ type: "image/png", bytes: new Uint8Array([137, 80, 78, 71]).buffer });
+      await api.branding.removeLogo();
+
+      expect(`${requests[0]?.method} ${requests[0]?.url}`).toBe(`PUT ${base}/logo`);
+      expect(requests[0]?.headers.get("Content-Type")).toBe("image/png");
+      expect(`${requests[1]?.method} ${requests[1]?.url}`).toBe(`DELETE ${base}/logo`);
+    });
+
+    it("sets the stylesheet, and says each refusal at /css", async () => {
+      const { requests, api } = server(() =>
+        json(
+          {
+            title: "Unprocessable Content",
+            status: 422,
+            errors: [{ pointer: "/css", line: 2, detail: "This at-rule is not allowed." }],
+          },
+          422,
+        ),
+      );
+
+      await expect(api.branding.setCss("a { color: red; }\n@import url(x);")).rejects.toMatchObject({
+        kind: "invalid",
+        fields: [{ pointer: "/css", detail: "This at-rule is not allowed." }],
+      });
+      expect(`${requests[0]?.method} ${requests[0]?.url}`).toBe(`PUT ${base}/css`);
+      expect(await requests[0]?.json()).toEqual({ css: "a { color: red; }\n@import url(x);" });
+    });
+  });
+
   describe("SAML", () => {
     const base = "https://management.clavia.test/api/v1";
 
