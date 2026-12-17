@@ -39,7 +39,7 @@ test.describe("organizations", () => {
       await picker.getByRole("checkbox", { name: new RegExp(email.replaceAll(".", "\\.")) }).check();
       await picker.getByRole("button", { name: "Add members" }).click();
       await expect(picker).toBeHidden();
-      await expect(page.getByRole("link", { name: new RegExp(email.replaceAll(".", "\\.")) })).toBeVisible();
+      await expect(page.getByRole("link", { name: email, exact: true })).toBeVisible();
 
       // A role within it.
       await page.getByRole("link", { name: new RegExp(`roles in ${displayName}$`) }).click();
