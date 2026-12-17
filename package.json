@@ -22,9 +22,9 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.3",
     "@openfga/syntax-transformer": "^0.2.3",
-    "ioredis": "^6.0.0",
-    "lucide-react": "^1.77.0",
-    "next": "16.4.6",
+    "ioredis": "^6.2.0",
+    "lucide-react": "^1.91.0",
+    "next": "16.5.1",
     "next-themes": "^0.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -33,15 +33,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^22.20.5",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "prettier": "^3.10.1",
+    "eslint-config-next": "16.5.1",
+    "prettier": "^3.10.3",
     "typescript": "^5",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.12"
