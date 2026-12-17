@@ -36,6 +36,8 @@ test.describe("branding", () => {
       await page.getByRole("button", { name: "Save stylesheet" }).click();
       await expect(page.getByRole("list", { name: "What Clavia refused" })).toBeVisible();
 
+      // Saving moved the focus to the button: back in the editor, everything in it replaced.
+      await editor.click();
       await page.keyboard.press("ControlOrMeta+a");
       await page.keyboard.insertText(".clavia-card { border-radius: 4px; }");
       await page.getByRole("button", { name: "Save stylesheet" }).click();
