@@ -7,6 +7,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-17
+
+Released beside Clavia 0.19.0, which brings organisations within a tenant. The dashboard does not manage them yet:
+this release changes nothing but its number, so the deployment kits name a dashboard of Clavia's minor version.
+Upgrading is deploying the new image; it works with Clavia 0.18 and 0.19 alike.
+
 ## [0.18.0] - 2026-12-17
 
 **Every tenant of Clavia, from one dashboard.** The dashboard serves each tenant on that tenant's own management
@@ -924,7 +930,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.16.0...v0.18.0
 [0.16.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.15.1...v0.15.2
