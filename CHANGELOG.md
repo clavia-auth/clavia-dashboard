@@ -7,6 +7,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Changed
+
+- **Needs Clavia 0.21.** The dashboard is built on `@clavia-auth/core` 0.21, generated from Clavia 0.21's Management
+  API, and asks for every scope it lists when an operator signs in. Run `bin/clavia management-api:register` in each
+  tenant after upgrading Clavia, or the sign-in is refused (`invalid_scope`).
+- The audit log knows the events of organizations, branding and custom domains, under kinds of their own, and offers
+  them to webhooks. `tenant.updated` reads "Tenant changed", since it also records a tenant's keys.
+
 ## [0.21.0] - 2026-12-17
 
 Released beside Clavia 0.21.0, which brings tenants' custom domains and their keys at a key management service. The

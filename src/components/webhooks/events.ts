@@ -28,6 +28,9 @@ const CONFIGURATION = [
   "Provisioning tokens",
   "Webhooks",
   "Tenants",
+  "Organizations",
+  "Branding",
+  "Custom domains",
   "Passkeys",
 ] as const;
 const ACTIVITY = ["Sign-in", "Consent", "Tokens"] as const;

@@ -142,6 +142,8 @@ const CONTRACT_TARGETS = {
   provisioning_token: "9d1e0000-0000-4000-8000-00000000000a",
   webhook: "6b0e5c9a-2f4d-4a1e-9b3c-7d8e9f0a1b2c",
   tenant: "8d1f4b6e-2a7c-4e93-b5d0-6c3a9f1e7b24",
+  organization: "org_K4q8Zt2Lm6Xp9Wd3",
+  custom_domain: "6b1f9d2e-4c3a-4e8b-9a7d-2f5e8c1b0a93",
 } satisfies Record<AuditTargetType, string>;
 
 /** A value as Verbatim prints it: hyphens kept with the character after them. */

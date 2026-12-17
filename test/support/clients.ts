@@ -31,6 +31,7 @@ export function client(changes: Partial<Client> = {}): Client {
     registration: null,
     created_at: "2026-03-14T09:00:00Z",
     claims: [],
+    organization_usage: "deny",
     ...changes,
   };
 }
