@@ -862,6 +862,64 @@ describe("ClaviaManagementApi", () => {
     });
   });
 
+  describe("custom domains", () => {
+    const domain = {
+      id: "6b1f9d2e-4c3a-4e8b-9a7d-2f5e8c1b0a93",
+      domain: "login.acme-reports.example",
+      status: "pending",
+      issuer: "https://login.acme-reports.example",
+      verification: {
+        type: "TXT",
+        name: "_clavia-challenge.login.acme-reports.example",
+        value: "clavia-domain-verification=Hq7Lr2Vx9Kc4Np8Zt3Wd6Fm1Bs5Gy0Ja",
+      },
+      cname_target: "edge.clavia.test",
+      created_at: "2026-12-17T10:00:00Z",
+      verified_at: null,
+      failing_since: null,
+      lapsed_at: null,
+    };
+    const base = "https://management.clavia.test/api/v1/custom-domains";
+
+    it("lists every one at once, never paged", async () => {
+      const { requests, api } = server(() => json([domain]));
+
+      expect(await api.customDomains.list()).toEqual([domain]);
+      expect(requests[0]?.url).toBe(base);
+    });
+
+    it("adds one by its name, and hands back the record to publish", async () => {
+      const { requests, api } = server(() => json(domain, 201));
+
+      const added = await api.customDomains.create({ domain: "login.acme-reports.example" });
+
+      expect(requests[0]?.method).toBe("POST");
+      expect(await requests[0]?.json()).toEqual({ domain: "login.acme-reports.example" });
+      expect(added.verification.value).toBe(domain.verification.value);
+    });
+
+    it("asks for one to be verified, and deletes one, by id", async () => {
+      const { requests, api } = server((request) =>
+        request.method === "DELETE" ? new Response(null, { status: 204 }) : json({ ...domain, status: "verified" }),
+      );
+
+      const verified = await api.customDomains.verify(domain.id);
+      await api.customDomains.delete(domain.id);
+
+      expect(requests[0]?.method).toBe("POST");
+      expect(requests[0]?.url).toBe(`${base}/${domain.id}/verify`);
+      expect(verified.status).toBe("verified");
+      expect(requests[1]?.method).toBe("DELETE");
+      expect(requests[1]?.url).toBe(`${base}/${domain.id}`);
+    });
+
+    it("says a record not found is a conflict", async () => {
+      const { api } = server(() => json({ title: "Conflict", status: 409, detail: "No TXT record holds it." }, 409));
+
+      await expect(api.customDomains.verify(domain.id)).rejects.toMatchObject({ kind: "conflict" });
+    });
+  });
+
   describe("SAML", () => {
     const base = "https://management.clavia.test/api/v1";
 

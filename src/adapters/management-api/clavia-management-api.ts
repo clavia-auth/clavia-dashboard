@@ -10,6 +10,7 @@ import type {
   ClientGrantsApi,
   ClientsApi,
   ConnectionsApi,
+  CustomDomainsApi,
   InitialAccessTokensApi,
   ListQuery,
   ManagementApi,
@@ -54,6 +55,7 @@ export class ClaviaManagementApi implements ManagementApi {
   readonly provisioningTokens: ProvisioningTokensApi;
   readonly webhooks: WebhooksApi;
   readonly tenants: TenantsApi;
+  readonly customDomains: CustomDomainsApi;
   readonly auditEvents: AuditEventsApi;
 
   /** `baseUrl` is the Management API's origin (`https://management.{domain}`); its paths are under `/api/v1`. */
@@ -245,6 +247,14 @@ export class ClaviaManagementApi implements ManagementApi {
       create: (tenant) => call(api.tenants.create(tenant)),
       update: (tenantId, changes) => call(api.tenants.update(tenantId, changes)),
       delete: (tenantId) => call(api.tenants.delete(tenantId, { confirm: "delete" })),
+    };
+
+    this.customDomains = {
+      list: () => call(api.customDomains.list()),
+      get: (customDomainId) => call(api.customDomains.get(customDomainId)),
+      create: (domain) => call(api.customDomains.create(domain)),
+      verify: (customDomainId) => call(api.customDomains.verify(customDomainId)),
+      delete: (customDomainId) => call(api.customDomains.delete(customDomainId)),
     };
 
     this.auditEvents = {

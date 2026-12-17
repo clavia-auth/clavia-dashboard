@@ -234,6 +234,10 @@ export class Management {
     await this.call("DELETE", `/webhooks/${webhookId}`);
   }
 
+  async deleteCustomDomain(customDomainId: string): Promise<void> {
+    await this.call("DELETE", `/custom-domains/${customDomainId}`);
+  }
+
   /** A tenant and everything of it: the system tenant's Management API alone does it. */
   async deleteTenant(tenantId: string): Promise<void> {
     await this.call("DELETE", `/tenants/${tenantId}?confirm=delete`);

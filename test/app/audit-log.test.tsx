@@ -358,6 +358,7 @@ describe("an event's row", () => {
     expect(targetHref("provisioning_token", "t")).toBeNull();
     expect(targetHref("webhook", "w1")).toBe("/webhooks/w1");
     expect(targetHref("tenant", "t1")).toBe("/tenants/t1");
+    expect(targetHref("custom_domain", "d1")).toBe("/custom-domains/d1");
     expect(
       auditRow(event({ target: { type: "webhook", id: "6b0e5c9a-2f4d-4a1e-9b3c-7d8e9f0a1b2c" } }), NAMES).target,
     ).toMatchObject({ label: "SIEM export", sub: "Webhook" });
