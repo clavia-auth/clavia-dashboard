@@ -25,6 +25,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   each with their roles in it), and its Roles tab shows what they may do everywhere or within one of their
   organizations. An application's Settings say whether its requests name an organization (`organization_usage`:
   never, when one is named, always); narrowing it asks first, saying which requests it refuses.
+- **A tenant's keys at the provider** (#274): on a tenant's page, in the system tenant's dashboard, where each kind of
+  its keys is kept (signing, encryption, the SAML pair) and the references of those at the instance's key management
+  service (Clavia 0.21). Name at the provider… and Change… take the active key, an optional next one and the retired
+  ones; a reference the provider refuses is said at its field. Moving a kind there the first time asks for it to be
+  acknowledged: there is no way back. A kind whose backend is Clavia's database here is said so, not offered. Needs
+  `read:tenants`, `update:tenants` to change, and `read:signing_keys` to know which backends are at a provider.
 
 ### Changed
 

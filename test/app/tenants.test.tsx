@@ -26,12 +26,23 @@ vi.mock("@/app/(console)/tenants/actions", () => ({
   createTenant: async () => IDLE,
   renameTenant: async () => IDLE,
   deleteTenant: async () => IDLE,
+  setTenantKeys: async () => IDLE,
+}));
+// Whether the instance keeps the system tenant's keys at a provider: its own lists answer `409` then.
+const lists = vi.hoisted(() => ({
+  signing: "listed" as "listed" | "elsewhere",
+  saml: "listed" as "listed" | "elsewhere",
+}));
+vi.mock("@/app/(console)/keys/data", () => ({
+  signingKeys: async () => ({ kind: lists.signing, keys: [], message: "" }),
+  samlKeys: async () => ({ kind: lists.saml, keys: [], message: "" }),
 }));
 
 const { default: TenantsPage } = await import("@/app/(console)/tenants/page");
 const { TenantsList } = await import("@/app/(console)/tenants/tenants-list");
 const { TenantSecretDialog } = await import("@/app/(console)/tenants/tenant-secret-dialog");
 const { default: TenantPage } = await import("@/app/(console)/tenants/[tenantId]/page");
+const { TenantKeysCard } = await import("@/app/(console)/tenants/[tenantId]/tenant-keys-card");
 
 const ID = "8d1f4b6e-2a7c-4e93-b5d0-6c3a9f1e7b24";
 const ACME: Tenant = {
@@ -67,6 +78,7 @@ const ALL: ManagementScope[] = [
   "update:tenants",
   "delete:tenants",
   "read:audit_events",
+  "read:signing_keys",
 ];
 const searchParams = Promise.resolve({});
 
@@ -185,5 +197,63 @@ describe("a tenant's page", () => {
     expect(markup).not.toContain("Rename tenant");
     expect(markup).not.toContain('aria-haspopup="menu"');
     expect(markup).not.toContain("Open in the audit log");
+  });
+});
+
+describe("a tenant's keys at the provider", () => {
+  const ARN = "arn:aws:kms:eu-west-1:111122223333:key/9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f";
+  const NONE = { signing: null, encryption: null, saml_signing: null, saml_encryption: null };
+  const card = () => html(TenantKeysCard({ tenantId: ID, name: "Acme Reports" }));
+
+  beforeEach(() => {
+    lists.signing = "elsewhere";
+    lists.saml = "listed";
+  });
+
+  it("says where each kind is kept, and the references of those at the provider", async () => {
+    signedIn.api = {
+      tenants: { keys: async () => ({ ...NONE, signing: { active: ARN, next: "key/next", retired: ["key/old"] } }) },
+    };
+    const markup = await card();
+
+    expect(markup).toContain("Keys at the provider");
+    expect(markup.match(/At the provider</g)).toHaveLength(1);
+    expect(markup.match(/In Clavia's database</g)).toHaveLength(2);
+    expect(markup).toContain(ARN);
+    expect(markup).toContain("A next key · 1 retired");
+    expect(markup).toContain("Change…");
+  });
+
+  it("offers a kind the provider can keep, and says which this instance keeps in its database", async () => {
+    signedIn.api = { tenants: { keys: async () => NONE } };
+    const markup = await card();
+
+    // Signing and encryption are on the signing backend, a provider here; the SAML keys' backend is the database.
+    expect(markup.match(/Name at the provider…/g)).toHaveLength(2);
+    expect(markup).toContain("This instance keeps no SAML keys at a provider");
+  });
+
+  it("offers every kind when it cannot tell, and leaves Clavia to answer", async () => {
+    signedIn.scopes = ["read:tenants", "update:tenants"];
+    signedIn.api = { tenants: { keys: async () => NONE } };
+
+    expect((await card()).match(/Name at the provider…/g)).toHaveLength(3);
+  });
+
+  it("is read only without update:tenants", async () => {
+    signedIn.scopes = ["read:tenants", "read:signing_keys"];
+    signedIn.api = { tenants: { keys: async () => NONE } };
+    const markup = await card();
+
+    expect(markup).not.toContain("Name at the provider…");
+    expect(markup).not.toContain("Change…");
+  });
+
+  it("is not on the system tenant's page, whose keys are the settings'", async () => {
+    signedIn.api = { tenants: { get: async () => SYSTEM, keys: async () => NONE } };
+
+    expect(await settledMarkup(TenantPage({ params: Promise.resolve({ tenantId: SYSTEM.id }) }))).not.toContain(
+      "Keys at the provider",
+    );
   });
 });

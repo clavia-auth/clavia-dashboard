@@ -77,4 +77,16 @@ test.describe("tenants", () => {
     await expect(page.getByText("is never deleted")).toBeVisible();
     await expect(page.getByRole("button", { name: "More" })).toHaveCount(0);
   });
+
+  // The stack keeps keys in Clavia's database (its signing and SAML backends are postgres): a tenant's keys can go to
+  // no provider there, and the page says so rather than offering to.
+  test("a tenant's keys are in Clavia's database where no provider keeps them", async ({ page }) => {
+    await page.goto("tenants");
+    const row = page.getByRole("row").filter({ hasText: "acme" }).first();
+    await row.getByRole("link").first().click();
+    const keys = page.locator("section").filter({ has: page.getByRole("heading", { name: "Keys at the provider" }) });
+    await expect(keys.getByText("In Clavia's database")).toHaveCount(3);
+    await expect(keys.getByText(/This instance keeps no .* at a provider/)).toHaveCount(3);
+    await expect(keys.getByRole("button", { name: "Name at the provider…" })).toHaveCount(0);
+  });
 });

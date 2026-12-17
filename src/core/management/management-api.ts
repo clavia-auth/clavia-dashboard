@@ -46,6 +46,8 @@ import type {
   RoleUpdate,
   Tenant,
   TenantCreate,
+  TenantKeys,
+  TenantKeysUpdate,
   TenantUpdate,
   RoleWithPermissions,
   SamlKey,
@@ -343,6 +345,14 @@ export interface TenantsApi {
   update(tenantId: string, changes: TenantUpdate): Promise<Tenant>;
   /** The tenant and everything of it; the system tenant is refused (`conflict`). */
   delete(tenantId: string): Promise<void>;
+  /** Its keys at the instance's provider, by usage; null where its own keys are used. */
+  keys(tenantId: string): Promise<TenantKeys>;
+  /**
+   * Name its keys at the provider, for the usages given: each new reference is checked there first (`invalid` at its
+   * member). `conflict` for the system tenant, a usage whose backend keeps keys in the database, or a key the system
+   * tenant or another tenant holds. A usage at the provider stays there.
+   */
+  setKeys(tenantId: string, keys: TenantKeysUpdate): Promise<TenantKeys>;
 }
 
 /**

@@ -34,7 +34,7 @@ vi.mock("@/server/operator", () => ({
   stepUp: async () => {},
 }));
 
-const { createTenant, deleteTenant, renameTenant } = await import("@/app/(console)/tenants/actions");
+const { createTenant, deleteTenant, renameTenant, setTenantKeys } = await import("@/app/(console)/tenants/actions");
 
 const IDLE = { status: "idle" } as const;
 const ID = "8d1f4b6e-2a7c-4e93-b5d0-6c3a9f1e7b24";
@@ -207,5 +207,105 @@ describe("deleting a tenant", () => {
 
     expect(state).toMatchObject({ status: "error", message: "The system tenant cannot be deleted." });
     expect(navigation.redirected).toEqual([]);
+  });
+});
+
+describe("naming a tenant's keys at the provider", () => {
+  const ARN = "arn:aws:kms:eu-west-1:111122223333:key/9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f";
+  const KEYS = { signing: null, encryption: null, saml_signing: null, saml_encryption: null };
+  const keysForm = (values: Record<string, string>) => {
+    const data = new FormData();
+    for (const [name, value] of Object.entries(values)) data.set(name, value);
+
+    return data;
+  };
+
+  it("sends the kind's references, the next one null when blank and the retired ones a line each", async () => {
+    const setKeys = vi.fn(async () => KEYS);
+    context.tenants = { setKeys };
+
+    const state = await setTenantKeys(
+      ID,
+      "signing",
+      false,
+      IDLE,
+      keysForm({ "signing/active": ` ${ARN} `, "signing/next": "", "signing/retired": "key/a\n\n key/b " }),
+    );
+
+    expect(setKeys).toHaveBeenCalledWith(ID, { signing: { active: ARN, next: null, retired: ["key/a", "key/b"] } });
+    expect(state).toMatchObject({ status: "success", message: "Signing keys saved." });
+    expect(navigation.refreshed).toBe(1);
+  });
+
+  it("sends the SAML pair together", async () => {
+    const setKeys = vi.fn(async () => KEYS);
+    context.tenants = { setKeys };
+
+    await setTenantKeys(
+      ID,
+      "saml",
+      false,
+      IDLE,
+      keysForm({ "saml_signing/active": "key/sign", "saml_encryption/active": "key/decrypt" }),
+    );
+
+    expect(setKeys).toHaveBeenCalledWith(ID, {
+      saml_signing: { active: "key/sign", next: null, retired: [] },
+      saml_encryption: { active: "key/decrypt", next: null, retired: [] },
+    });
+  });
+
+  it("asks for the move to be acknowledged the first time, there being no way back", async () => {
+    const setKeys = vi.fn(async () => KEYS);
+    context.tenants = { setKeys };
+
+    const refused = await setTenantKeys(ID, "signing", true, IDLE, keysForm({ "signing/active": ARN }));
+    const moved = await setTenantKeys(
+      ID,
+      "signing",
+      true,
+      IDLE,
+      keysForm({ "signing/active": ARN, acknowledged: "on" }),
+    );
+
+    expect(refused).toMatchObject({ status: "error", fields: { acknowledged: "Confirm that there is no way back." } });
+    expect(moved).toMatchObject({ status: "success", message: "Signing keys are now kept at the provider." });
+    expect(setKeys).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a reference no provider has, at its field, before Clavia sees it", async () => {
+    const setKeys = vi.fn(async () => KEYS);
+    context.tenants = { setKeys };
+
+    const state = await setTenantKeys(
+      ID,
+      "encryption",
+      false,
+      IDLE,
+      keysForm({ "encryption/active": "", "encryption/retired": "key/café" }),
+    );
+
+    expect(state).toMatchObject({
+      status: "error",
+      fields: {
+        "encryption/active": "Encryption key: name the active key.",
+        "encryption/retired": expect.stringContaining("one key version"),
+      },
+    });
+    expect(setKeys).not.toHaveBeenCalled();
+  });
+
+  it("keeps Clavia's refusal of a reference at the member it points to", async () => {
+    context.tenants = {
+      setKeys: async () => {
+        throw new ManagementError("invalid", "The request is refused.", [
+          { pointer: "/signing/active", parameter: null, detail: "The provider refused this key." },
+        ]);
+      },
+    };
+
+    const state = await setTenantKeys(ID, "signing", false, IDLE, keysForm({ "signing/active": ARN }));
+
+    expect(state).toMatchObject({ status: "error", fields: { "signing/active": "The provider refused this key." } });
   });
 });
