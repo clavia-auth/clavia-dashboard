@@ -7,6 +7,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-17
+
+Released beside Clavia 0.21.0, which brings tenants' custom domains and their keys at a key management service. The
+dashboard does not manage them yet: this release changes nothing but its number, so the deployment kits name a
+dashboard of Clavia's minor version. Upgrading is deploying the new image; it works with Clavia 0.20 and 0.21 alike.
+
 ## [0.20.0] - 2026-12-17
 
 Released beside Clavia 0.20.0, which brings tenants' and organisations' branding. The dashboard does not manage it
@@ -936,7 +942,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.16.0...v0.18.0
