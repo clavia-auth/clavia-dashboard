@@ -52,6 +52,14 @@ test.describe("organizations", () => {
       await expect(roles).toBeHidden();
       await expect(page.getByRole("list", { name: `Roles held within ${displayName}` }).getByText(role)).toBeVisible();
 
+      // On the person's page: the organization among theirs, and what they may do within it.
+      await page.goto(`users/${userId}/organizations`);
+      await expect(page.getByRole("link", { name: new RegExp(`^${displayName}`) })).toBeVisible();
+      await page.goto(`users/${userId}/roles`);
+      await page.getByRole("combobox", { name: "Within" }).selectOption({ label: `Within ${displayName}` });
+      await expect(page.getByRole("heading", { name: new RegExp(`may do in ${displayName}$`) })).toBeVisible();
+      await page.goto(`organizations/${organizationId}/members`);
+
       // Removed, then the organization deleted with its name typed.
       await page.getByRole("link", { name: "Members" }).click();
       await page.getByRole("button", { name: new RegExp(`^Remove .* from ${displayName}…$`) }).click();

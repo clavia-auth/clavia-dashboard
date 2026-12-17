@@ -137,7 +137,13 @@ export interface UsersApi {
   unlinkIdentity(userId: string, connection: string): Promise<void>;
   roles(userId: string): Promise<Role[]>;
   replaceRoles(userId: string, roleIds: readonly string[]): Promise<Role[]>;
-  permissions(userId: string): Promise<EffectivePermission[]>;
+  /**
+   * What the person may do, permission by permission and the roles granting each; with `organizationId`, within that
+   * organization (Clavia 0.19): the roles given there counted beside those held everywhere.
+   */
+  permissions(userId: string, organizationId?: string): Promise<EffectivePermission[]>;
+  /** The organizations they belong to, by name. */
+  organizations(userId: string): Promise<Organization[]>;
 }
 
 /**

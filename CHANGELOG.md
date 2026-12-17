@@ -21,6 +21,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   their roles within the organization, which count only when a request names it. Needs `read:organizations`,
   `create:organizations`, `update:organizations` and `delete:organizations`; adding members `read:users` too, and a
   member's roles `read:roles` and `update:roles`.
+- **Organizations on people and applications** (#276): a person's page has an Organizations tab (those they belong to,
+  each with their roles in it), and its Roles tab shows what they may do everywhere or within one of their
+  organizations. An application's Settings say whether its requests name an organization (`organization_usage`:
+  never, when one is named, always); narrowing it asks first, saying which requests it refuses.
 
 ### Changed
 

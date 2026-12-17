@@ -100,6 +100,7 @@ const settingsSchema = z
     mfa_policy: z.enum(MFA_POLICIES, "Choose how strong a sign-in must be."),
     dpop_bound_access_tokens: z.boolean(),
     require_pushed_authorization_requests: z.boolean(),
+    organization_usage: z.enum(["deny", "allow", "require"], "Choose whether its requests name an organization."),
   })
   .partial();
 

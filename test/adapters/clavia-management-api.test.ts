@@ -972,6 +972,21 @@ describe("ClaviaManagementApi", () => {
       expect(`${requests[2]?.method} ${requests[2]?.url}`).toBe(`DELETE ${base}/${organization.id}/members/${ADA}`);
     });
 
+    it("reads a person's organizations, and their permissions within one or everywhere", async () => {
+      const { requests, api } = server(() => json([]));
+
+      await api.users.organizations(ADA);
+      await api.users.permissions(ADA, organization.id);
+      await api.users.permissions(ADA);
+
+      const user = "https://management.clavia.test/api/v1/users";
+      expect(requests.map((request) => request.url)).toEqual([
+        `${user}/${ADA}/organizations`,
+        `${user}/${ADA}/permissions?organization=${organization.id}`,
+        `${user}/${ADA}/permissions`,
+      ]);
+    });
+
     it("reads, gives and takes a member's roles within it", async () => {
       const { requests, api } = server((request) =>
         request.method === "GET" ? json([]) : new Response(null, { status: 204 }),

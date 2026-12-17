@@ -23,6 +23,11 @@ vi.mock("@/server/operator", () => ({
   }),
 }));
 vi.mock("@/server/load", () => ({ find: <T,>(read: Promise<T>) => read, load: <T,>(read: Promise<T>) => read }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/users",
+  useRouter: () => ({ replace: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("@/app/(console)/users/actions", () => {
   const action = async () => IDLE;
   return {
@@ -383,7 +388,7 @@ describe("the Roles tab", () => {
       resourceServers: { get: async () => ({ name: "Billing API" }) },
     };
     const { default: Page } = await import("@/app/(console)/users/[userId]/roles/page");
-    const markup = await html(Page({ params }));
+    const markup = await html(Page({ params, searchParams: Promise.resolve({}) }));
 
     expect(markup).toContain("Grace holds what these roles grant");
     expect(markup).toContain('href="/roles/rol_billing"');
@@ -397,11 +402,72 @@ describe("the Roles tab", () => {
     signedIn.scopes = ["read:users", "read:roles"];
     signedIn.api = { ...signedIn.api, users: { ...(signedIn.api.users as object), roles, permissions } };
     const { default: Page } = await import("@/app/(console)/users/[userId]/roles/page");
-    const markup = await html(Page({ params }));
+    const markup = await html(Page({ params, searchParams: Promise.resolve({}) }));
 
     expect(markup).toContain("update:roles");
     expect(markup).not.toContain("Change roles…");
     expect(markup).toContain("https://api.acme.example/billing");
+  });
+});
+
+describe("a person's organizations", () => {
+  const INITECH = {
+    id: "org_K4q8Zt2Lm6Xp9Wd3",
+    name: "initech",
+    display_name: "Initech",
+    metadata: {},
+    created_at: USER.created_at,
+  };
+
+  it("lists those they belong to, each with their roles in it", async () => {
+    signedIn.scopes = ["read:users", "read:organizations", "read:roles"];
+    signedIn.api = {
+      ...signedIn.api,
+      users: { ...(signedIn.api.users as object), organizations: async () => [INITECH] },
+    };
+    const { default: Page } = await import("@/app/(console)/users/[userId]/organizations/page");
+    const markup = await html(Page({ params }));
+
+    expect(markup).toContain(`href="/organizations/${INITECH.id}"`);
+    expect(markup).toContain(`href="/organizations/${INITECH.id}/members/${USER.id}"`);
+  });
+
+  it("says when they belong to none, and is restricted without read:organizations", async () => {
+    signedIn.scopes = ["read:users", "read:organizations"];
+    signedIn.api = { ...signedIn.api, users: { ...(signedIn.api.users as object), organizations: async () => [] } };
+    const { default: Page } = await import("@/app/(console)/users/[userId]/organizations/page");
+    expect(await html(Page({ params }))).toContain("In no organization");
+
+    signedIn.scopes = ["read:users"];
+    expect(await html(Page({ params }))).toContain("read:organizations");
+  });
+
+  it("shows what they may do within one of them, and everywhere for an id that is not theirs", async () => {
+    signedIn.scopes = ["read:users", "read:roles", "read:organizations"];
+    const asked: (string | undefined)[] = [];
+    signedIn.api = {
+      ...signedIn.api,
+      users: {
+        ...(signedIn.api.users as object),
+        roles: async () => [],
+        organizations: async () => [INITECH],
+        permissions: async (_: string, organizationId?: string) => {
+          asked.push(organizationId);
+          return [];
+        },
+      },
+    };
+    const { default: Page } = await import("@/app/(console)/users/[userId]/roles/page");
+
+    const within = await html(Page({ params, searchParams: Promise.resolve({ organization: INITECH.id }) }));
+    const elsewhere = await html(
+      Page({ params, searchParams: Promise.resolve({ organization: "org_Other00000000000" }) }),
+    );
+
+    expect(asked).toEqual([INITECH.id, undefined]);
+    expect(within).toContain("What Grace may do in Initech");
+    expect(within).toContain("Within Initech");
+    expect(elsewhere).toContain("What Grace may do<");
   });
 });
 

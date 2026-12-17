@@ -7,7 +7,7 @@ import { mfaPolicyOptions } from "@/components/app/mfa-policy";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { useKeptDraft } from "@/components/app/use-kept-draft";
 import { Card, ChangeBar, ConsequenceDialog, Field, Notice, Switch } from "@/components/clavia";
-import type { Client, GrantType, MfaPolicy } from "@/core/management/schemas";
+import type { Client, GrantType, MfaPolicy, OrganizationUsage } from "@/core/management/schemas";
 import { type ActionState, fieldError, IDLE } from "@/server/action-state";
 
 import { saveApplicationSettings } from "../actions";
@@ -234,6 +234,19 @@ export function SettingsForm({
           </div>
         </Card>
 
+        {shown("organization_usage") ? (
+          <Card
+            title="Organizations"
+            description="Whether its requests name one of your organizations: its tokens then say which (org_id, org_name), and only a member is answered."
+          >
+            <OrganizationOptions
+              value={draft.organization_usage}
+              error={error("organization_usage")}
+              onChange={(usage) => set("organization_usage", usage)}
+            />
+          </Card>
+        ) : null}
+
         {shown("backchannel_logout_uri") ? (
           <Card title="Sign-out" description="Where people go after signing out, and how the application is told.">
             <div className="cl-form">
@@ -376,6 +389,67 @@ function StrengthOptions({
           <input
             type="radio"
             name="mfa_policy"
+            value={option.value}
+            checked={value === option.value}
+            aria-describedby={`${id}-${option.value}`}
+            onChange={() => onChange(option.value)}
+          />
+          <span className="cl-toggle-text">
+            <span className="cl-field-label">{option.label}</span>
+            <span id={`${id}-${option.value}`} className="cl-field-help">
+              {option.description}
+            </span>
+          </span>
+        </label>
+      ))}
+      {error ? (
+        <span id={`${id}-error`} className="cl-field-error">
+          {error}
+        </span>
+      ) : null}
+    </fieldset>
+  );
+}
+
+const ORGANIZATION_OPTIONS: readonly Readonly<{ value: OrganizationUsage; label: string; description: string }>[] = [
+  {
+    value: "deny",
+    label: "Never",
+    description: "A request naming an organization is refused. For an application that serves your tenant as a whole.",
+  },
+  {
+    value: "allow",
+    label: "When it names one",
+    description: "A request may name an organization (organization=…); it is then answered for a member only.",
+  },
+  {
+    value: "require",
+    label: "Always",
+    description:
+      "Every request is for an organization: a person choosing one after signing in when the request names none, a device naming one.",
+  },
+];
+
+/** Whether its requests name an organization: one of three, each with what it means for a request. */
+function OrganizationOptions({
+  value,
+  error,
+  onChange,
+}: {
+  value: OrganizationUsage;
+  error: string | undefined;
+  onChange: (usage: OrganizationUsage) => void;
+}) {
+  const id = useId();
+
+  return (
+    <fieldset className="cl-options" aria-describedby={error ? `${id}-error` : undefined}>
+      <legend className="cl-field-label">Requests name an organization</legend>
+      {ORGANIZATION_OPTIONS.map((option) => (
+        <label key={option.value} className="cl-option">
+          <input
+            type="radio"
+            name="organization_usage"
             value={option.value}
             checked={value === option.value}
             aria-describedby={`${id}-${option.value}`}
