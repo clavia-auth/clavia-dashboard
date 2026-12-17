@@ -7,6 +7,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-17
+
+**Organizations, branding and domains.** The dashboard now manages what Clavia 0.19 to 0.21 added: a tenant's
+organizations and their members, organizations on people and applications, the look of the sign-in pages (the
+tenant's and each organization's, and a stylesheet of the tenant's own), custom domains, and where a tenant's keys are
+kept. Released beside Clavia 0.22.0, which changes nothing but its number. It needs Clavia 0.21 or later.
+
 ### Added
 
 - **Custom domains** (#273): a page per tenant listing its custom domains (Clavia 0.21), with Add custom domain. A
@@ -31,13 +38,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   ones; a reference the provider refuses is said at its field. Moving a kind there the first time asks for it to be
   acknowledged: there is no way back. A kind whose backend is Clavia's database here is said so, not offered. Needs
   `read:tenants`, `update:tenants` to change, and `read:signing_keys` to know which backends are at a provider.
-
 - **Branding** (#277): a page per tenant for the look of its sign-in pages (Clavia 0.20), in the Sign-in pages group.
   Look: a display name above the heading, a colour, a page background for each colour scheme (its contrast with the
   pages' text said as it is typed, Clavia refusing under 4.5:1) and a logo, beside the sign-in card in both schemes.
   Stylesheet: the tenant's own, in the code editor, each fault Clavia refuses listed with its line and marked on it
   (#286), and shown as Clavia keeps it once saved. Needs `read:branding`, and `update:branding` to change it.
-
 - **An organization's branding** (#278): an organization's page has a Branding tab: its colour, a page background for
   each colour scheme and its logo, worn by the pages of a request naming it, each left empty falling back to the
   application's look or the tenant's, which the form shows; its name above the heading is its display name. Needs
@@ -986,7 +991,8 @@ server.
 - Passkeys, signing keys and sign-in charts, which come with the next versions (0.2 to 0.4).
 - Exporting the audit log.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/clavia-auth/clavia-dashboard/compare/v0.18.0...v0.19.0
