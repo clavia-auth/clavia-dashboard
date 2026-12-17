@@ -3,7 +3,7 @@ import type { Route } from "next";
 import type { ManagementScope } from "@/core/management/schemas";
 
 /** The groups the navigation sorts sections into, in the order it shows them; null heads no group. */
-export const GROUPS = [null, "People", "Apps & APIs", "Security", "Developers", "Instance"] as const;
+export const GROUPS = [null, "People", "Apps & APIs", "Sign-in pages", "Security", "Developers", "Instance"] as const;
 
 export type Group = (typeof GROUPS)[number];
 
@@ -23,6 +23,7 @@ export type Section = Readonly<{
     | "audit"
     | "webhooks"
     | "tenants"
+    | "domains"
     | "endpoints"
     | "session"
     | "authorize"
@@ -90,6 +91,14 @@ export const SECTIONS: readonly Section[] = [
     needs: "read:initial_access_tokens",
     description: "Let software register itself (initial access tokens)",
     group: "Apps & APIs",
+  },
+  {
+    title: "Custom domains",
+    href: "/custom-domains",
+    icon: "domains",
+    needs: "read:custom_domains",
+    description: "Serve the sign-in pages on domains of your own",
+    group: "Sign-in pages",
   },
   {
     title: "Keys",

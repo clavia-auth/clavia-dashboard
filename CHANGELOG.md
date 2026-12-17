@@ -7,6 +7,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
 
 ## [Unreleased]
 
+### Added
+
+- **Custom domains** (#273): a page per tenant listing its custom domains (Clavia 0.21), with Add custom domain. A
+  domain's page names the records its zone needs, each copyable (the `TXT` record that proves it, and the `CNAME` to
+  the server's edge), and Verify asks Clavia to look for the record now. While a verified domain's record is missing,
+  it says for how long and the day it stops serving; a lapsed one says how to bring it back. Deleting one asks for the
+  domain to be typed. Needs `read:custom_domains`, `create:custom_domains` (adding, verifying) and
+  `delete:custom_domains`.
+
 ### Changed
 
 - **Needs Clavia 0.21.** The dashboard is built on `@clavia-auth/core` 0.21, generated from Clavia 0.21's Management

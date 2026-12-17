@@ -14,6 +14,8 @@ import type {
   ClientWithSecret,
   Connection,
   CreatedTenant,
+  CustomDomain,
+  CustomDomainCreate,
   ConnectionCreate,
   ConnectionUpdate,
   EffectivePermission,
@@ -90,6 +92,7 @@ export interface ManagementApi {
   readonly provisioningTokens: ProvisioningTokensApi;
   readonly webhooks: WebhooksApi;
   readonly tenants: TenantsApi;
+  readonly customDomains: CustomDomainsApi;
   readonly auditEvents: AuditEventsApi;
 }
 
@@ -330,6 +333,26 @@ export interface TenantsApi {
   update(tenantId: string, changes: TenantUpdate): Promise<Tenant>;
   /** The tenant and everything of it; the system tenant is refused (`conflict`). */
   delete(tenantId: string): Promise<void>;
+}
+
+/**
+ * The tenant's custom domains (Clavia 0.21): hosts of its own its sign-in pages are served on, each proven by a `TXT`
+ * record. Every tenant's Management API has them; with custom domains off on the server, adding or verifying one is
+ * `conflict`.
+ */
+export interface CustomDomainsApi {
+  /** Every one, whatever its status, by name: twenty at most, so never paged. */
+  list(): Promise<CustomDomain[]>;
+  get(customDomainId: string): Promise<CustomDomain>;
+  /**
+   * Added `pending`, serving nothing; the answer names the record to publish. `conflict` when custom domains are off,
+   * the tenant has it already, another tenant's domain of that name serves, or the tenant holds twenty.
+   */
+  create(domain: CustomDomainCreate): Promise<CustomDomain>;
+  /** Look for its record now: `verified` once found; `conflict` when it is not found (or custom domains are off). */
+  verify(customDomainId: string): Promise<CustomDomain>;
+  /** It stops serving at once. */
+  delete(customDomainId: string): Promise<void>;
 }
 
 /** A page of roles: `resourceServer` keeps those granting at least one permission on that API, by its id. */

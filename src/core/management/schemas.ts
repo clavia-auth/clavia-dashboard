@@ -140,3 +140,11 @@ export type TenantInvitation = CreatedTenant["invitation"];
 export type Problem = Schemas["Problem"];
 
 export { MANAGEMENT_SCOPES, type ManagementScope } from "@clavia-auth/core/management";
+
+/**
+ * A host of the tenant's own its sign-in pages are served on (Clavia 0.21): `pending` until its `TXT` record is found,
+ * `verified` while it serves, `lapsed` once its record stayed missing a week.
+ */
+export type CustomDomain = Schemas["CustomDomain"];
+export type CustomDomainCreate = Schemas["CustomDomainCreate"];
+export type CustomDomainStatus = CustomDomain["status"];

@@ -78,6 +78,7 @@ src/
     webhooks.ts    a webhook's name and state, its failing notice, a delivery's state
     certificate.ts certificatePem: a signing key's certificate, as the Management API gives it, as PEM
     tenants.ts     tenantAccess: where a tenant is administered (its token endpoint, its own Management API)
+    custom-domains.ts a custom domain's state, its notice (missing record, lapsed), the records its zone needs
     drafts.ts      keepEdits: a form's draft over a newer copy of its record, after a save refused as changed meanwhile
     changed-meanwhile.ts the words for that refusal, naming the record
     client-grants.ts which applications may call which APIs, as themselves (client grants) or for people (user
@@ -371,6 +372,15 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   issuer and hosts, which never change, its name in a card of its own (Rename tenant), and More's Delete tenant… with the
   slug typed, never offered for the system tenant (Clavia's `409`). The tenant's own accounts and applications are its
   own Management API's: the dashboard serves the system tenant alone.
+- **Custom domains** (`app/(console)/custom-domains/`, the Sign-in pages group, every tenant): the list (twenty at most,
+  all at once, by name), Add custom domain in a dialog (the host name alone), which leads to the domain's page. There:
+  its state (`core/custom-domains.ts`: Pending, Verified, Record missing for…, Lapsed), a notice while there is
+  something to do (a missing record dated to the day it stops serving, seven days after), the records its zone needs
+  as copyable rows (`recordsToPublish()`: the `TXT` record, and the `CNAME` to the server's edge unless the server
+  names none, when custom domains are off there), Verify while there is something to look for (Clavia's `409` for a
+  record not found said as what to check), and More's Delete custom domain… with the domain typed. The e2e test
+  publishes the record in the stack's DNS zone (`e2e/zone.ts`, the file beside `E2E_CLAVIA_SEED`, as clavia's scenarios
+  write it).
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's
