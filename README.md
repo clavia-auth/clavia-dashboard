@@ -19,9 +19,17 @@ make up install key migrate seed   # in the Clavia repository; `seed` prints the
 ```sh
 npm install
 cp .env.example .env.local  # then set DASHBOARD_SESSION_SECRET, and the domain if not clavia.test (prefer `.test` to `.local`: see Clavia's README)
-export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
+# Node trusts the two local authorities Clavia's certificates come from: mkcert's, and Clavia's tenants CA
+# (its setup-ssl.sh; here with Clavia's checkout beside this one). NODE_EXTRA_CA_CERTS takes one file.
+mkdir -p ~/.local/share/clavia
+cat "$(mkcert -CAROOT)/rootCA.pem" ../clavia/certs/tenants-rootCA.pem > ~/.local/share/clavia/dev-cas.pem
+export NODE_EXTRA_CA_CERTS="$HOME/.local/share/clavia/dev-cas.pem"
 npm run dev
 ```
+
+Node reads `NODE_EXTRA_CA_CERTS` only when it starts, so put the `export` in your shell's profile and start
+`npm run dev` from a new shell. With mkcert's root alone, the system tenant works but a tenant's does not: its
+dashboard is a 404, and signing in to it ends on "Clavia cannot be reached" (`UNABLE_TO_GET_ISSUER_CERT_LOCALLY`).
 
 Open <https://management.clavia.test/dashboard> and sign in as `dev@clavia.test` /
 `devpassword`. Clavia's Caddy serves the dashboard under `/dashboard` on the management host
@@ -50,6 +58,10 @@ client, which authenticates by this key (`private_key_jwt`). The public half is 
 `node -e 'const {privateKey}=require("crypto").generateKeyPairSync("ec",{namedCurve:"P-256"});console.log(JSON.stringify({...privateKey.export({format:"jwk"}),kid:"dashboard-1"}))'`.
 The system tenant's client keeps `CLAVIA_CLIENT_SECRET` while it is set; once Clavia runs
 `dashboard:register --include-system`, set `CLAVIA_CLIENT_ID=clavia-dashboard` and remove the secret.
+
+The other settings (`CLAVIA_ISSUER`, `CLAVIA_CLIENT_ID`, `CLAVIA_MANAGEMENT_API`, `DASHBOARD_URL`) stay the system
+tenant's: the dashboard works out every other tenant from the host a request comes to. Pointed at a tenant, they make
+that tenant the dashboard's "system" one, and `management.{domain}/dashboard` a 404.
 
 The settings are checked when the first request needs them, not at build time. The same build
 therefore runs in every environment.

@@ -63,8 +63,12 @@ from `AGENTS.md` applies: read the guide in `node_modules/next/dist/docs/` befor
 | `npm run e2e`                     | Playwright suite against a running dashboard (`E2E_DASHBOARD_URL`, `E2E_EMAIL`, `E2E_PASSWORD`)      |
 | `npm run format`                  | Prettier, 120 columns                                                                                |
 
-Node needs to trust the local certificate authority to reach Clavia in development:
-`export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"`.
+Node needs to trust both local certificate authorities to reach Clavia in development: mkcert's (the system tenant's
+hosts) and Clavia's tenants CA (`setup-ssl.sh` there; a tenant's hosts), in one bundle, since `NODE_EXTRA_CA_CERTS`
+takes one file and is read only when Node starts:
+`cat "$(mkcert -CAROOT)/rootCA.pem" ../clavia/certs/tenants-rootCA.pem > ~/.local/share/clavia/dev-cas.pem`, then
+`export NODE_EXTRA_CA_CERTS="$HOME/.local/share/clavia/dev-cas.pem"`. With mkcert's alone, a tenant's dashboard is a
+404 and its sign-in "unreachable".
 
 ## Repository map
 
