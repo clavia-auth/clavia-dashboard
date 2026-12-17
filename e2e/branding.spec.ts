@@ -10,6 +10,8 @@ test.describe("branding", () => {
   test("the tenant takes a colour and a logo, and a stylesheet once Clavia accepts it", async ({ page }) => {
     const errors = watchForErrors(page);
     const management = await Management.connect();
+    // From Clavia's look: a test that timed out never ran its cleanup, and its retry would find its look saved.
+    await management.resetBranding();
     try {
       await page.goto("branding");
       await expect(page.getByRole("heading", { level: 1, name: "Branding" })).toBeVisible();
@@ -30,16 +32,14 @@ test.describe("branding", () => {
 
       // A stylesheet Clavia refuses is not kept, and says why; one it takes is shown as it keeps it.
       await page.getByRole("link", { name: "Stylesheet" }).click();
+      // The code editor, once loaded in place of the plain field it starts as: typing before would be lost.
+      await expect(page.locator(".cm-lineNumbers")).toBeVisible();
       const editor = page.getByRole("textbox", { name: "Stylesheet" });
-      await editor.click();
-      await page.keyboard.insertText("@import url(https://example.com/x.css);");
+      await editor.fill("@import url(https://example.com/x.css);");
       await page.getByRole("button", { name: "Save stylesheet" }).click();
       await expect(page.getByRole("list", { name: "What Clavia refused" })).toBeVisible();
 
-      // Saving moved the focus to the button: back in the editor, everything in it replaced.
-      await editor.click();
-      await page.keyboard.press("ControlOrMeta+a");
-      await page.keyboard.insertText(".clavia-card { border-radius: 4px; }");
+      await editor.fill(".clavia-card { border-radius: 4px; }");
       await page.getByRole("button", { name: "Save stylesheet" }).click();
       await expect(page.getByText("Stylesheet saved, as Clavia keeps it.")).toBeVisible();
       await expect(page.getByRole("button", { name: "Remove the stylesheet…" })).toBeVisible();
