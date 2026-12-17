@@ -85,7 +85,7 @@ test.describe("tenants", () => {
     const row = page.getByRole("row").filter({ hasText: "acme" }).first();
     await row.getByRole("link").first().click();
     const keys = page.locator("section").filter({ has: page.getByRole("heading", { name: "Keys at the provider" }) });
-    await expect(keys.getByText("In Clavia's database")).toHaveCount(3);
+    await expect(keys.getByText("In Clavia's database", { exact: true })).toHaveCount(3);
     await expect(keys.getByText(/This instance keeps no .* at a provider/)).toHaveCount(3);
     await expect(keys.getByRole("button", { name: "Name at the provider…" })).toHaveCount(0);
   });
