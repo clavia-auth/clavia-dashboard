@@ -97,8 +97,18 @@ const EVENT_TYPES: Readonly<Record<AuditEventType, EventDescription>> = {
   "webhook.disabled": { label: "Webhook switched off", group: "Webhooks", tone: "danger" },
   "webhook.enabled": { label: "Webhook switched on", group: "Webhooks", tone: "positive" },
   "tenant.created": { label: "Tenant created", group: "Tenants", tone: "positive" },
-  "tenant.updated": { label: "Tenant renamed", group: "Tenants", tone: "neutral" },
+  "tenant.updated": { label: "Tenant changed", group: "Tenants", tone: "neutral" },
   "tenant.deleted": { label: "Tenant deleted", group: "Tenants", tone: "danger" },
+  "organization.created": { label: "Organization created", group: "Organizations", tone: "positive" },
+  "organization.updated": { label: "Organization changed", group: "Organizations", tone: "neutral" },
+  "organization.deleted": { label: "Organization deleted", group: "Organizations", tone: "danger" },
+  "organization.member_added": { label: "Member added", group: "Organizations", tone: "neutral" },
+  "organization.member_removed": { label: "Member removed", group: "Organizations", tone: "warning" },
+  "branding.updated": { label: "Branding changed", group: "Branding", tone: "neutral" },
+  "custom_domain.created": { label: "Custom domain added", group: "Custom domains", tone: "neutral" },
+  "custom_domain.verified": { label: "Custom domain verified", group: "Custom domains", tone: "positive" },
+  "custom_domain.lapsed": { label: "Custom domain lapsed", group: "Custom domains", tone: "danger" },
+  "custom_domain.deleted": { label: "Custom domain deleted", group: "Custom domains", tone: "warning" },
 };
 
 export type Tone = "neutral" | "positive" | "warning" | "danger";
@@ -139,6 +149,8 @@ const TARGET_TYPES: Readonly<Record<AuditTargetType, string>> = {
   provisioning_token: "Provisioning token",
   webhook: "Webhook",
   tenant: "Tenant",
+  organization: "Organization",
+  custom_domain: "Custom domain",
 };
 
 /** What kind of thing an event's target is, in a word or two; a kind the dashboard does not know by its own name. */

@@ -52,6 +52,11 @@ export const EVENT_CATEGORIES: readonly EventCategory[] = [
       "passkey.registered",
       "passkey.renamed",
       "passkey.removed",
+      "organization.created",
+      "organization.updated",
+      "organization.deleted",
+      "organization.member_added",
+      "organization.member_removed",
     ],
   },
   {
@@ -95,6 +100,11 @@ export const EVENT_CATEGORIES: readonly EventCategory[] = [
       "tenant.created",
       "tenant.updated",
       "tenant.deleted",
+      "branding.updated",
+      "custom_domain.created",
+      "custom_domain.verified",
+      "custom_domain.lapsed",
+      "custom_domain.deleted",
     ],
   },
   {
