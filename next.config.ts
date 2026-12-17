@@ -11,13 +11,21 @@ import type { NextConfig } from "next";
  * stream behind `loading.tsx` skeletons and `<Suspense>` boundaries instead.
  */
 const publicHost = process.env.DASHBOARD_URL === undefined ? [] : [new URL(process.env.DASHBOARD_URL).hostname];
+/**
+ * Every tenant's own management host, `management.{slug}.{root}`, where the dashboard serves that tenant
+ * (`core/site.ts`): the dev server refuses its scripts to a host it is not told of. `*` is one label, so a tenant's
+ * sign-in host, `auth.{slug}.{root}`, is never among them.
+ */
+const tenantHosts = publicHost
+  .filter((host) => host.startsWith("management."))
+  .map((host) => `management.*.${host.slice("management.".length)}`);
 
 const nextConfig: NextConfig = {
   basePath: "/dashboard",
   // The container image runs the traced server alone (`Dockerfile`), without `node_modules`.
   output: "standalone",
-  // In development the browser reaches the dev server through Caddy, on the public host.
-  allowedDevOrigins: publicHost,
+  // In development the browser reaches the dev server through Caddy, on the public host and on each tenant's.
+  allowedDevOrigins: [...publicHost, ...tenantHosts],
   poweredByHeader: false,
   devIndicators: { position: "bottom-right" },
   reactStrictMode: true,
