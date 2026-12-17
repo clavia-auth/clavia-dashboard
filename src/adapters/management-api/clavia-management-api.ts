@@ -6,6 +6,7 @@ import type {
   AuditEventsApi,
   AuditQuery,
   AuthorizationApi,
+  BrandingApi,
   ByIdsQuery,
   ClientGrantsApi,
   ClientsApi,
@@ -58,6 +59,7 @@ export class ClaviaManagementApi implements ManagementApi {
   readonly tenants: TenantsApi;
   readonly customDomains: CustomDomainsApi;
   readonly organizations: OrganizationsApi;
+  readonly branding: BrandingApi;
   readonly auditEvents: AuditEventsApi;
 
   /** `baseUrl` is the Management API's origin (`https://management.{domain}`); its paths are under `/api/v1`. */
@@ -278,6 +280,22 @@ export class ClaviaManagementApi implements ManagementApi {
         call(api.organizations.assignMemberRoles(organizationId, userId, { role_ids: [...roleIds] })),
       takeRole: (organizationId, userId, roleId) =>
         call(api.organizations.unassignMemberRole(organizationId, userId, roleId)),
+    };
+
+    this.branding = {
+      get: () => call(api.branding.get()),
+      update: (changes) => call(api.branding.update(changes)),
+      logo: async () => {
+        const image = await call(api.branding.getLogo());
+
+        return { type: image.type || "application/octet-stream", bytes: await image.arrayBuffer() };
+      },
+      // The image is sent as it is, with its own type: Clavia decides what it is from its content.
+      setLogo: (logo) => call(api.branding.setLogo(new Blob([logo.bytes], { type: logo.type }))),
+      removeLogo: () => call(api.branding.removeLogo()),
+      css: () => call(api.branding.getCustomCss()),
+      setCss: (css) => call(api.branding.setCustomCss({ css })),
+      removeCss: () => call(api.branding.removeCustomCss()),
     };
 
     this.auditEvents = {

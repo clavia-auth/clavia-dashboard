@@ -21,7 +21,7 @@ describe("the navigation", () => {
       ["Overview"],
       ["Users", "Organizations", "Roles", "Sign-in methods"],
       ["Applications", "APIs", "Self-registration"],
-      ["Custom domains"],
+      ["Branding", "Custom domains"],
       ["Keys", "Audit log", "Webhooks"],
       ["Endpoints", "Token inspector", "Try a sign-in", "Your session"],
       ["Tenants"],

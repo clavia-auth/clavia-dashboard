@@ -4,8 +4,16 @@
  * these; nothing above it reads a status code.
  */
 
-/** One field the API refused, by JSON pointer into the request (`/email`) or by parameter. */
-export type FieldProblem = Readonly<{ pointer: string | null; parameter: string | null; detail: string }>;
+/**
+ * One field the API refused, by JSON pointer into the request (`/email`) or by parameter; `line`, where the field is
+ * a text the API reads line by line (a tenant's stylesheet), the line at fault, counted from 1.
+ */
+export type FieldProblem = Readonly<{
+  pointer: string | null;
+  parameter: string | null;
+  detail: string;
+  line?: number | null;
+}>;
 
 export type ManagementErrorKind =
   /** The token is gone or no longer accepted: the operator must sign in again. */

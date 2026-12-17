@@ -2,6 +2,8 @@ import type {
   AccessEvaluation,
   AuditEvent,
   AuthorizationModelPage,
+  Branding,
+  BrandingUpdate,
   AuditOutcome,
   AuditTargetType,
   AuthenticationMethod,
@@ -14,6 +16,7 @@ import type {
   ClientWithSecret,
   Connection,
   CreatedTenant,
+  CustomCss,
   CustomDomain,
   CustomDomainCreate,
   ConnectionCreate,
@@ -99,6 +102,7 @@ export interface ManagementApi {
   readonly tenants: TenantsApi;
   readonly customDomains: CustomDomainsApi;
   readonly organizations: OrganizationsApi;
+  readonly branding: BrandingApi;
   readonly auditEvents: AuditEventsApi;
 }
 
@@ -398,6 +402,26 @@ export interface OrganizationsApi {
   /** On top of those held within it already. */
   giveRoles(organizationId: string, userId: string, roleIds: readonly string[]): Promise<void>;
   takeRole(organizationId: string, userId: string, roleId: string): Promise<void>;
+}
+
+/**
+ * The tenant's look on its sign-in pages (Clavia 0.20). Every value is optional, null falling back to Clavia's; a page
+ * background the pages' text would not read on is `invalid` at its member.
+ */
+export interface BrandingApi {
+  get(): Promise<Branding>;
+  /** Only the values given change; null clears one, and a scheme of the page background left out is kept. */
+  update(changes: BrandingUpdate): Promise<Branding>;
+  /** Its logo; `not_found` when it has none. */
+  logo(): Promise<ClientLogo>;
+  /** Put this image in place of its logo: Clavia reads what it is from its content, and refuses the rest. */
+  setLogo(logo: ClientLogo): Promise<void>;
+  removeLogo(): Promise<void>;
+  /** Its own stylesheet, as kept; `not_found` when it has none. */
+  css(): Promise<CustomCss>;
+  /** Parsed and held to Clavia's allowlist: refused (`invalid`), each fault at `/css` with its `line`; else kept. */
+  setCss(css: string): Promise<CustomCss>;
+  removeCss(): Promise<void>;
 }
 
 /** A page of roles: `resourceServer` keeps those granting at least one permission on that API, by its id. */

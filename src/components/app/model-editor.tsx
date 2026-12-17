@@ -12,7 +12,8 @@ import type { ModelEditorHandle } from "./model-code-editor";
  * load, a plain textarea holds the text, so the model can always be read and written.
  *
  * Controlled: `value` is the text, `onChange` hears every edit, and a `value` that changes from outside (the model in
- * force, after a save) replaces what the editor holds. `problems` are marked on their lines.
+ * force, after a save) replaces what the editor holds. `problems` are marked on their lines. With `plain`, the text is
+ * not coloured as a model: the same editor for any text read line by line (a tenant's stylesheet).
  */
 export function ModelEditor({
   id,
@@ -23,6 +24,7 @@ export function ModelEditor({
   describedBy,
   invalid = false,
   readOnly = false,
+  plain = false,
 }: {
   id?: string;
   value: string;
@@ -33,6 +35,7 @@ export function ModelEditor({
   describedBy?: string;
   invalid?: boolean;
   readOnly?: boolean;
+  plain?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<ModelEditorHandle | null>(null);
@@ -52,6 +55,7 @@ export function ModelEditor({
           describedBy: now.describedBy,
           invalid: now.invalid,
           readOnly: now.readOnly,
+          highlighted: !plain,
           onChange: (text) => edited(text),
         });
         setLoaded("ready");
@@ -65,7 +69,7 @@ export function ModelEditor({
       editor.current?.destroy();
       editor.current = null;
     };
-  }, [label]);
+  }, [label, plain]);
 
   useEffect(() => editor.current?.replace(value), [value, loaded]);
   useEffect(() => editor.current?.setProblems(problems), [problems, loaded]);

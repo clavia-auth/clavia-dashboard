@@ -1528,6 +1528,14 @@
   border-radius: var(--radius-sm);
   background: var(--brand);
 }
+.cl-likeness-brand {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
 .cl-likeness-title {
   margin: 0;
   text-align: center;

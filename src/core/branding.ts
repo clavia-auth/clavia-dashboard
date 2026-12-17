@@ -1,6 +1,6 @@
 /**
- * An application's look on its sign-in pages (Clavia #25): the rules the dashboard shares with Clavia, so
- * what it previews is what the pages will show.
+ * A look on the sign-in pages: an application's (Clavia #25), a tenant's and an organization's (Clavia 0.20). The rules
+ * the dashboard shares with Clavia, so what it previews is what the pages will show.
  */
 
 /** `#` and six hexadecimal digits: the only accent colour Clavia takes. */
@@ -69,6 +69,28 @@ export function keptColour(base: string, mine: string, theirs: string): string {
   const read = (colour: string) => colour.trim().toLowerCase();
 
   return read(mine) === read(base) ? theirs : mine;
+}
+
+/** A colour scheme of the sign-in pages: a tenant sets a page background for each. */
+export type ColorScheme = "light" | "dark";
+
+/** The pages' text in each scheme (`ColorScheme::ink()`), which a page background must keep readable. */
+export const PAGE_INK: Readonly<Record<ColorScheme, string>> = { light: "#0f1a15", dark: "#e8efeb" };
+
+/** The pages' own background behind the card in each scheme, where a tenant sets none (auth.css, `--ground`). */
+export const CLAVIA_GROUND: Readonly<Record<ColorScheme, string>> = { light: "#f4f6f4", dark: "#0d1411" };
+
+/** WCAG's contrast for text, which Clavia holds a page background to against the pages' text (`Contrast::TEXT`). */
+export const TEXT_CONTRAST = 4.5;
+
+/**
+ * How the pages' text reads on a page background in its scheme, as Clavia judges it (`PageBackground`): the ratio, in
+ * words, and whether it keeps 4.5:1, below which Clavia refuses the background.
+ */
+export function backgroundContrast(hex: string, scheme: ColorScheme): { ratio: string; readable: boolean } {
+  const ratio = contrastRatio(hex, PAGE_INK[scheme]);
+
+  return { ratio: `${(Math.floor(ratio * 10) / 10).toFixed(1)}:1`, readable: ratio >= TEXT_CONTRAST };
 }
 
 /** Clavia's own accent on its sign-in pages, which an application without a colour keeps. */

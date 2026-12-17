@@ -30,6 +30,8 @@ export type ModelEditorOptions = Readonly<{
   describedBy?: string;
   invalid?: boolean;
   readOnly: boolean;
+  /** Whether the text is coloured as OpenFGA's modelling language; off for any other text (a stylesheet). */
+  highlighted?: boolean;
   onChange: (text: string) => void;
 }>;
 
@@ -135,7 +137,7 @@ export function mountModelEditor(parent: HTMLElement, options: ModelEditorOption
         history(),
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         EditorState.tabSize.of(2),
-        highlighting,
+        ...(options.highlighted === false ? [] : [highlighting]),
         problems,
         theme,
         editable.of(readOnly(options.readOnly)),

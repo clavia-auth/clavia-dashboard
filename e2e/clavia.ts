@@ -357,6 +357,17 @@ export class Management {
     await this.call("DELETE", `/resource-servers/${apiId}`);
   }
 
+  /** The tenant's look back to Clavia's own: every value cleared, its logo and its stylesheet removed. */
+  async resetBranding(): Promise<void> {
+    await this.call("PATCH", "/branding", {
+      display_name: null,
+      accent_color: null,
+      page_background: { light: null, dark: null },
+    });
+    await this.call("DELETE", "/branding/logo").catch(() => undefined);
+    await this.call("DELETE", "/branding/css").catch(() => undefined);
+  }
+
   async deleteOrganization(organizationId: string): Promise<void> {
     await this.call("DELETE", `/organizations/${organizationId}`);
   }
