@@ -178,3 +178,9 @@ export type Branding = Schemas["Branding"];
 export type BrandingUpdate = Schemas["BrandingUpdate"];
 /** The tenant's own stylesheet, as Clavia keeps it: written out from its parse, never as sent. */
 export type CustomCss = Schemas["CustomCss"];
+/**
+ * An organization's look (Clavia 0.20): its colour, a page background per scheme and a logo, worn over the tenant's and
+ * the application's by a request naming it; its name is its display name, never set here.
+ */
+export type OrganizationBranding = Schemas["OrganizationBranding"];
+export type OrganizationBrandingUpdate = Schemas["OrganizationBrandingUpdate"];

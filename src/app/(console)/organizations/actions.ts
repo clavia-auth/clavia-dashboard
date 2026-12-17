@@ -8,6 +8,7 @@ import { z } from "zod";
 import { parseMetadata } from "@/core/claims/claims";
 import { isManagementError, ManagementError } from "@/core/management/errors";
 import { type ActionState, parse, perform } from "@/server/actions";
+import { readLook } from "@/server/look";
 
 /** What a person or a link types, unique in the tenant (the contract's `OrganizationName`). */
 const nameSchema = z
@@ -182,5 +183,46 @@ export async function replaceMemberRoles(
     refresh();
 
     return toGive.length + toTake.length === 0 ? "Nothing to change." : "Roles saved.";
+  });
+}
+
+/**
+ * An organization's look, saved with one button: its colour and backgrounds that changed, each cleared when emptied
+ * (the tenant's then shows), and the logo when one was chosen. Its name is its display name, never part of it.
+ */
+export async function saveOrganizationLook(
+  organizationId: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const read = await readLook(form, { named: false });
+  if (!read.ok) {
+    return read.state;
+  }
+  const { update, changed, logo } = read.look;
+
+  return perform(async ({ api }) => {
+    if (changed) {
+      await api.branding.updateOrganization(organizationId, {
+        ...(update.accent_color !== undefined ? { accent_color: update.accent_color } : {}),
+        ...(update.page_background !== undefined ? { page_background: update.page_background } : {}),
+      });
+    }
+    if (logo !== null) {
+      await api.branding.setOrganizationLogo(organizationId, logo);
+    }
+    refresh();
+
+    return logo !== null && !changed ? "Logo saved." : "Look saved.";
+  });
+}
+
+/** Its pages show the tenant's logo again. */
+export async function removeOrganizationLogo(organizationId: string): Promise<ActionState> {
+  return perform(async ({ api }) => {
+    await api.branding.removeOrganizationLogo(organizationId);
+    refresh();
+
+    return "Its pages show the tenant's logo again.";
   });
 }

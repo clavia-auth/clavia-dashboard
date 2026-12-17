@@ -2,12 +2,15 @@ import type { CurrentSession } from "@clavia-auth/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ManagementError } from "@/core/management/errors";
-import type { OrganizationsApi } from "@/core/management/management-api";
+import type { BrandingApi, OrganizationsApi } from "@/core/management/management-api";
 import type { Organization, Role } from "@/core/management/schemas";
 import { Operator } from "@/core/operator";
 
 const navigation = vi.hoisted(() => ({ refreshed: 0, redirected: [] as string[] }));
-const context = vi.hoisted(() => ({ organizations: {} as Partial<OrganizationsApi> }));
+const context = vi.hoisted(() => ({
+  organizations: {} as Partial<OrganizationsApi>,
+  branding: {} as Partial<BrandingApi>,
+}));
 
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -39,7 +42,9 @@ const {
   createOrganization,
   deleteOrganization,
   removeMember,
+  removeOrganizationLogo: removeOrganizationLogo_,
   replaceMemberRoles,
+  saveOrganizationLook,
   updateOrganization,
   updateOrganizationMetadata,
 } = await import("@/app/(console)/organizations/actions");
@@ -67,6 +72,7 @@ beforeEach(() => {
   navigation.refreshed = 0;
   navigation.redirected = [];
   context.organizations = {};
+  context.branding = {};
 });
 
 describe("creating an organization", () => {
@@ -181,5 +187,45 @@ describe("its members", () => {
     expect(await replaceMemberRoles(ID, ADA, ["rol_A"])).toMatchObject({ message: "Nothing to change." });
     expect(giveRoles).not.toHaveBeenCalled();
     expect(takeRole).not.toHaveBeenCalled();
+  });
+});
+
+describe("its look", () => {
+  const before = (values: Record<string, string>) => {
+    const data = new FormData();
+    for (const field of ["accent_color", "page_background.light", "page_background.dark"]) {
+      data.set(field, values[field] ?? "");
+      data.set(`before_${field}`, "");
+    }
+
+    return data;
+  };
+
+  it("sends its colour and backgrounds that changed, never a name, and its logo", async () => {
+    const updateOrganization = vi.fn(async () => ({
+      display_name: "Initech",
+      accent_color: "#1f2a44",
+      page_background: { light: null, dark: null },
+      logo_version: null,
+    }));
+    const setOrganizationLogo = vi.fn(async () => {});
+    context.branding = { updateOrganization, setOrganizationLogo };
+    const form = before({ accent_color: "#1F2A44" });
+    form.set("display_name", "Not a field here");
+    form.set("logo", new File([new Uint8Array([137, 80])], "logo.png", { type: "image/png" }));
+
+    const state = await saveOrganizationLook(ID, IDLE, form);
+
+    expect(updateOrganization).toHaveBeenCalledWith(ID, { accent_color: "#1f2a44" });
+    expect(setOrganizationLogo).toHaveBeenCalledWith(ID, { type: "image/png", bytes: expect.any(ArrayBuffer) });
+    expect(state).toMatchObject({ status: "success", message: "Look saved." });
+  });
+
+  it("removes its logo, the tenant's showing again", async () => {
+    const removeOrganizationLogo = vi.fn(async () => {});
+    context.branding = { removeOrganizationLogo };
+
+    expect(await removeOrganizationLogo_(ID)).toMatchObject({ message: "Its pages show the tenant's logo again." });
+    expect(removeOrganizationLogo).toHaveBeenCalledWith(ID);
   });
 });

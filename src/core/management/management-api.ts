@@ -30,6 +30,8 @@ import type {
   IssuedInitialAccessToken,
   OperatorAccessDecision,
   Organization,
+  OrganizationBranding,
+  OrganizationBrandingUpdate,
   OrganizationCreate,
   OrganizationUpdate,
   Page,
@@ -422,6 +424,14 @@ export interface BrandingApi {
   /** Parsed and held to Clavia's allowlist: refused (`invalid`), each fault at `/css` with its `line`; else kept. */
   setCss(css: string): Promise<CustomCss>;
   removeCss(): Promise<void>;
+  /** An organization's look, over the tenant's: its colour, backgrounds and logo; its name is its display name. */
+  organization(organizationId: string): Promise<OrganizationBranding>;
+  /** Only the values given change; null clears one, falling back to the tenant's. */
+  updateOrganization(organizationId: string, changes: OrganizationBrandingUpdate): Promise<OrganizationBranding>;
+  /** Its logo; `not_found` when it has none. */
+  organizationLogo(organizationId: string): Promise<ClientLogo>;
+  setOrganizationLogo(organizationId: string, logo: ClientLogo): Promise<void>;
+  removeOrganizationLogo(organizationId: string): Promise<void>;
 }
 
 /** A page of roles: `resourceServer` keeps those granting at least one permission on that API, by its id. */

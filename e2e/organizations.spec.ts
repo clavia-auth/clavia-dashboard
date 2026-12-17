@@ -52,6 +52,14 @@ test.describe("organizations", () => {
       await expect(roles).toBeHidden();
       await expect(page.getByRole("list", { name: `Roles held within ${displayName}` }).getByText(role)).toBeVisible();
 
+      // Its own colour, worn by the pages of a request naming it.
+      await page.goto(`organizations/${organizationId}/branding`);
+      await page.getByLabel("Colour, as # and six hexadecimal digits").fill("#1f2a44");
+      await page.getByRole("button", { name: "Save look" }).click();
+      await expect(page.getByText("Look saved.")).toBeVisible();
+      await page.reload();
+      await expect(page.getByLabel("Colour, as # and six hexadecimal digits")).toHaveValue("#1f2a44");
+
       // On the person's page: the organization among theirs, and what they may do within it.
       await page.goto(`users/${userId}/organizations`);
       await expect(page.getByRole("link", { name: new RegExp(`^${displayName}`) })).toBeVisible();

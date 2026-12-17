@@ -30,6 +30,8 @@ vi.mock("@/app/(console)/organizations/actions", () => ({
   addMembers: async () => IDLE,
   removeMember: async () => IDLE,
   replaceMemberRoles: async () => IDLE,
+  saveOrganizationLook: async () => IDLE,
+  removeOrganizationLogo: async () => IDLE,
 }));
 vi.mock("@/app/(console)/find-people", () => ({ findUsers: async () => [] }));
 
@@ -38,6 +40,8 @@ const { OrganizationsList } = await import("@/app/(console)/organizations/organi
 const { default: OrganizationLayout } = await import("@/app/(console)/organizations/[organizationId]/layout");
 const { default: SettingsPage } = await import("@/app/(console)/organizations/[organizationId]/page");
 const { default: MembersPage } = await import("@/app/(console)/organizations/[organizationId]/members/page");
+const { default: OrganizationBrandingPage } =
+  await import("@/app/(console)/organizations/[organizationId]/branding/page");
 const { default: MemberRolesPage } =
   await import("@/app/(console)/organizations/[organizationId]/members/[userId]/page");
 
@@ -68,6 +72,8 @@ const ALL: ManagementScope[] = [
   "read:roles",
   "update:roles",
   "read:audit_events",
+  "read:branding",
+  "update:branding",
 ];
 const params = Promise.resolve({ organizationId: ID });
 const searchParams = Promise.resolve({});
@@ -187,5 +193,51 @@ describe("an organization's members", () => {
     const readOnly = await html(MemberRolesPage({ params: memberParams }));
     expect(readOnly).not.toContain("Change roles…");
     expect(readOnly).toContain('<code class="cl-word">update:roles</code>');
+  });
+});
+
+describe("an organization's look", () => {
+  beforeEach(() => {
+    signedIn.api = {
+      ...signedIn.api,
+      branding: {
+        organization: async () => ({
+          display_name: "Initech",
+          accent_color: "#1f2a44",
+          page_background: { light: null, dark: null },
+          logo_version: null,
+        }),
+        get: async () => ({
+          display_name: "Acme",
+          accent_color: "#0f766e",
+          page_background: { light: "#f7f4ee", dark: null },
+          logo_version: "3f1c2a9b8d7e6f50",
+          css_version: null,
+        }),
+      },
+    };
+  });
+
+  it("edits its colour, backgrounds and logo, never a name, falling back to the tenant's look", async () => {
+    const markup = await html(OrganizationBrandingPage({ params }));
+
+    expect(markup).not.toContain('name="display_name"');
+    expect(markup).toContain('value="#1f2a44"');
+    expect(markup).toContain('<span class="cl-likeness-brand">Initech</span>');
+    // The tenant's light background and logo show where the organization sets none.
+    expect(markup).toContain("background:#f7f4ee");
+    expect(markup).toContain('src="/dashboard/branding/logo?v=3f1c2a9b8d7e6f50"');
+    expect(markup).toContain("Empty: the tenant's own.");
+    expect(markup).toContain("Save look");
+  });
+
+  it("is a tab with read:branding, and restricted without it", async () => {
+    expect(await html(OrganizationLayout({ params, children: null }))).toContain(
+      `href="/organizations/${ID}/branding"`,
+    );
+
+    signedIn.scopes = ["read:organizations"];
+    expect(await html(OrganizationLayout({ params, children: null }))).not.toContain("/branding");
+    expect(await html(OrganizationBrandingPage({ params }))).toContain("read:branding");
   });
 });
