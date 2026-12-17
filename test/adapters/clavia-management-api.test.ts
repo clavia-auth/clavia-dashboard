@@ -851,6 +851,23 @@ describe("ClaviaManagementApi", () => {
       expect(requests[0]?.url).toBe(`${base}/${tenant.id}?confirm=delete`);
     });
 
+    it("reads a tenant's keys at the provider, and names them by usage", async () => {
+      const keys = {
+        signing: { active: "arn:aws:kms:eu-west-1:111122223333:key/one", next: null, retired: [] },
+        encryption: null,
+        saml_signing: null,
+        saml_encryption: null,
+      };
+      const { requests, api } = server(() => json(keys));
+
+      expect(await api.tenants.keys(tenant.id)).toEqual(keys);
+      await api.tenants.setKeys(tenant.id, { signing: { active: "arn:aws:kms:eu-west-1:111122223333:key/one" } });
+
+      expect(requests[0]?.url).toBe(`${base}/${tenant.id}/keys`);
+      expect(`${requests[1]?.method} ${requests[1]?.url}`).toBe(`PUT ${base}/${tenant.id}/keys`);
+      expect(await requests[1]?.json()).toEqual({ signing: { active: "arn:aws:kms:eu-west-1:111122223333:key/one" } });
+    });
+
     it("says a taken slug is a conflict, and the system tenant's deletion too", async () => {
       const { api } = server(() =>
         json({ title: "Conflict", status: 409, detail: "The system tenant cannot be deleted." }, 409),

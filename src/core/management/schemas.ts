@@ -141,6 +141,14 @@ export type TenantUpdate = Schemas["TenantUpdate"];
 /** A tenant just made: with its bootstrap client's secret, given once, and how its administrator's invitation went. */
 export type CreatedTenant = Schemas["CreatedTenant"];
 export type TenantInvitation = CreatedTenant["invitation"];
+/**
+ * Which of a tenant's keys its operators named at the instance's key management service (Clavia 0.21), by usage: each
+ * the references of its active key, its next one and the retired ones still published; null where the tenant's own
+ * keys, in Clavia's database, are used.
+ */
+export type TenantKeys = Schemas["TenantKeys"];
+export type TenantKeysUpdate = Schemas["TenantKeysUpdate"];
+export type KeyReferences = NonNullable<Schemas["KeyReferences"]>;
 
 export type Problem = Schemas["Problem"];
 

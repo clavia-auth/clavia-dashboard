@@ -1,15 +1,17 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { RelativeTime } from "@/components/app/relative-time";
 import { Restricted } from "@/components/app/restricted";
-import { Badge, Button, Card, Identifier } from "@/components/clavia";
+import { Badge, Button, Card, Identifier, TableSkeleton } from "@/components/clavia";
 import { tenantAccess } from "@/core/tenants";
 import { signedIn } from "@/server/operator";
 
 import { tenantById } from "./data";
 import { RenameTenantForm } from "./rename-tenant-form";
 import { TenantActions } from "./tenant-actions";
+import { TenantKeysCard } from "./tenant-keys-card";
 
 export async function generateMetadata({ params }: { params: Promise<{ tenantId: string }> }): Promise<Metadata> {
   const { tenantId } = await params;
@@ -99,6 +101,11 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
             </dd>
           </dl>
         </Card>
+        {!tenant.system ? (
+          <Suspense fallback={<TableSkeleton columns={4} rows={3} />}>
+            <TenantKeysCard tenantId={tenant.id} name={tenant.name} />
+          </Suspense>
+        ) : null}
       </div>
     </>
   );

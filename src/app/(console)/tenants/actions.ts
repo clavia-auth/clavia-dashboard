@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { isManagementError, ManagementError } from "@/core/management/errors";
-import type { TenantInvitation } from "@/core/management/schemas";
+import type { KeyReferences, TenantInvitation, TenantKeysUpdate } from "@/core/management/schemas";
+import { KEY_REFERENCE, keyKind, referenceList, USAGE_LABELS } from "@/core/tenant-keys";
 import { tenantAccess } from "@/core/tenants";
 import { type ActionState, parse, perform } from "@/server/actions";
 
@@ -135,4 +136,65 @@ export async function deleteTenant(tenantId: string): Promise<ActionState> {
   }
 
   return state;
+}
+
+const referenceMessage = "What the provider calls one key version: up to 512 visible characters, no space.";
+const activeReference = (label: string) =>
+  z.string().trim().min(1, `${label}: name the active key.`).regex(KEY_REFERENCE, referenceMessage);
+const nextReference = z.union([z.literal(""), z.string().trim().regex(KEY_REFERENCE, referenceMessage)]);
+const retiredReferences = z
+  .string()
+  .transform(referenceList)
+  .pipe(z.array(z.string().regex(KEY_REFERENCE, referenceMessage)).max(10, "Ten retired keys at most."));
+
+/**
+ * Name a tenant's keys of one kind at the instance's provider: a usage, or the SAML pair, both at once. Each field is
+ * `{usage}/active`, `{usage}/next`, `{usage}/retired`, as Clavia points its refusals (`/signing/active`), so a reference
+ * the provider refuses is said at its field. Moving a kind there for the first time cannot be undone: `moving` says the
+ * page asked, and the form must carry the acknowledgement.
+ */
+export async function setTenantKeys(
+  tenantId: string,
+  kind: string,
+  moving: boolean,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const description = keyKind(kind);
+  if (description === undefined) {
+    return { status: "error", message: "No such kind of key.", fields: {}, at: Date.now() };
+  }
+  const shape: Record<string, z.ZodType> = {};
+  const values: Record<string, unknown> = {};
+  for (const usage of description.usages) {
+    shape[`${usage}/active`] = activeReference(USAGE_LABELS[usage]);
+    shape[`${usage}/next`] = nextReference;
+    shape[`${usage}/retired`] = retiredReferences;
+    for (const part of ["active", "next", "retired"]) values[`${usage}/${part}`] = form.get(`${usage}/${part}`) ?? "";
+  }
+  if (moving) {
+    shape.acknowledged = z.literal("on", { error: "Confirm that there is no way back." });
+    values.acknowledged = form.get("acknowledged") ?? "";
+  }
+  const parsed = parse(z.object(shape), values);
+  if (!parsed.ok) {
+    return parsed.state;
+  }
+  const data = parsed.data as Record<string, unknown>;
+  const update: TenantKeysUpdate = {};
+  for (const usage of description.usages) {
+    const next = data[`${usage}/next`] as string;
+    update[usage] = {
+      active: data[`${usage}/active`] as string,
+      next: next === "" ? null : next,
+      retired: data[`${usage}/retired`] as KeyReferences["retired"],
+    };
+  }
+
+  return perform(async ({ api }) => {
+    await api.tenants.setKeys(tenantId, update);
+    refresh();
+
+    return moving ? `${description.label} are now kept at the provider.` : `${description.label} saved.`;
+  });
 }

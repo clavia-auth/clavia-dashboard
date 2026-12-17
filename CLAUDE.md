@@ -371,7 +371,13 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   (`tenantAccess()`) and how the invitation went; the dashboard keeps the secret nowhere. A tenant's page: its slug,
   issuer and hosts, which never change, its name in a card of its own (Rename tenant), and More's Delete tenant… with the
   slug typed, never offered for the system tenant (Clavia's `409`). The tenant's own accounts and applications are its
-  own Management API's: the dashboard serves the system tenant alone.
+  own Management API's: the dashboard serves the system tenant alone. **Keys at the provider** (Clavia 0.21,
+  `tenant-keys-card.tsx`, rules in `core/tenant-keys.ts`): on another tenant's page, a row per kind (signing,
+  encryption, the SAML pair, which Clavia takes only together), kept in Clavia's database or at the provider with its
+  references; Name at the provider…/Change… (`KeyReferencesDialog`, fields `{usage}/active|next|retired` as Clavia
+  points its refusals). Whether a backend is at a provider is read from the system tenant's own key lists (`409` there,
+  `keys/data.ts`), unknown without `read:signing_keys`, when every kind is offered and Clavia answers. The first move of
+  a kind asks for an acknowledgement: there is no way back.
 - **Custom domains** (`app/(console)/custom-domains/`, the Sign-in pages group, every tenant): the list (twenty at most,
   all at once, by name), Add custom domain in a dialog (the host name alone), which leads to the domain's page. There:
   its state (`core/custom-domains.ts`: Pending, Verified, Record missing for…, Lapsed), a notice while there is

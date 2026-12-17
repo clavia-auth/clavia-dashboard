@@ -251,6 +251,8 @@ export class ClaviaManagementApi implements ManagementApi {
       create: (tenant) => call(api.tenants.create(tenant)),
       update: (tenantId, changes) => call(api.tenants.update(tenantId, changes)),
       delete: (tenantId) => call(api.tenants.delete(tenantId, { confirm: "delete" })),
+      keys: (tenantId) => call(api.tenants.getKeys(tenantId)),
+      setKeys: (tenantId, keys) => call(api.tenants.setKeys(tenantId, keys)),
     };
 
     this.customDomains = {
