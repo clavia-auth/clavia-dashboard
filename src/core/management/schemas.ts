@@ -148,3 +148,11 @@ export { MANAGEMENT_SCOPES, type ManagementScope } from "@clavia-auth/core/manag
 export type CustomDomain = Schemas["CustomDomain"];
 export type CustomDomainCreate = Schemas["CustomDomainCreate"];
 export type CustomDomainStatus = CustomDomain["status"];
+
+/**
+ * A tenant's company (Clavia 0.19): an id `org_…` that never changes, a name (a lower-case label, unique in the tenant),
+ * a display name and metadata only operators write; its members are accounts of the tenant.
+ */
+export type Organization = Schemas["Organization"];
+export type OrganizationCreate = Schemas["OrganizationCreate"];
+export type OrganizationUpdate = Schemas["OrganizationUpdate"];

@@ -26,6 +26,9 @@ import type {
   InitialAccessTokenState,
   IssuedInitialAccessToken,
   OperatorAccessDecision,
+  Organization,
+  OrganizationCreate,
+  OrganizationUpdate,
   Page,
   PasswordLinkSent,
   PasswordScreening,
@@ -93,6 +96,7 @@ export interface ManagementApi {
   readonly webhooks: WebhooksApi;
   readonly tenants: TenantsApi;
   readonly customDomains: CustomDomainsApi;
+  readonly organizations: OrganizationsApi;
   readonly auditEvents: AuditEventsApi;
 }
 
@@ -353,6 +357,31 @@ export interface CustomDomainsApi {
   verify(customDomainId: string): Promise<CustomDomain>;
   /** It stops serving at once. */
   delete(customDomainId: string): Promise<void>;
+}
+
+/**
+ * The tenant's organizations (Clavia 0.19): its companies, their members, and roles given within one, which count only
+ * when a request names it. Newest first; the search reads the name and the display name.
+ */
+export interface OrganizationsApi {
+  list(query?: ListQuery): Promise<Page<Organization>>;
+  get(organizationId: string): Promise<Organization>;
+  /** A name the tenant has already is `conflict`. */
+  create(organization: OrganizationCreate): Promise<Organization>;
+  /** Only the fields given change; `metadata` is replaced whole. */
+  update(organizationId: string, changes: OrganizationUpdate): Promise<Organization>;
+  /** It and every membership of it; its people stay, as accounts of the tenant. */
+  delete(organizationId: string): Promise<void>;
+  members(organizationId: string, query?: Omit<ListQuery, "search">): Promise<Page<User>>;
+  /** Each becomes a member; one already a member stays one. */
+  addMembers(organizationId: string, userIds: readonly string[]): Promise<void>;
+  /** They leave it, and the roles given them within it go too. */
+  removeMember(organizationId: string, userId: string): Promise<void>;
+  /** The roles given the member within the organization. */
+  memberRoles(organizationId: string, userId: string): Promise<Role[]>;
+  /** On top of those held within it already. */
+  giveRoles(organizationId: string, userId: string, roleIds: readonly string[]): Promise<void>;
+  takeRole(organizationId: string, userId: string, roleId: string): Promise<void>;
 }
 
 /** A page of roles: `resourceServer` keeps those granting at least one permission on that API, by its id. */

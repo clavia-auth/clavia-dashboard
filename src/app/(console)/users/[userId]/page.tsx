@@ -6,8 +6,9 @@ import { takesPassword } from "@/core/users";
 import { load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
+import { MetadataForm } from "../../metadata-form";
+import { updateAppMetadata } from "../actions";
 import { accountConnection, userById } from "./data";
-import { MetadataForm } from "./metadata-form";
 import { PasswordCard } from "./password-card";
 import { ProfileForm } from "./profile-form";
 import { SignInCard } from "./sign-in-card";
@@ -53,8 +54,12 @@ export default async function UserProfilePage({ params }: Props) {
           <SignInCard user={user} connection={connection} lastSignIn={last} />
         )}
         <MetadataForm
+          field="app_metadata"
+          metadata={user.app_metadata}
+          title="Application metadata"
+          description="Facts only operators write, such as a tenant or a plan. Claim mappings copy them into tokens, so keep nothing secret here. Saving replaces the whole set."
+          action={updateAppMetadata.bind(null, user.id)}
           version={JSON.stringify(user.app_metadata)}
-          user={user}
           editable={missing === null}
           missing={missing}
         />

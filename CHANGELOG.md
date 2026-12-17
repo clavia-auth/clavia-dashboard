@@ -15,6 +15,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the dashbo
   it says for how long and the day it stops serving; a lapsed one says how to bring it back. Deleting one asks for the
   domain to be typed. Needs `read:custom_domains`, `create:custom_domains` (adding, verifying) and
   `delete:custom_domains`.
+- **Organizations** (#275): a page per tenant listing its organizations (Clavia 0.19), searched by name, with Create
+  organization. An organization's page edits its name, display name and metadata, and deletes it with its name typed;
+  its Members tab adds people found by address, several at once, and removes them; a member's page gives and takes
+  their roles within the organization, which count only when a request names it. Needs `read:organizations`,
+  `create:organizations`, `update:organizations` and `delete:organizations`; adding members `read:users` too, and a
+  member's roles `read:roles` and `update:roles`.
 
 ### Changed
 

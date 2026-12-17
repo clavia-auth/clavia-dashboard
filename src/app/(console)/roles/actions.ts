@@ -5,9 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { isManagementError } from "@/core/management/errors";
 import { type ActionState, parse, perform } from "@/server/actions";
-import { signedIn } from "@/server/operator";
 
 const roleSchema = z.object({
   name: z.string().trim().min(1, "Give it a name.").max(100),
@@ -109,25 +107,4 @@ export async function deleteRole(roleId: string): Promise<ActionState> {
   }
 
   return state;
-}
-
-export type UserMatch = Readonly<{ id: string; email: string; name: string | null }>;
-
-/** Accounts whose address contains `search`, for picking holders — at most ten. */
-export async function findUsers(search: string): Promise<UserMatch[]> {
-  const { api, operator } = await signedIn();
-  const query = search.trim().slice(0, 200);
-  if (!operator.can("read:users") || query === "") {
-    return [];
-  }
-  try {
-    const page = await api.users.list({ search: query, perPage: 10 });
-
-    return page.items.map((user) => ({ id: user.id, email: user.email, name: user.name }));
-  } catch (error) {
-    if (isManagementError(error)) {
-      return [];
-    }
-    throw error;
-  }
 }

@@ -24,6 +24,7 @@ export type Section = Readonly<{
     | "webhooks"
     | "tenants"
     | "domains"
+    | "organizations"
     | "endpoints"
     | "session"
     | "authorize"
@@ -50,6 +51,14 @@ export const SECTIONS: readonly Section[] = [
     icon: "users",
     needs: "read:users",
     description: "People who sign in",
+    group: "People",
+  },
+  {
+    title: "Organizations",
+    href: "/organizations",
+    icon: "organizations",
+    needs: "read:organizations",
+    description: "The companies your applications serve, and their members",
     group: "People",
   },
   {
