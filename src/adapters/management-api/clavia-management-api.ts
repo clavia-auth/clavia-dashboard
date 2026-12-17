@@ -14,6 +14,7 @@ import type {
   InitialAccessTokensApi,
   ListQuery,
   ManagementApi,
+  OrganizationsApi,
   ProvisioningTokensApi,
   ResourceServersApi,
   RolesApi,
@@ -56,6 +57,7 @@ export class ClaviaManagementApi implements ManagementApi {
   readonly webhooks: WebhooksApi;
   readonly tenants: TenantsApi;
   readonly customDomains: CustomDomainsApi;
+  readonly organizations: OrganizationsApi;
   readonly auditEvents: AuditEventsApi;
 
   /** `baseUrl` is the Management API's origin (`https://management.{domain}`); its paths are under `/api/v1`. */
@@ -255,6 +257,23 @@ export class ClaviaManagementApi implements ManagementApi {
       create: (domain) => call(api.customDomains.create(domain)),
       verify: (customDomainId) => call(api.customDomains.verify(customDomainId)),
       delete: (customDomainId) => call(api.customDomains.delete(customDomainId)),
+    };
+
+    this.organizations = {
+      list: (query) => call(api.organizations.list(listParameters(query))),
+      get: (organizationId) => call(api.organizations.get(organizationId)),
+      create: (organization) => call(api.organizations.create(organization)),
+      update: (organizationId, changes) => call(api.organizations.update(organizationId, changes)),
+      delete: (organizationId) => call(api.organizations.delete(organizationId)),
+      members: (organizationId, query) => call(api.organizations.listMembers(organizationId, listParameters(query))),
+      addMembers: (organizationId, userIds) =>
+        call(api.organizations.addMembers(organizationId, { user_ids: [...userIds] })),
+      removeMember: (organizationId, userId) => call(api.organizations.removeMember(organizationId, userId)),
+      memberRoles: (organizationId, userId) => call(api.organizations.listMemberRoles(organizationId, userId)),
+      giveRoles: (organizationId, userId, roleIds) =>
+        call(api.organizations.assignMemberRoles(organizationId, userId, { role_ids: [...roleIds] })),
+      takeRole: (organizationId, userId, roleId) =>
+        call(api.organizations.unassignMemberRole(organizationId, userId, roleId)),
     };
 
     this.auditEvents = {

@@ -7,19 +7,23 @@ import { Button, Modal } from "@/components/clavia";
 import type { Role } from "@/core/management/schemas";
 import { type ActionState, IDLE } from "@/server/action-state";
 
-import { replaceRoles } from "../../actions";
-
-/** Choose exactly the roles the account holds: given and taken in one change, on the person's next token. */
+/**
+ * Choose exactly the roles someone holds, in one change: a person's roles, or a member's within an organization. The
+ * page gives the words, every role there is, those held, and a server action bound to whose roles they are, taking the
+ * ids chosen.
+ */
 export function RolesEditor({
-  userId,
-  name,
+  title,
+  intro,
   roles,
   held,
+  save,
 }: {
-  userId: string;
-  name: string;
+  title: string;
+  intro: string;
   roles: readonly Role[];
   held: readonly string[];
+  save: (roleIds: string[]) => Promise<ActionState>;
 }) {
   const titleId = useId();
   const [open, setOpen] = useState(false);
@@ -56,12 +60,9 @@ export function RolesEditor({
         <div className="cl-dialog">
           <div className="cl-dialog-head">
             <h2 id={titleId} className="cl-dialog-title">
-              {`Change ${name}'s roles`}
+              {title}
             </h2>
-            <p className="cl-dialog-intro">
-              What they hold decides what their tokens may carry, on every API that enforces roles. A change applies
-              from their next token.
-            </p>
+            <p className="cl-dialog-intro">{intro}</p>
           </div>
           <div className="cl-dialog-body">
             <fieldset className="cl-fieldset" disabled={pending}>
@@ -93,7 +94,7 @@ export function RolesEditor({
                 variant="primary"
                 disabled={pending}
                 aria-busy={pending}
-                onClick={() => startTransition(async () => setState(await replaceRoles(userId, [...chosen])))}
+                onClick={() => startTransition(async () => setState(await save([...chosen])))}
               >
                 Save roles
               </Button>

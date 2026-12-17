@@ -19,7 +19,7 @@ describe("the navigation", () => {
     expect(groups.flatMap((group) => group.sections)).toHaveLength(SECTIONS.length);
     expect(groups.map((group) => group.sections.map((section) => section.title))).toEqual([
       ["Overview"],
-      ["Users", "Roles", "Sign-in methods"],
+      ["Users", "Organizations", "Roles", "Sign-in methods"],
       ["Applications", "APIs", "Self-registration"],
       ["Custom domains"],
       ["Keys", "Audit log", "Webhooks"],

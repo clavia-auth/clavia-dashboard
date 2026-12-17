@@ -357,6 +357,14 @@ export class Management {
     await this.call("DELETE", `/resource-servers/${apiId}`);
   }
 
+  async deleteOrganization(organizationId: string): Promise<void> {
+    await this.call("DELETE", `/organizations/${organizationId}`);
+  }
+
+  async roleName(roleId: string): Promise<string> {
+    return (await this.call<{ name: string }>("GET", `/roles/${roleId}`)).name;
+  }
+
   async deleteRole(roleId: string): Promise<void> {
     await this.call("DELETE", `/roles/${roleId}`);
   }

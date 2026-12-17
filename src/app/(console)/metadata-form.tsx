@@ -6,28 +6,39 @@ import { useActionState, useId, useState } from "react";
 import { useActionFeedback } from "@/components/app/use-action-feedback";
 import { Button, Card, Notice } from "@/components/clavia";
 import { metadataText, parseMetadata } from "@/core/claims/claims";
-import type { User } from "@/core/management/schemas";
 import { metadataFromRows, metadataRows, type MetadataRow } from "@/core/metadata-fields";
 import { type ActionState, fieldError, IDLE } from "@/server/action-state";
 
-import { updateAppMetadata } from "../actions";
-
 type Mode = "fields" | "json";
 
+/** Metadata only operators write, as Clavia holds it: a JSON object, replaced whole. */
+type Metadata = Record<string, unknown>;
+
+/** What the card says, and where the metadata is sent. */
+type MetadataContent = Readonly<{
+  /** The form field, and the member Clavia points its refusals at: `app_metadata` for an account, `metadata`… */
+  field: string;
+  metadata: Metadata;
+  title: string;
+  description: string;
+}>;
+
 /**
- * What the operators keep about the account: a tenant, a plan, a department. Claim mappings copy it into tokens, and
- * APIs authorize on it, so writing it takes a scope of its own, and it is replaced whole.
+ * What the operators keep about something: an account's tenant or plan (`app_metadata`), an organization's contract
+ * (`metadata`). Held to the same rules (16 KiB, five levels) and replaced whole.
  *
  * Edited as key and value fields by default, or as JSON: switching carries what was typed across. A nested value is
  * shown in the fields and edited in JSON, so nothing is flattened.
  */
 export function MetadataForm({
-  user,
+  action: save,
   version,
   editable,
   missing,
-}: {
-  user: User;
+  ...content
+}: MetadataContent & {
+  /** A server action bound to whose metadata it is, reading the field named `field`. */
+  action: (state: ActionState, form: FormData) => Promise<ActionState>;
   /**
    * The metadata Clavia holds, as text: saved metadata replaces what the fields hold. Only the fields are remounted
    * for it, never the form: the save's own outcome comes back in the same render as the refreshed page, and a
@@ -38,34 +49,43 @@ export function MetadataForm({
   /** The scope the operator lacks, when that is why it cannot be changed. */
   missing: string | null;
 }) {
-  const [state, action, pending] = useActionState(updateAppMetadata.bind(null, user.id), IDLE);
+  const [state, action, pending] = useActionState(save, IDLE);
   useActionFeedback(state);
 
   return (
     <form action={action}>
-      <MetadataFields key={version} user={user} editable={editable} missing={missing} state={state} pending={pending} />
+      <MetadataFields
+        key={version}
+        {...content}
+        editable={editable}
+        missing={missing}
+        state={state}
+        pending={pending}
+      />
     </form>
   );
 }
 
 /** The card and what the operator types into it, started again from Clavia's copy whenever that changes. */
 function MetadataFields({
-  user,
+  field,
+  metadata,
+  title,
+  description,
   editable,
   missing,
   state,
   pending,
-}: {
-  user: User;
+}: MetadataContent & {
   editable: boolean;
   missing: string | null;
   /** The last save's outcome, kept by the form across a remount of the fields. */
   state: ActionState;
   pending: boolean;
 }) {
-  const saved = metadataText(user.app_metadata);
+  const saved = metadataText(metadata);
   const [mode, setMode] = useState<Mode>("fields");
-  const [rows, setRows] = useState<MetadataRow[]>(() => metadataRows(user.app_metadata));
+  const [rows, setRows] = useState<MetadataRow[]>(() => metadataRows(metadata));
   const [text, setText] = useState(saved);
   const [switchProblem, setSwitchProblem] = useState<string | null>(null);
   const jsonId = useId();
@@ -77,7 +97,7 @@ function MetadataFields({
   const refusals =
     state.status === "error"
       ? Object.entries(state.fields)
-          .filter(([key]) => key.startsWith("app_metadata/"))
+          .filter(([key]) => key.startsWith(`${field}/`))
           .map(([key, detail]) => `${key.split("/").slice(1).join(".")}: ${detail}`)
       : [];
 
@@ -103,7 +123,7 @@ function MetadataFields({
   }
 
   function reset() {
-    setRows(metadataRows(user.app_metadata));
+    setRows(metadataRows(metadata));
     setText(saved);
     setSwitchProblem(null);
   }
@@ -113,10 +133,10 @@ function MetadataFields({
 
   return (
     <>
-      <input type="hidden" name="app_metadata" value={json ?? ""} />
+      <input type="hidden" name={field} value={json ?? ""} />
       <Card
-        title="Application metadata"
-        description="Facts only operators write, such as a tenant or a plan. Claim mappings copy them into tokens, so keep nothing secret here. Saving replaces the whole set."
+        title={title}
+        description={description}
         actions={
           <div role="group" aria-label="View" className="cl-segmented">
             <button type="button" aria-pressed={mode === "fields"} onClick={() => show("fields")}>
@@ -237,9 +257,9 @@ function MetadataFields({
             </span>
           </div>
         )}
-        {fieldError(state, "app_metadata") !== undefined || refusals.length > 0 ? (
+        {fieldError(state, field) !== undefined || refusals.length > 0 ? (
           <Notice tone="danger" title="Not saved">
-            {fieldError(state, "app_metadata")}
+            {fieldError(state, field)}
             {refusals.length > 0 ? <> {refusals.join("; ")}.</> : null}
           </Notice>
         ) : null}

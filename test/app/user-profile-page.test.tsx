@@ -28,12 +28,12 @@ vi.mock("@/app/(console)/users/[userId]/password-card", () => ({
 vi.mock("@/app/(console)/users/[userId]/sign-in-card", () => ({
   SignInCard: () => <section>SIGN-IN</section>,
 }));
-vi.mock("@/app/(console)/users/[userId]/metadata-form", () => ({
+vi.mock("@/app/(console)/metadata-form", () => ({
   MetadataForm: () => <section>METADATA</section>,
 }));
 
 const { default: Page } = await import("@/app/(console)/users/[userId]/page");
-const { MetadataForm } = await import("@/app/(console)/users/[userId]/metadata-form");
+const { MetadataForm } = await import("@/app/(console)/metadata-form");
 const { PasswordCard } = await import("@/app/(console)/users/[userId]/password-card");
 const { SignInCard } = await import("@/app/(console)/users/[userId]/sign-in-card");
 

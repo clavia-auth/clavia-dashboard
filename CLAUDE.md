@@ -381,12 +381,23 @@ the contract documents as the record changed meanwhile: `call(…, "changed")`),
   record not found said as what to check), and More's Delete custom domain… with the domain typed. The e2e test
   publishes the record in the stack's DNS zone (`e2e/zone.ts`, the file beside `E2E_CLAVIA_SEED`, as clavia's scenarios
   write it).
+- **Organizations** (`app/(console)/organizations/`, the People group): the list (paged, searched by name and display
+  name, newest first), Create organization in a dialog (name, optional display name, which Clavia otherwise takes from
+  the name), which leads to its page. A layout with Settings (name and display name in one card, metadata in the shared
+  `MetadataForm`, the history) and Members (paged; `PeoplePicker` to add several at once; each member's Roles and
+  Remove…). A member's page (`members/[userId]`) shows the roles given within the organization and changes them with the
+  shared `RolesEditor`: Clavia gives and takes them one change at a time, so `replaceMemberRoles` sends the difference
+  (the new ones in one call, then each taken). More's Delete organization… asks for its name.
 - **Shared pieces**: on the Clavia design system, `PageTabs` (a thing's tabs, the open one from the address),
   `ConsequenceAction` (a `ConsequenceDialog` that runs a server action and toasts its outcome), `ConsequenceButton`
   (the button that opens one, for an action on a table's row or a whole card), the design system's
   `MoreMenu` for a thing's actions (destructive ones last), `ClientGrantEditor` (one card per application and API,
   the same on the application's APIs tab and the API's applications tabs; a system API's gives the `bin/clavia`
-  command), `ClaimsTable` (custom claims as a table, a dialog per claim, a preview from a real person), `Restricted`
+  command), `ClaimsTable` (custom claims as a table, a dialog per claim, a preview from a real person), at the console's root
+  `PeoplePicker` (find people by address and choose several: a role's holders, an organization's members; `findUsers` in
+  `find-people.ts`), `RolesEditor` (exactly the roles someone holds: a person's, a member's within an organization) and
+  `MetadataForm` (operators' metadata as fields or JSON, replaced whole: an account's `app_metadata`, an organization's
+  `metadata`), each given its words and a server action bound to whose it is, `Restricted`
   (the design system's empty state naming the scope that is missing), `RelativeTime` ("3 minutes ago", the exact
   instant in its title once the browser runs) and `TokenPager` (a list paged by the engine's token).
 - **The shell** (`components/shell/`, on the Clavia design system, `shell.css`): `navigation.ts` lists the sections,

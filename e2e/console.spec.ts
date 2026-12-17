@@ -4,6 +4,7 @@ import { EMAIL, signIn, watchForErrors } from "./support";
 
 const SECTIONS = [
   { path: "users", heading: "Users" },
+  { path: "organizations", heading: "Organizations" },
   { path: "applications", heading: "Applications" },
   { path: "apis", heading: "APIs" },
   { path: "roles", heading: "Roles" },

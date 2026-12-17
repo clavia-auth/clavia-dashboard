@@ -54,9 +54,9 @@ vi.mock("@/app/(console)/roles/actions", () => {
     giveRole: action,
     takeRole: action,
     deleteRole: action,
-    findUsers: async () => [],
   };
 });
+vi.mock("@/app/(console)/find-people", () => ({ findUsers: async () => [] }));
 
 const ROLE: RoleWithPermissions = {
   id: "6c1d0e2f-3a4b-4c5d-8e9f-0a1b2c3d4e5f",

@@ -1,6 +1,7 @@
 import {
   AppWindowIcon,
   BoxesIcon,
+  BriefcaseBusinessIcon,
   BracesIcon,
   Building2Icon,
   FingerprintPatternIcon,
@@ -33,6 +34,7 @@ const ICONS = {
   webhooks: WebhookIcon,
   tenants: Building2Icon,
   domains: GlobeLockIcon,
+  organizations: BriefcaseBusinessIcon,
   endpoints: GlobeIcon,
   session: FingerprintPatternIcon,
   jwt: BracesIcon,

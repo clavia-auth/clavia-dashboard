@@ -920,6 +920,77 @@ describe("ClaviaManagementApi", () => {
     });
   });
 
+  describe("organizations", () => {
+    const organization = {
+      id: "org_K4q8Zt2Lm6Xp9Wd3",
+      name: "initech",
+      display_name: "Initech",
+      metadata: { plan: "enterprise" },
+      created_at: "2026-12-17T10:00:00Z",
+    };
+    const base = "https://management.clavia.test/api/v1/organizations";
+    const ADA = "3f8e2d1c-5b4a-4c9e-8d7f-6a5b4c3d2e1f";
+
+    it("lists a page, searching the name and the display name", async () => {
+      const { requests, api } = server(() => json({ ...PAGE, items: [organization], total: 1 }));
+
+      const page = await api.organizations.list({ search: "init", page: 2, perPage: 25 });
+
+      expect(requests[0]?.url).toBe(`${base}?page=2&per_page=25&q=init`);
+      expect(page.items).toEqual([organization]);
+    });
+
+    it("creates one, changes one and deletes one", async () => {
+      const { requests, api } = server((request) =>
+        request.method === "DELETE" ? new Response(null, { status: 204 }) : json(organization, 201),
+      );
+
+      await api.organizations.create({ name: "initech", display_name: "Initech" });
+      await api.organizations.update(organization.id, { metadata: {} });
+      await api.organizations.delete(organization.id);
+
+      expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+        `POST ${base}`,
+        `PATCH ${base}/${organization.id}`,
+        `DELETE ${base}/${organization.id}`,
+      ]);
+      expect(await requests[1]?.json()).toEqual({ metadata: {} });
+    });
+
+    it("pages its members, adds several at once and removes one", async () => {
+      const { requests, api } = server((request) =>
+        request.method === "GET" ? json(PAGE) : new Response(null, { status: 204 }),
+      );
+
+      await api.organizations.members(organization.id, { page: 3, perPage: 25 });
+      await api.organizations.addMembers(organization.id, [ADA, "9b2c7e4a-1d3f-4a6b-9c8e-2f1a0b3c4d5e"]);
+      await api.organizations.removeMember(organization.id, ADA);
+
+      expect(requests[0]?.url).toBe(`${base}/${organization.id}/members?page=3&per_page=25`);
+      expect(requests[1]?.method).toBe("POST");
+      expect(await requests[1]?.json()).toEqual({ user_ids: [ADA, "9b2c7e4a-1d3f-4a6b-9c8e-2f1a0b3c4d5e"] });
+      expect(`${requests[2]?.method} ${requests[2]?.url}`).toBe(`DELETE ${base}/${organization.id}/members/${ADA}`);
+    });
+
+    it("reads, gives and takes a member's roles within it", async () => {
+      const { requests, api } = server((request) =>
+        request.method === "GET" ? json([]) : new Response(null, { status: 204 }),
+      );
+
+      await api.organizations.memberRoles(organization.id, ADA);
+      await api.organizations.giveRoles(organization.id, ADA, ["rol_Auditors000000000"]);
+      await api.organizations.takeRole(organization.id, ADA, "rol_Auditors000000000");
+
+      const roles = `${base}/${organization.id}/members/${ADA}/roles`;
+      expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+        `GET ${roles}`,
+        `POST ${roles}`,
+        `DELETE ${roles}/rol_Auditors000000000`,
+      ]);
+      expect(await requests[1]?.json()).toEqual({ role_ids: ["rol_Auditors000000000"] });
+    });
+  });
+
   describe("SAML", () => {
     const base = "https://management.clavia.test/api/v1";
 

@@ -7,9 +7,10 @@ import type { ManagementApi } from "@/core/management/management-api";
 import { find, load } from "@/server/load";
 import { signedIn } from "@/server/operator";
 
+import { RolesEditor } from "../../../roles-editor";
+import { replaceRoles } from "../../actions";
 import { userById } from "../data";
 import { callName } from "../words";
-import { RolesEditor } from "./roles-editor";
 
 export const metadata: Metadata = { title: "Roles" };
 
@@ -46,7 +47,13 @@ export default async function UserRolesPage({ params }: { params: Promise<{ user
         description={`${name} holds what these roles grant, on every API that enforces roles.`}
         actions={
           all !== null && all.items.length > 0 ? (
-            <RolesEditor userId={userId} name={name} roles={all.items} held={held.map((role) => role.id)} />
+            <RolesEditor
+              title={`Change ${name}'s roles`}
+              intro="What they hold decides what their tokens may carry, on every API that enforces roles. A change applies from their next token."
+              roles={all.items}
+              held={held.map((role) => role.id)}
+              save={replaceRoles.bind(null, userId)}
+            />
           ) : null
         }
       >

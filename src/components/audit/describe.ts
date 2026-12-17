@@ -167,9 +167,9 @@ export function isTargetType(value: string): value is AuditTargetType {
 
 /**
  * Where an event's target lives in the dashboard. A user, an application, an API, a role, a sign-in method, a webhook,
- * a tenant and a custom domain have a page of their own; a key, an initial access token and a provisioning token are a row of a list,
- * so the link is to that list (a provisioning token's, its sign-in method's Provisioning tab, when the event names the
- * method). Null for a kind the dashboard does not know.
+ * a tenant, a custom domain and an organization have a page of their own; a key, an initial access token and a
+ * provisioning token are a row of a list, so the link is to that list (a provisioning token's, its sign-in method's
+ * Provisioning tab, when the event names the method). Null for a kind the dashboard does not know.
  */
 export function targetHref(type: string, id: string, details: AuditEvent["details"] = {}): Route | null {
   const own = (path: string) => `${path}/${encodeURIComponent(id)}` as Route;
@@ -190,6 +190,8 @@ export function targetHref(type: string, id: string, details: AuditEvent["detail
       return own("/tenants");
     case "custom_domain":
       return own("/custom-domains");
+    case "organization":
+      return own("/organizations");
     case "signing_key":
       return "/keys";
     case "encryption_key":
